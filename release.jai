@@ -38,7 +38,7 @@ release :: () {
     stage := join(root, ".build/release/");
     if is_directory(stage) delete_directory(stage);
 
-    run(root, compiler, "c-api.jai", "-", "no_javascript");
+    run(root, compiler, "c-api.jai");
 
     jai := tprint("%forbear-jai-%/", stage, platform);
     copy(join(root, "forbear.jai"), join(jai, "module.jai"));

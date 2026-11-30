@@ -18,7 +18,6 @@ Math :: #import "Math";
         macro:     string;
         window:    string;
         backend:   string;
-        javascript: bool;
         workspace: Workspace;
         roots:     [..]*Type_Info_Struct;
         enums:     [..]*Type_Info_Enum;
@@ -34,23 +33,19 @@ Math :: #import "Math";
             .{os = .WINDOWS, cpu = .X64,   macro = "_WIN32",    window = "Windows_GL_Window",  backend = "Windows_GL_Backend"},
             .{os = .LINUX,   cpu = .X64,   macro = "__linux__", window = "Wayland_EGL_Window", backend = "Wayland_EGL_Backend"},
             .{os = .MACOS,   cpu = .ARM64, macro = "__APPLE__", window = "MacOS_GL_Window",    backend = "MacOS_GL_Backend"},
-            .{os = OS,       cpu = CPU,    javascript = false},
         ];
-
-        skip_javascript := array_find(get_build_options().compile_time_command_line, "no_javascript");
 
         remaining := 0;
         for * targets {
             if it.os == .MACOS && OS != .MACOS continue;
-            if it.javascript && skip_javascript continue;
             remaining += 1;
 
-            it.workspace       = compiler_create_workspace(tprint("%1%2", it.os, ifx it.javascript then " JAVASCRIPT"));
+            it.workspace       = compiler_create_workspace(tprint("%", it.os));
             options           := get_build_options(it.workspace);
             options.os_target  = it.os;
             options.cpu_target = it.cpu;
             if it.os == OS {
-                options.output_executable_name = ifx it.javascript then "forbear-javascript" else "forbear";
+                options.output_executable_name = "forbear";
                 options.output_path            = tprint("%.build/", #filepath);
                 // TO-DO: also build a static library
                 options.output_type = .DYNAMIC_LIBRARY;
@@ -60,7 +55,7 @@ Math :: #import "Math";
             set_build_options(options, it.workspace);
 
             compiler_begin_intercept(it.workspace);
-            add_build_string(tprint("JAVASCRIPT :: %;", it.javascript), it.workspace);
+            add_build_string("JAVASCRIPT :: false;", it.workspace);
             add_build_file(#file, it.workspace);
         }
 
@@ -87,7 +82,7 @@ Math :: #import "Math";
                     }
                 case .PHASE;
                     phase := cast(*Message_Phase) message;
-                    if !target.javascript && phase.phase == .TYPECHECKED_ALL_WE_CAN && phase.num_items_waiting_to_typecheck == 0 {
+                    if phase.phase == .TYPECHECKED_ALL_WE_CAN && phase.num_items_waiting_to_typecheck == 0 {
                         quick_sort(target.roots,   (a, b) => compare_strings(a.name, b.name));
                         quick_sort(target.enums,   (a, b) => compare_strings(a.name, b.name));
                         quick_sort(target.exports, (a, b) => compare_strings(a.name, b.name));
@@ -298,7 +293,6 @@ Math :: #import "Math";
                                                + AUTO_GENERATED_BEGIN.count);
         append(*header.builder, before_auto_generated_content);
         for targets {
-            if it.javascript continue;
             section := it.section;
             if !section {
                 begin := tprint("#if defined(%)\n", it.macro);
