@@ -6437,41 +6437,12 @@ _Static_assert(FB_OFFSETOF(fb_Glyph_Atlas, row_height) == 72, "fb_Glyph_Atlas.ro
 _Static_assert(FB_OFFSETOF(fb_Glyph_Atlas, size) == 76, "fb_Glyph_Atlas.size");
 _Static_assert(FB_OFFSETOF(fb_Glyph_Atlas, scale) == 80, "fb_Glyph_Atlas.scale");
 
-typedef struct fb_Windows_GL_Window fb_Windows_GL_Window;
-typedef struct fb_Windows_GL_Backend fb_Windows_GL_Backend;
-struct fb_Windows_GL_Backend {
-    fb_s64 (*message)(void *, fb_Windows_GL_Window *, void *, fb_u32, fb_u64, fb_s64, _Bool *);
-    void * message_data;
-    void * wndproc_context;
-    void * cursors[13];
-    void (*render)(void *);
-    void * render_data;
-    fb_u32 clipboard_sequence;
-    fb_String clipboard_text_buffer;
-    fb_String clipboard_text;
-};
-_Static_assert(sizeof(fb_Windows_GL_Backend) == 184, "fb_Windows_GL_Backend");
-_Static_assert(FB_OFFSETOF(fb_Windows_GL_Backend, message) == 0, "fb_Windows_GL_Backend.message");
-_Static_assert(FB_OFFSETOF(fb_Windows_GL_Backend, message_data) == 8, "fb_Windows_GL_Backend.message_data");
-_Static_assert(FB_OFFSETOF(fb_Windows_GL_Backend, wndproc_context) == 16, "fb_Windows_GL_Backend.wndproc_context");
-_Static_assert(FB_OFFSETOF(fb_Windows_GL_Backend, cursors) == 24, "fb_Windows_GL_Backend.cursors");
-_Static_assert(FB_OFFSETOF(fb_Windows_GL_Backend, render) == 128, "fb_Windows_GL_Backend.render");
-_Static_assert(FB_OFFSETOF(fb_Windows_GL_Backend, render_data) == 136, "fb_Windows_GL_Backend.render_data");
-_Static_assert(FB_OFFSETOF(fb_Windows_GL_Backend, clipboard_sequence) == 144, "fb_Windows_GL_Backend.clipboard_sequence");
-_Static_assert(FB_OFFSETOF(fb_Windows_GL_Backend, clipboard_text_buffer) == 152, "fb_Windows_GL_Backend.clipboard_text_buffer");
-_Static_assert(FB_OFFSETOF(fb_Windows_GL_Backend, clipboard_text) == 168, "fb_Windows_GL_Backend.clipboard_text");
-
+typedef struct fb_Wayland_EGL_Window fb_Wayland_EGL_Window;
 typedef fb_u32 fb_Preferred_Theme;
 #define FB_PREFERRED_THEME_DARK 0
 #define FB_PREFERRED_THEME_LIGHT 1
 
 typedef struct fb_Keyboard_State fb_Keyboard_State;
-typedef struct fb_Key_Event fb_Key_Event;
-typedef fb_u8 fb_Key_Event_Kind;
-#define FB_KEY_EVENT_KIND_REPEATED 0
-#define FB_KEY_EVENT_KIND_RELEASED 1
-#define FB_KEY_EVENT_KIND_PRESSED 2
-
 typedef fb_u32 fb_Key;
 #define FB_KEY_A 97
 #define FB_KEY_B 98
@@ -6592,6 +6563,12 @@ typedef fb_u32 fb_Key;
 #define FB_KEY_CONTEXT_MENU 1114159
 #define FB_KEY_HELP 1114160
 
+typedef struct fb_Key_Event fb_Key_Event;
+typedef fb_u8 fb_Key_Event_Kind;
+#define FB_KEY_EVENT_KIND_REPEATED 0
+#define FB_KEY_EVENT_KIND_RELEASED 1
+#define FB_KEY_EVENT_KIND_PRESSED 2
+
 typedef fb_u8 fb_Modifiers;
 #define FB_MODIFIERS_SHIFT_LEFT 1
 #define FB_MODIFIERS_SHIFT_RIGHT 2
@@ -6615,79 +6592,270 @@ _Static_assert(FB_OFFSETOF(fb_Key_Event, modifiers) == 8, "fb_Key_Event.modifier
 typedef struct { fb_s64 count; fb_Key_Event *data; } fb_View_Key_Event;
 
 struct fb_Keyboard_State {
-    fb_u16 high_surrogate;
+    fb_u32 serial;
+    _Bool inside;
+    fb_Key repeating_key;
+    fb_u32 repeating_key_code;
+    double next_repeat;
+    fb_s32 repeat_rate;
+    fb_s32 repeat_delay;
     fb_Key_Event events_buffer[96];
     fb_View_Key_Event events;
     fb_Key held[776];
     _Bool simulated;
 };
-_Static_assert(sizeof(fb_Keyboard_State) == 4288, "fb_Keyboard_State");
-_Static_assert(FB_OFFSETOF(fb_Keyboard_State, high_surrogate) == 0, "fb_Keyboard_State.high_surrogate");
-_Static_assert(FB_OFFSETOF(fb_Keyboard_State, events_buffer) == 4, "fb_Keyboard_State.events_buffer");
-_Static_assert(FB_OFFSETOF(fb_Keyboard_State, events) == 1160, "fb_Keyboard_State.events");
-_Static_assert(FB_OFFSETOF(fb_Keyboard_State, held) == 1176, "fb_Keyboard_State.held");
-_Static_assert(FB_OFFSETOF(fb_Keyboard_State, simulated) == 4280, "fb_Keyboard_State.simulated");
+_Static_assert(sizeof(fb_Keyboard_State) == 4312, "fb_Keyboard_State");
+_Static_assert(FB_OFFSETOF(fb_Keyboard_State, serial) == 0, "fb_Keyboard_State.serial");
+_Static_assert(FB_OFFSETOF(fb_Keyboard_State, inside) == 4, "fb_Keyboard_State.inside");
+_Static_assert(FB_OFFSETOF(fb_Keyboard_State, repeating_key) == 8, "fb_Keyboard_State.repeating_key");
+_Static_assert(FB_OFFSETOF(fb_Keyboard_State, repeating_key_code) == 12, "fb_Keyboard_State.repeating_key_code");
+_Static_assert(FB_OFFSETOF(fb_Keyboard_State, next_repeat) == 16, "fb_Keyboard_State.next_repeat");
+_Static_assert(FB_OFFSETOF(fb_Keyboard_State, repeat_rate) == 24, "fb_Keyboard_State.repeat_rate");
+_Static_assert(FB_OFFSETOF(fb_Keyboard_State, repeat_delay) == 28, "fb_Keyboard_State.repeat_delay");
+_Static_assert(FB_OFFSETOF(fb_Keyboard_State, events_buffer) == 32, "fb_Keyboard_State.events_buffer");
+_Static_assert(FB_OFFSETOF(fb_Keyboard_State, events) == 1184, "fb_Keyboard_State.events");
+_Static_assert(FB_OFFSETOF(fb_Keyboard_State, held) == 1200, "fb_Keyboard_State.held");
+_Static_assert(FB_OFFSETOF(fb_Keyboard_State, simulated) == 4304, "fb_Keyboard_State.simulated");
 
 typedef struct fb_Mouse_State fb_Mouse_State;
 struct fb_Mouse_State {
+    fb_u32 serial;
     _Bool inside;
     fb_Vector2 position;
     fb_Vector2 scroll_delta;
     fb_Cursor cursor;
-    fb_Vector2 press_position[5];
-    double press_time[5];
-    fb_u32 consecutive_press_count[5];
-    _Bool pressed[5];
-    _Bool released[5];
-    _Bool held[5];
+    fb_Vector2 press_position[8];
+    double press_time[8];
+    fb_u32 consecutive_press_count[8];
+    _Bool pressed[8];
+    _Bool released[8];
+    _Bool held[8];
 };
-_Static_assert(sizeof(fb_Mouse_State) == 144, "fb_Mouse_State");
-_Static_assert(FB_OFFSETOF(fb_Mouse_State, inside) == 0, "fb_Mouse_State.inside");
-_Static_assert(FB_OFFSETOF(fb_Mouse_State, position) == 4, "fb_Mouse_State.position");
-_Static_assert(FB_OFFSETOF(fb_Mouse_State, scroll_delta) == 12, "fb_Mouse_State.scroll_delta");
-_Static_assert(FB_OFFSETOF(fb_Mouse_State, cursor) == 20, "fb_Mouse_State.cursor");
-_Static_assert(FB_OFFSETOF(fb_Mouse_State, press_position) == 24, "fb_Mouse_State.press_position");
-_Static_assert(FB_OFFSETOF(fb_Mouse_State, press_time) == 64, "fb_Mouse_State.press_time");
-_Static_assert(FB_OFFSETOF(fb_Mouse_State, consecutive_press_count) == 104, "fb_Mouse_State.consecutive_press_count");
-_Static_assert(FB_OFFSETOF(fb_Mouse_State, pressed) == 124, "fb_Mouse_State.pressed");
-_Static_assert(FB_OFFSETOF(fb_Mouse_State, released) == 129, "fb_Mouse_State.released");
-_Static_assert(FB_OFFSETOF(fb_Mouse_State, held) == 134, "fb_Mouse_State.held");
+_Static_assert(sizeof(fb_Mouse_State) == 216, "fb_Mouse_State");
+_Static_assert(FB_OFFSETOF(fb_Mouse_State, serial) == 0, "fb_Mouse_State.serial");
+_Static_assert(FB_OFFSETOF(fb_Mouse_State, inside) == 4, "fb_Mouse_State.inside");
+_Static_assert(FB_OFFSETOF(fb_Mouse_State, position) == 8, "fb_Mouse_State.position");
+_Static_assert(FB_OFFSETOF(fb_Mouse_State, scroll_delta) == 16, "fb_Mouse_State.scroll_delta");
+_Static_assert(FB_OFFSETOF(fb_Mouse_State, cursor) == 24, "fb_Mouse_State.cursor");
+_Static_assert(FB_OFFSETOF(fb_Mouse_State, press_position) == 28, "fb_Mouse_State.press_position");
+_Static_assert(FB_OFFSETOF(fb_Mouse_State, press_time) == 96, "fb_Mouse_State.press_time");
+_Static_assert(FB_OFFSETOF(fb_Mouse_State, consecutive_press_count) == 160, "fb_Mouse_State.consecutive_press_count");
+_Static_assert(FB_OFFSETOF(fb_Mouse_State, pressed) == 192, "fb_Mouse_State.pressed");
+_Static_assert(FB_OFFSETOF(fb_Mouse_State, released) == 200, "fb_Mouse_State.released");
+_Static_assert(FB_OFFSETOF(fb_Mouse_State, held) == 208, "fb_Mouse_State.held");
 
-struct fb_Windows_GL_Window {
-    void * hwnd;
-    void * hdc;
-    fb_Windows_GL_Backend * backend;
-    double width;
-    double height;
-    double min_width;
-    double min_height;
-    double max_width;
-    double max_height;
+typedef struct fb_Wayland_EGL_Buffer fb_Wayland_EGL_Buffer;
+struct fb_Wayland_EGL_Buffer {
+    fb_u32 wl_buffer_id;
+    void * gbm_buffer_object;
+    void * egl_image;
+    fb_u32 texture;
+    fb_u32 fbo;
+    _Bool busy;
+};
+_Static_assert(sizeof(fb_Wayland_EGL_Buffer) == 40, "fb_Wayland_EGL_Buffer");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Buffer, wl_buffer_id) == 0, "fb_Wayland_EGL_Buffer.wl_buffer_id");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Buffer, gbm_buffer_object) == 8, "fb_Wayland_EGL_Buffer.gbm_buffer_object");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Buffer, egl_image) == 16, "fb_Wayland_EGL_Buffer.egl_image");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Buffer, texture) == 24, "fb_Wayland_EGL_Buffer.texture");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Buffer, fbo) == 28, "fb_Wayland_EGL_Buffer.fbo");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Buffer, busy) == 32, "fb_Wayland_EGL_Buffer.busy");
+
+struct fb_Wayland_EGL_Window {
+    fb_u32 wl_surface_id;
+    fb_u32 wl_buffer_params_id;
+    fb_u32 wl_frame_callback_id;
+    fb_u32 wp_viewport_id;
+    fb_u32 wp_fractional_scale_id;
+    fb_u32 xdg_surface_id;
+    fb_u32 xdg_toplevel_id;
+    fb_s32 width;
+    fb_s32 logical_width;
+    fb_s32 height;
+    fb_s32 logical_height;
     double scale;
     fb_Preferred_Theme theme;
-    fb_u8 text_buffer[256];
+    fb_u8 text_buffer[4096];
     fb_String text;
     fb_Keyboard_State keyboard_state;
     fb_Mouse_State mouse_state;
+    fb_Vector2 scroll_delta;
+    fb_Wayland_EGL_Buffer buffers[2];
+    fb_s64 current;
+    _Bool waiting_for_vblank;
     _Bool running;
 };
-_Static_assert(sizeof(fb_Windows_GL_Window) == 4800, "fb_Windows_GL_Window");
-_Static_assert(FB_OFFSETOF(fb_Windows_GL_Window, hwnd) == 0, "fb_Windows_GL_Window.hwnd");
-_Static_assert(FB_OFFSETOF(fb_Windows_GL_Window, hdc) == 8, "fb_Windows_GL_Window.hdc");
-_Static_assert(FB_OFFSETOF(fb_Windows_GL_Window, backend) == 16, "fb_Windows_GL_Window.backend");
-_Static_assert(FB_OFFSETOF(fb_Windows_GL_Window, width) == 24, "fb_Windows_GL_Window.width");
-_Static_assert(FB_OFFSETOF(fb_Windows_GL_Window, height) == 32, "fb_Windows_GL_Window.height");
-_Static_assert(FB_OFFSETOF(fb_Windows_GL_Window, min_width) == 40, "fb_Windows_GL_Window.min_width");
-_Static_assert(FB_OFFSETOF(fb_Windows_GL_Window, min_height) == 48, "fb_Windows_GL_Window.min_height");
-_Static_assert(FB_OFFSETOF(fb_Windows_GL_Window, max_width) == 56, "fb_Windows_GL_Window.max_width");
-_Static_assert(FB_OFFSETOF(fb_Windows_GL_Window, max_height) == 64, "fb_Windows_GL_Window.max_height");
-_Static_assert(FB_OFFSETOF(fb_Windows_GL_Window, scale) == 72, "fb_Windows_GL_Window.scale");
-_Static_assert(FB_OFFSETOF(fb_Windows_GL_Window, theme) == 80, "fb_Windows_GL_Window.theme");
-_Static_assert(FB_OFFSETOF(fb_Windows_GL_Window, text_buffer) == 84, "fb_Windows_GL_Window.text_buffer");
-_Static_assert(FB_OFFSETOF(fb_Windows_GL_Window, text) == 344, "fb_Windows_GL_Window.text");
-_Static_assert(FB_OFFSETOF(fb_Windows_GL_Window, keyboard_state) == 360, "fb_Windows_GL_Window.keyboard_state");
-_Static_assert(FB_OFFSETOF(fb_Windows_GL_Window, mouse_state) == 4648, "fb_Windows_GL_Window.mouse_state");
-_Static_assert(FB_OFFSETOF(fb_Windows_GL_Window, running) == 4792, "fb_Windows_GL_Window.running");
+_Static_assert(sizeof(fb_Wayland_EGL_Window) == 8808, "fb_Wayland_EGL_Window");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Window, wl_surface_id) == 0, "fb_Wayland_EGL_Window.wl_surface_id");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Window, wl_buffer_params_id) == 4, "fb_Wayland_EGL_Window.wl_buffer_params_id");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Window, wl_frame_callback_id) == 8, "fb_Wayland_EGL_Window.wl_frame_callback_id");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Window, wp_viewport_id) == 12, "fb_Wayland_EGL_Window.wp_viewport_id");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Window, wp_fractional_scale_id) == 16, "fb_Wayland_EGL_Window.wp_fractional_scale_id");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Window, xdg_surface_id) == 20, "fb_Wayland_EGL_Window.xdg_surface_id");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Window, xdg_toplevel_id) == 24, "fb_Wayland_EGL_Window.xdg_toplevel_id");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Window, width) == 28, "fb_Wayland_EGL_Window.width");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Window, logical_width) == 32, "fb_Wayland_EGL_Window.logical_width");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Window, height) == 36, "fb_Wayland_EGL_Window.height");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Window, logical_height) == 40, "fb_Wayland_EGL_Window.logical_height");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Window, scale) == 48, "fb_Wayland_EGL_Window.scale");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Window, theme) == 56, "fb_Wayland_EGL_Window.theme");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Window, text_buffer) == 60, "fb_Wayland_EGL_Window.text_buffer");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Window, text) == 4160, "fb_Wayland_EGL_Window.text");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Window, keyboard_state) == 4176, "fb_Wayland_EGL_Window.keyboard_state");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Window, mouse_state) == 8488, "fb_Wayland_EGL_Window.mouse_state");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Window, scroll_delta) == 8704, "fb_Wayland_EGL_Window.scroll_delta");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Window, buffers) == 8712, "fb_Wayland_EGL_Window.buffers");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Window, current) == 8792, "fb_Wayland_EGL_Window.current");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Window, waiting_for_vblank) == 8800, "fb_Wayland_EGL_Window.waiting_for_vblank");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Window, running) == 8801, "fb_Wayland_EGL_Window.running");
+
+typedef struct fb_Wayland_EGL_Backend fb_Wayland_EGL_Backend;
+typedef struct { fb_s64 count; fb_u64 *data; fb_s64 allocated; fb_Allocator allocator; } fb_Array_u64;
+
+typedef struct fb_Wayland_Connection fb_Wayland_Connection;
+typedef struct fb_pollfd fb_pollfd;
+struct fb_pollfd {
+    fb_s32 fd;
+    fb_s16 events;
+    fb_s16 revents;
+};
+_Static_assert(sizeof(fb_pollfd) == 8, "fb_pollfd");
+_Static_assert(FB_OFFSETOF(fb_pollfd, fd) == 0, "fb_pollfd.fd");
+_Static_assert(FB_OFFSETOF(fb_pollfd, events) == 4, "fb_pollfd.events");
+_Static_assert(FB_OFFSETOF(fb_pollfd, revents) == 6, "fb_pollfd.revents");
+
+typedef struct { fb_s64 count; fb_u8 *data; } fb_View_u8;
+
+typedef struct { fb_s64 count; fb_s32 *data; } fb_View_s32;
+
+typedef fb_u32 fb_Interface_Id;
+#define FB_INTERFACE_ID_WL_DISPLAY 0
+#define FB_INTERFACE_ID_WL_REGISTRY 1
+#define FB_INTERFACE_ID_WL_CALLBACK 2
+#define FB_INTERFACE_ID_WL_COMPOSITOR 3
+#define FB_INTERFACE_ID_WL_SHM_POOL 4
+#define FB_INTERFACE_ID_WL_SHM 5
+#define FB_INTERFACE_ID_WL_BUFFER 6
+#define FB_INTERFACE_ID_WL_DATA_OFFER 7
+#define FB_INTERFACE_ID_WL_DATA_SOURCE 8
+#define FB_INTERFACE_ID_WL_DATA_DEVICE 9
+#define FB_INTERFACE_ID_WL_DATA_DEVICE_MANAGER 10
+#define FB_INTERFACE_ID_WL_SHELL 11
+#define FB_INTERFACE_ID_WL_SHELL_SURFACE 12
+#define FB_INTERFACE_ID_WL_SURFACE 13
+#define FB_INTERFACE_ID_WL_SEAT 14
+#define FB_INTERFACE_ID_WL_POINTER 15
+#define FB_INTERFACE_ID_WL_KEYBOARD 16
+#define FB_INTERFACE_ID_WL_TOUCH 17
+#define FB_INTERFACE_ID_WL_OUTPUT 18
+#define FB_INTERFACE_ID_WL_REGION 19
+#define FB_INTERFACE_ID_WL_SUBCOMPOSITOR 20
+#define FB_INTERFACE_ID_WL_SUBSURFACE 21
+#define FB_INTERFACE_ID_WL_FIXES 22
+#define FB_INTERFACE_ID_XDG_WM_BASE 23
+#define FB_INTERFACE_ID_XDG_POSITIONER 24
+#define FB_INTERFACE_ID_XDG_SURFACE 25
+#define FB_INTERFACE_ID_XDG_TOPLEVEL 26
+#define FB_INTERFACE_ID_XDG_POPUP 27
+#define FB_INTERFACE_ID_ZWP_LINUX_DMABUF_V1 28
+#define FB_INTERFACE_ID_ZWP_LINUX_BUFFER_PARAMS_V1 29
+#define FB_INTERFACE_ID_ZWP_LINUX_DMABUF_FEEDBACK_V1 30
+#define FB_INTERFACE_ID_WP_VIEWPORTER 31
+#define FB_INTERFACE_ID_WP_VIEWPORT 32
+#define FB_INTERFACE_ID_WP_FRACTIONAL_SCALE_MANAGER_V1 33
+#define FB_INTERFACE_ID_WP_FRACTIONAL_SCALE_V1 34
+#define FB_INTERFACE_ID_WP_CURSOR_SHAPE_MANAGER_V1 35
+#define FB_INTERFACE_ID_WP_CURSOR_SHAPE_DEVICE_V1 36
+
+typedef struct { fb_s64 count; fb_Interface_Id *data; fb_s64 allocated; fb_Allocator allocator; } fb_Array_Interface_Id;
+
+typedef struct { fb_s64 count; fb_s64 *data; fb_s64 allocated; fb_Allocator allocator; } fb_Array_s64;
+
+struct fb_Wayland_Connection {
+    fb_s32 fd;
+    fb_pollfd polling_fd;
+    fb_u32 wl_compositor_id;
+    fb_u32 wl_data_device_id;
+    fb_u32 wl_data_device_manager_id;
+    fb_u32 wl_display_id;
+    fb_u32 wl_keyboard_id;
+    fb_u32 wl_pointer_id;
+    fb_u32 wl_registry_id;
+    fb_u32 wl_seat_id;
+    fb_u32 wp_cursor_shape_device_id;
+    fb_u32 wp_cursor_shape_manager_id;
+    fb_u32 wp_fractional_scale_manager_id;
+    fb_u32 wp_viewporter_id;
+    fb_u32 xdg_wm_base_id;
+    fb_u32 zwp_dmabuf_id;
+    void * xkb;
+    void * keymap;
+    void * key_state;
+    void * compose_table;
+    void * compose_state;
+    fb_u8 reading_buffer[4096];
+    fb_View_u8 pending_reads;
+    fb_s32 reading_fds_buffer[8];
+    fb_View_s32 pending_read_fds;
+    fb_Array_Interface_Id client_object_interfaces;
+    fb_Array_s64 free_client_object_interface_ids;
+    fb_Array_Interface_Id server_object_interfaces;
+};
+_Static_assert(sizeof(fb_Wayland_Connection) == 4392, "fb_Wayland_Connection");
+_Static_assert(FB_OFFSETOF(fb_Wayland_Connection, fd) == 0, "fb_Wayland_Connection.fd");
+_Static_assert(FB_OFFSETOF(fb_Wayland_Connection, polling_fd) == 4, "fb_Wayland_Connection.polling_fd");
+_Static_assert(FB_OFFSETOF(fb_Wayland_Connection, wl_compositor_id) == 12, "fb_Wayland_Connection.wl_compositor_id");
+_Static_assert(FB_OFFSETOF(fb_Wayland_Connection, wl_data_device_id) == 16, "fb_Wayland_Connection.wl_data_device_id");
+_Static_assert(FB_OFFSETOF(fb_Wayland_Connection, wl_data_device_manager_id) == 20, "fb_Wayland_Connection.wl_data_device_manager_id");
+_Static_assert(FB_OFFSETOF(fb_Wayland_Connection, wl_display_id) == 24, "fb_Wayland_Connection.wl_display_id");
+_Static_assert(FB_OFFSETOF(fb_Wayland_Connection, wl_keyboard_id) == 28, "fb_Wayland_Connection.wl_keyboard_id");
+_Static_assert(FB_OFFSETOF(fb_Wayland_Connection, wl_pointer_id) == 32, "fb_Wayland_Connection.wl_pointer_id");
+_Static_assert(FB_OFFSETOF(fb_Wayland_Connection, wl_registry_id) == 36, "fb_Wayland_Connection.wl_registry_id");
+_Static_assert(FB_OFFSETOF(fb_Wayland_Connection, wl_seat_id) == 40, "fb_Wayland_Connection.wl_seat_id");
+_Static_assert(FB_OFFSETOF(fb_Wayland_Connection, wp_cursor_shape_device_id) == 44, "fb_Wayland_Connection.wp_cursor_shape_device_id");
+_Static_assert(FB_OFFSETOF(fb_Wayland_Connection, wp_cursor_shape_manager_id) == 48, "fb_Wayland_Connection.wp_cursor_shape_manager_id");
+_Static_assert(FB_OFFSETOF(fb_Wayland_Connection, wp_fractional_scale_manager_id) == 52, "fb_Wayland_Connection.wp_fractional_scale_manager_id");
+_Static_assert(FB_OFFSETOF(fb_Wayland_Connection, wp_viewporter_id) == 56, "fb_Wayland_Connection.wp_viewporter_id");
+_Static_assert(FB_OFFSETOF(fb_Wayland_Connection, xdg_wm_base_id) == 60, "fb_Wayland_Connection.xdg_wm_base_id");
+_Static_assert(FB_OFFSETOF(fb_Wayland_Connection, zwp_dmabuf_id) == 64, "fb_Wayland_Connection.zwp_dmabuf_id");
+_Static_assert(FB_OFFSETOF(fb_Wayland_Connection, xkb) == 72, "fb_Wayland_Connection.xkb");
+_Static_assert(FB_OFFSETOF(fb_Wayland_Connection, keymap) == 80, "fb_Wayland_Connection.keymap");
+_Static_assert(FB_OFFSETOF(fb_Wayland_Connection, key_state) == 88, "fb_Wayland_Connection.key_state");
+_Static_assert(FB_OFFSETOF(fb_Wayland_Connection, compose_table) == 96, "fb_Wayland_Connection.compose_table");
+_Static_assert(FB_OFFSETOF(fb_Wayland_Connection, compose_state) == 104, "fb_Wayland_Connection.compose_state");
+_Static_assert(FB_OFFSETOF(fb_Wayland_Connection, reading_buffer) == 112, "fb_Wayland_Connection.reading_buffer");
+_Static_assert(FB_OFFSETOF(fb_Wayland_Connection, pending_reads) == 4208, "fb_Wayland_Connection.pending_reads");
+_Static_assert(FB_OFFSETOF(fb_Wayland_Connection, reading_fds_buffer) == 4224, "fb_Wayland_Connection.reading_fds_buffer");
+_Static_assert(FB_OFFSETOF(fb_Wayland_Connection, pending_read_fds) == 4256, "fb_Wayland_Connection.pending_read_fds");
+_Static_assert(FB_OFFSETOF(fb_Wayland_Connection, client_object_interfaces) == 4272, "fb_Wayland_Connection.client_object_interfaces");
+_Static_assert(FB_OFFSETOF(fb_Wayland_Connection, free_client_object_interface_ids) == 4312, "fb_Wayland_Connection.free_client_object_interface_ids");
+_Static_assert(FB_OFFSETOF(fb_Wayland_Connection, server_object_interfaces) == 4352, "fb_Wayland_Connection.server_object_interfaces");
+
+struct fb_Wayland_EGL_Backend {
+    void * egl_display;
+    void * egl_context;
+    fb_s32 dri_fd;
+    void * device;
+    fb_u32 clipboard_selection_serial;
+    fb_String clipboard_text_buffer;
+    _Bool clipboard_mime_is_text;
+    fb_u32 clipboard_wl_data_source_id;
+    fb_String clipboard_text;
+    fb_Array_u64 dmabuf_modifiers;
+    fb_Wayland_Connection connection;
+};
+_Static_assert(sizeof(fb_Wayland_EGL_Backend) == 4512, "fb_Wayland_EGL_Backend");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Backend, egl_display) == 0, "fb_Wayland_EGL_Backend.egl_display");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Backend, egl_context) == 8, "fb_Wayland_EGL_Backend.egl_context");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Backend, dri_fd) == 16, "fb_Wayland_EGL_Backend.dri_fd");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Backend, device) == 24, "fb_Wayland_EGL_Backend.device");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Backend, clipboard_selection_serial) == 32, "fb_Wayland_EGL_Backend.clipboard_selection_serial");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Backend, clipboard_text_buffer) == 40, "fb_Wayland_EGL_Backend.clipboard_text_buffer");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Backend, clipboard_mime_is_text) == 56, "fb_Wayland_EGL_Backend.clipboard_mime_is_text");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Backend, clipboard_wl_data_source_id) == 60, "fb_Wayland_EGL_Backend.clipboard_wl_data_source_id");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Backend, clipboard_text) == 64, "fb_Wayland_EGL_Backend.clipboard_text");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Backend, dmabuf_modifiers) == 80, "fb_Wayland_EGL_Backend.dmabuf_modifiers");
+_Static_assert(FB_OFFSETOF(fb_Wayland_EGL_Backend, connection) == 120, "fb_Wayland_EGL_Backend.connection");
 
 struct fb_Forbear {
     fb_Allocator parent_allocator;
@@ -6710,8 +6878,8 @@ struct fb_Forbear {
     fb_u32 shader_vao;
     fb_u32 node_vbo;
     fb_Glyph_Atlas glyph_atlas;
-    fb_Windows_GL_Window * window;
-    fb_Windows_GL_Backend * backend;
+    fb_Wayland_EGL_Window * window;
+    fb_Wayland_EGL_Backend * backend;
 };
 _Static_assert(sizeof(fb_Forbear) == 480, "fb_Forbear");
 _Static_assert(FB_OFFSETOF(fb_Forbear, parent_allocator) == 0, "fb_Forbear.parent_allocator");
@@ -6903,12 +7071,39 @@ _Static_assert(FB_OFFSETOF(fb_Vector3, x) == 0, "fb_Vector3.x");
 _Static_assert(FB_OFFSETOF(fb_Vector3, y) == 4, "fb_Vector3.y");
 _Static_assert(FB_OFFSETOF(fb_Vector3, z) == 8, "fb_Vector3.z");
 
+typedef struct fb_Wayland_Event fb_Wayland_Event;
+typedef struct fb_Message_Info fb_Message_Info;
+struct fb_Message_Info {
+    void * type;
+    fb_s32 first_arg;
+    fb_s32 arg_count;
+};
+_Static_assert(sizeof(fb_Message_Info) == 16, "fb_Message_Info");
+_Static_assert(FB_OFFSETOF(fb_Message_Info, type) == 0, "fb_Message_Info.type");
+_Static_assert(FB_OFFSETOF(fb_Message_Info, first_arg) == 8, "fb_Message_Info.first_arg");
+_Static_assert(FB_OFFSETOF(fb_Message_Info, arg_count) == 12, "fb_Message_Info.arg_count");
+
+struct fb_Wayland_Event {
+    _Bool something;
+    fb_Message_Info message;
+    void * data;
+    fb_u32 object_id;
+};
+_Static_assert(sizeof(fb_Wayland_Event) == 40, "fb_Wayland_Event");
+_Static_assert(FB_OFFSETOF(fb_Wayland_Event, something) == 0, "fb_Wayland_Event.something");
+_Static_assert(FB_OFFSETOF(fb_Wayland_Event, message) == 8, "fb_Wayland_Event.message");
+_Static_assert(FB_OFFSETOF(fb_Wayland_Event, data) == 24, "fb_Wayland_Event.data");
+_Static_assert(FB_OFFSETOF(fb_Wayland_Event, object_id) == 32, "fb_Wayland_Event.object_id");
+
 typedef fb_s64 fb_Mouse_Button;
 #define FB_MOUSE_BUTTON_LEFT 0
 #define FB_MOUSE_BUTTON_RIGHT 1
 #define FB_MOUSE_BUTTON_MIDDLE 2
-#define FB_MOUSE_BUTTON_BACK 3
-#define FB_MOUSE_BUTTON_FORWARD 4
+#define FB_MOUSE_BUTTON_SIDE 3
+#define FB_MOUSE_BUTTON_EXTRA 4
+#define FB_MOUSE_BUTTON_FORWARD 5
+#define FB_MOUSE_BUTTON_BACK 6
+#define FB_MOUSE_BUTTON_TASK 7
 
 typedef fb_ fb_Window;
 typedef fb_ fb_Backend;
@@ -6917,6 +7112,7 @@ fb_Sides fb_all_sides(float value);
 fb_Vector2 fb_angle(float degrees);
 fb_Sides fb_block_sides(float value);
 fb_Sides fb_bottom_sides(float value);
+_Bool fb_can_draw(fb_Wayland_EGL_Window window);
 void fb_close_element(fb_Node_Opening_Data data);
 void fb_close_scope(fb_Node_Opening_Data data);
 fb_Background fb_color(fb_Vector4 value);
@@ -6946,10 +7142,10 @@ fb_Vector2 fb_get_viewport_size(void);
 fb_Background fb_gradient(fb_Linear_Gradient value);
 fb_Sizing fb_grow(float value);
 fb_Sides fb_in_line_sides(float value);
-void fb_init_backend(fb_Windows_GL_Backend * backend);
+void fb_init_backend(fb_Wayland_EGL_Backend * backend);
 void fb_init_font(fb_Font * font);
-void fb_init_forbear(fb_Forbear * forbear, fb_Windows_GL_Backend * program_backend, fb_Windows_GL_Window * program_window, fb_Base_Style program_base_style);
-void fb_init_window(fb_Windows_GL_Backend * backend, fb_Windows_GL_Window * window, double width, double height, const char * title, double min_width, double min_height, double max_width, double max_height);
+void fb_init_forbear(fb_Forbear * forbear, fb_Wayland_EGL_Backend * program_backend, fb_Wayland_EGL_Window * program_window, fb_Base_Style program_base_style);
+void fb_init_window(fb_Wayland_EGL_Backend * backend, fb_Wayland_EGL_Window * window, double width, double height, const char * title, double min_width, double min_height, double max_width, double max_height);
 typedef _Bool (*fb_Input_Character_Filter)(fb_u8);
 void fb_input(fb_Style style, fb_Input_State * input_state, fb_Input_Character_Filter input_character_filter);
 void fb_insert_into_input(fb_Input_State * input_state, const char * input, fb_s64 a, fb_s64 b, fb_Input_Character_Filter input_character_filter, fb_Input_Edit_Kind edit_kind);
@@ -6961,6 +7157,7 @@ void fb_layout(void);
 fb_Sides fb_left_sides(float value);
 fb_Line_Height fb_line_height_fixed(float value);
 fb_Line_Height fb_line_height_percentage(float value);
+fb_Wayland_Event fb_next_event(fb_Wayland_Connection * connection, _Bool wait);
 void * fb_node_alloc(fb_s64 size);
 void * fb_node_realloc(void * memory, fb_s64 size, fb_s64 old_size);
 _Bool fb_on_click(fb_Mouse_Button button, _Bool check_inside, _Bool movement_threshold);
@@ -6992,7 +7189,8 @@ fb_Vector2 fb_to_top(void);
 fb_Vector2 fb_to_top_left(void);
 fb_Vector2 fb_to_top_right(void);
 fb_Sides fb_top_sides(float value);
-void fb_update_backend(fb_Windows_GL_Backend * backend);
+void fb_update_backend(fb_Wayland_EGL_Backend * backend, fb_Wayland_Event event);
+void fb_update_window(fb_Wayland_EGL_Backend * backend, fb_Wayland_EGL_Window * window, fb_Wayland_Event event);
 fb_Input_State * fb_use_input_state(const char * initial_value, fb_s64 initial_cursor, fb_s64 initial_selection_anchor);
 void fb_use_scrolling(fb_Scrolling_State * state);
 typedef struct fb_Spring_Config_float fb_Spring_Config_float;
