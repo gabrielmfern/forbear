@@ -3783,7 +3783,13 @@ state :: ($T: Type) -> *T, first_frame: bool {
     return data, first_frame;
 }
 
-use_transition :: (value: $T, duration: float, easing: (float) -> float) -> T
+
+#if C_ABI {
+    Easing :: #type (float) -> float #c_call;
+} else {
+    Easing :: #type (float) -> float;
+}
+use_transition :: (value: $T, duration: float, easing: Easing) -> T
 #modify { return T == float || T == Vector2 || T == Vector3 || T == Vector4, "use_transition only supports float, Vector2, Vector3 and Vector4"; } {
     start    := state(value);
     target   := state(value);
@@ -4240,7 +4246,11 @@ insert_into_input :: (
         selection_anchor = -1;
     }
 }
-Input_Character_Filter :: #type (input: u8) -> bool;
+#if C_ABI {
+    Input_Character_Filter :: #type (input: u8) -> bool #c_call;
+} else {
+    Input_Character_Filter :: #type (input: u8) -> bool;
+}
 // TO-DO: Multiline inputs.
 // TO-DO: Support masked inputs (such as a password input).
 // TO-DO: How can we report the contents inside of this input to screen readers?

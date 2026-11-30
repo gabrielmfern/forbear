@@ -9,7 +9,7 @@ Math :: #import "Math";
 
 #if !#exists(JAVASCRIPT) {
     ROOTS  :: string.["Forbear", "Style", "Complete_Style", "Base_Style", "Font", "Node_Opening_Data",
-        "Windows_GL_Window", "Windows_GL_Backend", "Wayland_EGL_Window", "Wayland_EGL_Backend", "MacOS_GL_Window", "MacOS_GL_Backend", "Wayland_Event", "Mouse_Button", "Vector3", "Scrolling_State"];
+        "Windows_GL_Window", "Windows_GL_Backend", "Wayland_EGL_Window", "Wayland_EGL_Backend", "MacOS_GL_Window", "MacOS_GL_Backend", "Wayland_Event", "Mouse_Button", "Vector3", "Scrolling_State", "Input_State", "Input_Edit_Kind"];
     OPAQUE :: string.["Table", "Flat_Pool", "kbts_font", "Context"];
 
     Target :: struct {
@@ -109,7 +109,9 @@ Math :: #import "Math";
                             for procedure.argument_types {
                                 to := ifx it.type == .POINTER then (cast(*Type_Info_Pointer) it).pointer_to else null;
                                 is_c_string := to && to.type == .INTEGER && to.runtime_size == 1 && !(cast(*Type_Info_Integer) to).signed;
-                                argument_type := ifx is_c_string then "const char *" else c_type(*header, it, "");
+                                alias := procedure_header.arguments[it_index].type_inst.type_valued_expression;
+                                alias_name := ifx alias && alias.kind == .IDENT then (cast(*Code_Ident) alias).name else "";
+                                argument_type := ifx is_c_string then "const char *" else c_type(*header, it, "", alias_name);
                                 array_add(*arguments, tprint("% %", argument_type, procedure_header.arguments[it_index].name));
                             }
                             returns := ifx procedure.return_types.count then c_type(*header, procedure.return_types[0], "") else "void";
@@ -133,7 +135,7 @@ Math :: #import "Math";
         emitted_definitions: [..]string;
     }
 
-    c_type :: (h: *Header, type: *Type_Info, owner: string) -> string {
+    c_type :: (h: *Header, type: *Type_Info, owner: string, alias_name := "") -> string {
         type_name := "";
         if type.type == {
             case .VOID;   type_name = "void";
@@ -177,7 +179,8 @@ Math :: #import "Math";
                 returns := ifx procedure.return_types.count then c_type(h, procedure.return_types[0], owner) else "void";
                 arguments: [..]string;
                 for procedure.argument_types array_add(*arguments, c_type(h, it, owner));
-                name := replace(tprint("fb_Proc_%_%", returns, join(..arguments, "_")), " *", "_ptr");
+                name := ifx alias_name then tprint("fb_%", alias_name)
+                        else replace(tprint("fb_Proc_%_%", returns, join(..arguments, "_")), " *", "_ptr");
                 if !array_find(h.emitted_definitions, name) {
                     array_add(*h.emitted_definitions, name);
                     print_to_builder(*h.builder, "typedef % (*%)(%);\n", returns, name,
@@ -495,27 +498,21 @@ Math :: #import "Math";
     #program_export
     fb_line_height_fixed :: (value: float) -> Line_Height #c_call { push_context frame_context { return line_height_fixed(value); } }
 
-    c_easing: (t: float) -> float #c_call;
-    call_c_easing :: (t: float) -> float { return c_easing(t); }
-    c_use_transition :: (value: $T, duration: float, easing: (t: float) -> float #c_call) -> T {
-        c_easing = easing;
-        return use_transition(value, duration, call_c_easing);
+    #program_export
+    fb_use_transition_f :: (value: float, duration: float, easing: Easing) -> float #c_call {
+        push_context frame_context { return use_transition(value, duration, easing); }
     }
     #program_export
-    fb_use_transition_f :: (value: float, duration: float, easing: (t: float) -> float #c_call) -> float #c_call {
-        push_context frame_context { return c_use_transition(value, duration, easing); }
+    fb_use_transition_v2 :: (value: Vector2, duration: float, easing: Easing) -> Vector2 #c_call {
+        push_context frame_context { return use_transition(value, duration, easing); }
     }
     #program_export
-    fb_use_transition_v2 :: (value: Vector2, duration: float, easing: (t: float) -> float #c_call) -> Vector2 #c_call {
-        push_context frame_context { return c_use_transition(value, duration, easing); }
+    fb_use_transition_v3 :: (value: Vector3, duration: float, easing: Easing) -> Vector3 #c_call {
+        push_context frame_context { return use_transition(value, duration, easing); }
     }
     #program_export
-    fb_use_transition_v3 :: (value: Vector3, duration: float, easing: (t: float) -> float #c_call) -> Vector3 #c_call {
-        push_context frame_context { return c_use_transition(value, duration, easing); }
-    }
-    #program_export
-    fb_use_transition_v4 :: (value: Vector4, duration: float, easing: (t: float) -> float #c_call) -> Vector4 #c_call {
-        push_context frame_context { return c_use_transition(value, duration, easing); }
+    fb_use_transition_v4 :: (value: Vector4, duration: float, easing: Easing) -> Vector4 #c_call {
+        push_context frame_context { return use_transition(value, duration, easing); }
     }
     #program_export
     fb_use_spring_transition_f :: (target: float, config: Spring_Config(float)) -> float #c_call {
@@ -536,6 +533,28 @@ Math :: #import "Math";
 
     #program_export
     fb_use_scrolling :: (state: *Scrolling_State) #c_call { push_context frame_context { use_scrolling(state); } }
+
+    #program_export
+    fb_use_input_state :: (initial_value: *u8, initial_cursor: s64, initial_selection_anchor: s64) -> *Input_State #c_call {
+        push_context frame_context { return use_input_state(to_string(initial_value), initial_cursor, initial_selection_anchor); }
+    }
+    #program_export
+    fb_input :: (style: Style, input_state: *Input_State, input_character_filter: Input_Character_Filter) #c_call {
+        push_context frame_context { Input(style, input_state, input_character_filter = input_character_filter); }
+    }
+    #program_export
+    fb_insert_into_input :: (input_state:            *Input_State,
+                             input:                  *u8,
+                             a:                      s64,
+                             b:                      s64,
+                             input_character_filter: Input_Character_Filter,
+                             edit_kind:              Input_Edit_Kind) #c_call {
+        push_context frame_context { insert_into_input(input_state, to_string(input), a, b, input_character_filter, edit_kind); }
+    }
+    #program_export
+    fb_delete_from_input :: (input_state: *Input_State, a: s64, b: s64, edit_kind: Input_Edit_Kind) #c_call {
+        push_context frame_context { delete_from_input(input_state, a, b, edit_kind); }
+    }
 
     #program_export
     fb_from :: (style: Complete_Style) -> Base_Style #c_call { push_context frame_context { return from(style); } }
