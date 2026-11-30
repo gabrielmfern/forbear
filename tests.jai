@@ -1,4 +1,4 @@
-BUILD_FLAGS :: "-output_path .build +forbear";
+BUILD_FLAGS :: "-output_path .build";
 
 #import "Basic";
 #import "File";
@@ -9,12 +9,38 @@ window:  Window;
 forbear: Forbear;
 inter := #run create_font(read_entire_file("Inter.ttf"));
 
-Root_Component :: () {
-    text("hey");
-} @component
+#add_context suite_depth: s64;
+describe :: (name: string, body: Code) #expand {
+    for 1..context.suite_depth  print("    ");
+    print("%:\n", name);
+    context.suite_depth += 1;
+    defer context.suite_depth -= 1;
 
-#add_context suites: [..]string;
+    #insert body;
+}
+test :: (name: string, body: Code) #expand {
+    for 1..context.suite_depth  print("    ");
+    print("% ", name);
+    for 1..max(3, 100 - 4 * context.suite_depth - name.count)  print(".");
+
+    push_frame_allocator();
+    #insert body;
+
+    prepare_for_next_frame();
+    // If the body of the test ran and got here, it means the asserts succeed.
+    // If it had failed, the program would've exited.
+    print(" \e[32mOK\e[0m\n");
+}
+
 main :: () {
+    context.assertion_failed = (loc: Source_Code_Location, message: string) -> bool {
+        print(" \e[31mFAILED\e[0m\n");
+        for 0..context.suite_depth  print("    ");
+        print("%:%: %\n", loc.fully_pathed_filename, loc.line_number, message);
+        exit(1);
+        return true;
+    };
+
     init_backend(*backend);
     init_window(*backend, *window, 1280, 728, "forbear tests");
 
@@ -28,155 +54,33 @@ main :: () {
 
     init_font(*inter);
 
-    describe :: (name: string, body: Code) #expand {
-        array_add(*context.suites, name);
-        defer pop(*context.suites);
-
-        #insert body;
-    }
-    print_test_path :: (name: string) {
-        for context.suites {
-            print(it);
-            print(" ");
-            if it_index == context.suites.count - 1 {
-                print(name);
-            }
-        }
-    }
-    test :: (name: string, body: Code) #expand {
-        print("  RUN ");
-        print_test_path(name);
-        print("\n");
-
-        push_frame_allocator();
-        #insert body;
-
-        prepare_for_next_frame();
-        // If the body of the test ran and got here, it means the asserts succeed.
-        // If it had failed, the program would've exited.
-        print("  PASS ");
-        print_test_path(name);
-        print("\n");
-    }
-
     shallow_node_assert :: (index: s64, kind: Node.Kind, parent_index: s64) #expand {
         tree := context.forbear.node_trees[context.forbear.frame % 2];
         assert(tree[index].kind == kind, "kind=%", tree[index].kind);
         assert(tree[index].parent == parent_index, "parent=%", tree[index].parent);
     }
 
-    describe("compiler plugin", #code {
-        //
-        // ==== compiler plugin tests ====
-        //
-        test("components should get a scope node, and its children should be inserted too", #code {
-            Root_Component();
-
-            assert(context.forbear.node_trees[context.forbear.frame % 2].count == 2, "count=%", context.forbear.node_trees[context.forbear.frame % 2].count);
-            shallow_node_assert(0, .SCOPE, -1);
-            shallow_node_assert(1, .ELEMENT, -1);
-        });
-
-        test("local components should get a scope node, and its children should be inserted too", #code {
-            My_Component :: () {
-                print("my component ran\n");
-                text("My_Component did run\n");
-            } @component
-            My_Component();
-
-            assert(context.forbear.node_trees[context.forbear.frame % 2].count == 2, "count=%", context.forbear.node_trees[context.forbear.frame % 2].count);
-            shallow_node_assert(0, .SCOPE, -1);
-            shallow_node_assert(1, .ELEMENT, -1);
-        });
-
-        test("components shuold work just fine with other local procedures", #code {
-            My_Component :: () {
-                print("My Component did run\n");
-                text("hey");
-            } @component
-            calculate_something :: () -> float {
-                return 151512 / 2323;
-            }
-            My_Component();
-            assert(calculate_something() == 151512 / 2323, "calculate_something()=%", calculate_something());
-            text("%", calculate_something());
-
-            assert(context.forbear.node_trees[context.forbear.frame % 2].count == 3, "count=%", context.forbear.node_trees[context.forbear.frame % 2].count);
-            shallow_node_assert(0, .SCOPE, -1);
-            shallow_node_assert(1, .ELEMENT, -1);
-            shallow_node_assert(2, .ELEMENT, -1);
-        });
-
-        test("components called inside #code should get a scope node, so their elements get different keys", #code {
-            Child_In_Code :: () {
-                Child :: () {
-                    element(Style.{width = fixed(10), height = fixed(10)});
-                } @component
-
-                element(Style.{}, #code {
-                    Child();
-                    Child();
-                });
-            } @component
-            Child_In_Code();
-
-            tree := context.forbear.node_trees[context.forbear.frame % 2];
-            assert(tree.count == 6, "count=%", tree.count);
-            shallow_node_assert(0, .SCOPE, -1);
-            shallow_node_assert(1, .ELEMENT, -1);
-            shallow_node_assert(2, .SCOPE, 1);
-            shallow_node_assert(3, .ELEMENT, 1);
-            shallow_node_assert(4, .SCOPE, 1);
-            shallow_node_assert(5, .ELEMENT, 1);
-            assert(tree[3].key != tree[5].key, "both children have key %", tree[3].key);
-        });
-
-        test("local macros inside #code should keep their elements", #code {
-            Child :: () {
-                element(Style.{width = fixed(10), height = fixed(10)});
-            } @component
-            Box :: (body: Code) #expand {
-                element(Style.{width = fixed(10), height = fixed(10)}, #code {
-                    #insert body;
-                });
-            } @component
-
-            Child();
-            Box(#code {
-                Child();
+    test("the same component called from a macro's own body gets a different key per call", #code {
+        Child :: () {
+            element(Style.{width = fixed(10), height = fixed(10)});
+        }
+        Box :: () #expand {
+            element(Style.{}, #code {
+                scope(Child());
+                scope(Child());
             });
+        }
+        scope(Box());
 
-            tree := context.forbear.node_trees[context.forbear.frame % 2];
-            assert(tree.count == 6, "count=%", tree.count);
-            shallow_node_assert(0, .SCOPE, -1);
-            shallow_node_assert(1, .ELEMENT, -1);
-            shallow_node_assert(2, .SCOPE, -1);
-            shallow_node_assert(3, .ELEMENT, -1);
-            shallow_node_assert(4, .SCOPE, 3);
-            shallow_node_assert(5, .ELEMENT, 3);
-        });
-
-        test("components that return values should work", #code {
-            Button :: () -> string {
-                clicked := false;
-                element(Style.{width = fixed(10), height = fixed(10)}, #code {
-                    clicked = on_click();
-                });
-                if clicked {
-                    return "hey dude, you've been clicked";
-                } else {
-                    return "oh no, you've not been clicked";
-                }
-            } @component
-
-            click_message := Button();
-            assert(click_message == "oh no, you've not been clicked", "click_message == %", click_message);
-
-            tree := context.forbear.node_trees[context.forbear.frame % 2];
-            assert(tree.count == 2, "count=%", tree.count);
-            shallow_node_assert(0, .SCOPE, -1);
-            shallow_node_assert(1, .ELEMENT, -1);
-        });
+        tree := context.forbear.node_trees[context.forbear.frame % 2];
+        assert(tree.count == 6, "count=%", tree.count);
+        shallow_node_assert(0, .SCOPE, -1);
+        shallow_node_assert(1, .ELEMENT, -1);
+        shallow_node_assert(2, .SCOPE, 1);
+        shallow_node_assert(3, .ELEMENT, 1);
+        shallow_node_assert(4, .SCOPE, 1);
+        shallow_node_assert(5, .ELEMENT, 1);
+        assert(tree[3].key != tree[5].key, "both children have key %", tree[3].key);
     });
 
     wrap_arrangement :: (content:  string,
@@ -195,6 +99,7 @@ main :: () {
         text:    string;
         start_x: float;
         end_x:   float;
+        y:       float;
     }
     wrapped_lines :: (text_index: s64) -> [..]Wrapped_Line {
         node    := *context.forbear.node_trees[context.forbear.frame % 2][text_index];
@@ -204,9 +109,9 @@ main :: () {
             position := node.glyph_positions[it_index];
             if it_index == 0 || position.y != node.glyph_positions[it_index - 1].y {
                 if lines.count > 0  lines[lines.count - 1].text = builder_to_string(*builder);
-                array_add(*lines, .{ start_x = position.x });
+                array_add(*lines, .{ start_x = position.x, y = position.y });
             }
-            append(*builder, to_string(node.shaping_run.text.data + glyph.index_into_original_text, 1));
+            append(*builder, to_string(node.shaping_run.text.data + glyph.text_index, 1));
             lines[lines.count - 1].end_x = position.x + glyph.advance.x;
         }
         if lines.count > 0  lines[lines.count - 1].text = builder_to_string(*builder);
@@ -219,6 +124,7 @@ main :: () {
             assert(lines.count == expected.count, "expected % lines %, got %", expected.count, expected, lines);
             for expected  assert(lines[it_index].text == it, "line %: expected \"%\", got \"%\"", it_index, it, lines[it_index].text);
         }
+        close :: (a: float, b: float) -> bool { return a - b < 0.01 && b - a < 0.01; }
 
         //
         // ==== text wrapping tests ====
@@ -254,13 +160,44 @@ main :: () {
         });
 
         test("line breaks always break, for every wrapping mode", #code {
-            word      := wrap_arrangement("a\nb", .WORD, 1000);
-            character := wrap_arrangement("a\nb", .CHARACTER, 1000);
-            none      := wrap_arrangement("a\nb", .NONE, 1000);
+            word      := wrap_arrangement("a\nbc", .WORD, 1000);
+            character := wrap_arrangement("a\nbc", .CHARACTER, 1000);
+            none      := wrap_arrangement("a\nbc", .NONE, 1000);
             layout();
-            expect_lines(word, "a", "b");
-            expect_lines(character, "a", "b");
-            expect_lines(none, "a", "b");
+            tree := context.forbear.node_trees[context.forbear.frame % 2];
+            for index: int.[word, character, none] {
+                expect_lines(index, "a\n", "bc");
+                lines       := wrapped_lines(index);
+                line_height := tree[index].shaping_run.line_height;
+                assert(close(lines[1].start_x, lines[0].start_x), "% \"b\" starts at %, expected %", tree[index].style.text_wrapping, lines[1].start_x, lines[0].start_x);
+                assert(close(lines[1].y - lines[0].y, line_height), "% \"b\" is % below \"a\", expected %", tree[index].style.text_wrapping, lines[1].y - lines[0].y, line_height);
+            }
+        });
+
+        test("consecutive line breaks leave an empty line", #code {
+            word      := wrap_arrangement("a\n\nb", .WORD, 1000);
+            character := wrap_arrangement("a\n\nb", .CHARACTER, 1000);
+            none      := wrap_arrangement("a\n\nb", .NONE, 1000);
+            layout();
+            expect_lines(word, "a\n", "\n", "b");
+            expect_lines(character, "a\n", "\n", "b");
+            expect_lines(none, "a\n", "\n", "b");
+        });
+
+        test("a trailing line break makes the node as tall as one more line of text", #code {
+            wrappings :: Text_Wrapping.[.WORD, .CHARACTER, .NONE];
+            trailing, two: [wrappings.count]s64;
+            for wrappings {
+                trailing[it_index] = wrap_arrangement("a\n", it, 1000);
+                two[it_index]      = wrap_arrangement("a\nb", it, 1000);
+            }
+            layout();
+            tree := context.forbear.node_trees[context.forbear.frame % 2];
+            for wrappings {
+                a := tree[trailing[it_index]].size.y;
+                b := tree[two[it_index]].size.y;
+                assert(close(a, b), "% \"a\\n\" is % tall, \"a\\nb\" is %", it, a, b);
+            }
         });
 
         test("same text at different widths in the same frame wraps independently", #code {
@@ -282,7 +219,6 @@ main :: () {
             node := tree[start];
             line_end := node.size.x / get_font_units_to_pixel(node.style.font, node.style.font_size);
             assert(wrapped_lines(start).count == 3, "expected 3 lines, got %", wrapped_lines(start));
-            close :: (a: float, b: float) -> bool { return a - b < 0.01 && b - a < 0.01; }
             for line: wrapped_lines(start) {
                 assert(close(line.start_x, 0), "START line \"%\" starts at %", line.text, line.start_x);
             }
@@ -323,22 +259,188 @@ main :: () {
         });
     });
 
-    describe("node pool", #code {
-        test("only the last array in a pool grows in place, and its neighbors survive", #code {
-            parent := open_element(Style.{}, "node pool growth");
-            first  := state([..]s64);
-            second := state([..]s64);
-            for 0..7  array_add(first, it);
-            for 0..7  array_add(second, 100 + it);
-            second_data := second.data;
-            for 8..15  array_add(second, 100 + it);
-            for 8..15  array_add(first, it);
-            close_element(parent);
-            assert(second.data == second_data, "expected the last array in the pool to grow in place");
-            assert(   first.count == 16
-                   && second.count == 16, "expected 16 items in each, got % and %", first.count, second.count);
-            for first.*   assert(it == it_index, "first[%]: expected %, got %", it_index, it_index, it);
-            for second.*  assert(it == 100 + it_index, "second[%]: expected %, got %", it_index, 100 + it_index, it);
+    describe("word_surrounding", #code {
+        test("the last word ends at the end of text that has multi-byte characters", #code {
+            TEXT :: "olá mundo";
+            index  := text(TEXT);
+            glyphs := context.forbear.node_trees[context.forbear.frame % 2][index].shaping_run.glyphs;
+            start, end := word_surrounding(TEXT, glyphs, 7);
+            assert(start == 5 && end == 10, "expected 5..10, got %..%", start, end);
         });
+        test("text without glyphs has an empty word", #code {
+            start, end := word_surrounding("", Glyph.[], 0);
+            assert(start == 0 && end == 0, "expected 0..0, got %..%", start, end);
+        });
+    });
+
+    test("find_glyph_closest_to returns the closest end of a grapheme made of several glyphs", #code {
+        TEXT :: "a🇧🇷b";
+        index := text(TEXT);
+        layout();
+        node   := *context.forbear.node_trees[context.forbear.frame % 2][index];
+        glyphs := node.shaping_run.glyphs;
+        assert(glyphs.count == 4 && !starts_grapheme(glyphs[2]), "expected the flag to be 2 glyphs of 1 grapheme, got % glyphs", glyphs.count);
+
+        scale      := get_font_units_to_pixel(node.style.font, node.style.font_size);
+        flag_start := node.position.x + node.glyph_positions[1].x * scale;
+        flag_end   := node.position.x + node.glyph_positions[3].x * scale;
+        y          := node.position.y + node.size.y / 2;
+
+        closest := find_grapheme_closest_to(node, .{flag_start + (flag_end - flag_start) * 0.4, y});
+        assert(closest == 1, "0.4 of the way into the flag: expected its start at 1, got %", closest);
+        closest = find_grapheme_closest_to(node, .{flag_start + (flag_end - flag_start) * 0.6, y});
+        assert(closest == 9, "0.6 of the way into the flag: expected its end at 9, got %", closest);
+    });
+
+    test("the cursor at the end of text is on a new line only after a trailing line break", #code {
+        Case :: struct { text: string; line: s64; at_line_start: bool; }
+        cases :: Case.[.{"a\n", 1, true}, .{"a\n\n", 2, true}, .{"a\nb", 1, false}];
+        indices: [cases.count]s64;
+        for cases  indices[it_index] = text(it.text);
+        layout();
+        for cases {
+            node        := *context.forbear.node_trees[context.forbear.frame % 2][indices[it_index]];
+            line_height := node.shaping_run.line_height * get_font_units_to_pixel(node.style.font, node.style.font_size);
+            position    := find_cursor_position(node, it.text.count);
+            line        := cast(s64) (position.y / line_height + 0.5);
+            assert(line == it.line && (position.x == 0) == it.at_line_start,
+                   "\"%\": expected line %, at its start: %, got line % at x %", it.text, it.line, it.at_line_start, line, position.x);
+        }
+    });
+
+    describe("Input mouse selection", #code {
+        TEXT :: "hello world foo";
+        double_press :: (press_byte: s64, drag_bytes: ..s64) -> selected: string, cursor: s64 {
+            frame :: (event: Code) -> *Input_State #expand {
+                prepare_for_next_frame();
+                #insert event;
+                input_state := scope(use_input_state(initial_value = TEXT));
+                scope(Input(Style.{ width = fixed(500) }, input_state));
+                layout();
+                return input_state;
+            }
+
+            window.mouse_state = .{ inside = true };
+            input := frame(#code {});
+            input.selection = .{};
+
+            positions: [TEXT.count]Vector2;
+            for node: context.forbear.node_trees[context.forbear.frame % 2] {
+                if node.shaping_run.text != TEXT  continue;
+                scale := get_font_units_to_pixel(node.style.font, node.style.font_size);
+                for node.shaping_run.glyphs {
+                    positions[it.text_index] = node.position
+                                             + node.glyph_positions[it_index] * scale
+                                             + Vector2.{0, node.size.y / 2};
+                }
+            }
+
+            frame(#code { mouse_press(*window.mouse_state, .LEFT, positions[press_byte]); });
+            frame(#code { mouse_release(*window.mouse_state, .LEFT); });
+            frame(#code { mouse_press(*window.mouse_state, .LEFT, positions[press_byte]); });
+            for drag_bytes  frame(#code { window.mouse_state.position = positions[it]; });
+            input = frame(#code { mouse_release(*window.mouse_state, .LEFT); });
+
+            selected := "";
+            if input.selection_anchor != -1 {
+                low := min(input.selection_anchor, input.cursor);
+                selected = to_string(TEXT.data + low, max(input.selection_anchor, input.cursor) - low);
+            }
+            return selected, input.cursor;
+        }
+
+        test("a double click selects the word under the pointer, with the cursor on the end closest to it", #code {
+            selected, cursor := double_press(7);
+            assert(selected == "world" && cursor == 6, "expected \"world\" with the cursor at 6, got \"%\" at %", selected, cursor);
+            selected, cursor = double_press(10);
+            assert(selected == "world" && cursor == 11, "expected \"world\" with the cursor at 11, got \"%\" at %", selected, cursor);
+        });
+        test("a word drag keeps the pressed word selected, on whichever half it was pressed", #code {
+            for press: s64.[7, 10] {
+                selected := double_press(press, 2);
+                assert(selected == "hello world", "pressed at %: expected \"hello world\", got \"%\"", press, selected);
+                selected = double_press(press, 13);
+                assert(selected == "world foo", "pressed at %: expected \"world foo\", got \"%\"", press, selected);
+            }
+        });
+    });
+
+    describe("Input undo and redo", #code {
+        press :: (key: Key) {
+            using window.keyboard_state;
+            events.count += 1;
+            events[events.count - 1] = .{ kind = .PRESSED, key = key };
+        }
+        frame :: (event: Code) -> string #expand {
+            prepare_for_next_frame();
+            window.keyboard_state.held[0] = xx 0;
+            window.keyboard_state.held[1] = xx 0;
+            #insert event;
+            input_state := scope(use_input_state());
+            scope(Input(Style.{ width = fixed(500) }, input_state));
+            layout();
+            return to_string(input_state.value.data, input_state.value.count);
+        }
+
+        COMMAND :: #ifx OS == .MACOS then Key.SUPER_LEFT else Key.CONTROL_LEFT;
+
+        test("typing, Backspace and typing again undo and redo as three steps", #code {
+            FIRST  :: "helo";
+            SECOND :: "lo world";
+            value: string;
+            for FIRST  frame(#code { window.text = to_string(FIRST.data + it_index, 1); });
+            frame(#code { press(.BACKSPACE); });
+            frame(#code { press(.BACKSPACE); });
+            for SECOND  value = frame(#code { window.text = to_string(SECOND.data + it_index, 1); });
+            assert(value == "helo world", "expected \"helo world\" before undoing, got \"%\"", value);
+
+            for string.["he", "helo", ""] {
+                value = frame(#code { window.keyboard_state.held[0] = COMMAND; press(.Z); });
+                assert(value == it, "Command+Z %: expected \"%\", got \"%\"", it_index + 1, it, value);
+            }
+            for string.["helo", "he", "helo world"] {
+                value = frame(#code {
+                    window.keyboard_state.held[0] = COMMAND;
+                    window.keyboard_state.held[1] = .SHIFT_LEFT;
+                    press(.Z);
+                });
+                assert(value == it, "Command+Shift+Z %: expected \"%\", got \"%\"", it_index + 1, it, value);
+            }
+
+            frame(#code { window.text = "!"; });
+            value = frame(#code { window.keyboard_state.held[0] = COMMAND; press(.Z); });
+            assert(value == "helo world", "typing after a redo should be its own step, but Command+Z gave \"%\"", value);
+        });
+        test("Backspace after moving the caret is its own step", #code {
+            TYPED :: "abcd";
+            value: string;
+            for TYPED  frame(#code { window.text = to_string(TYPED.data + it_index, 1); });
+            frame(#code { press(.BACKSPACE); });
+            frame(#code { press(.ARROW_LEFT); });
+            value = frame(#code { press(.BACKSPACE); });
+            assert(value == "ac", "expected \"ac\" before undoing, got \"%\"", value);
+
+            for string.["abc", "abcd"] {
+                value = frame(#code { window.keyboard_state.held[0] = COMMAND; press(.Z); });
+                assert(value == it, "Command+Z %: expected \"%\", got \"%\"", it_index + 1, it, value);
+            }
+        });
+    });
+
+    test("only the last array in a node pool grows in place, and its neighbors survive", #code {
+        parent := open_element(Style.{}, "node pool growth");
+        first  := state([..]s64);
+        second := state([..]s64);
+        for 0..7  array_add(first, it);
+        for 0..7  array_add(second, 100 + it);
+        second_data := second.data;
+        for 8..15  array_add(second, 100 + it);
+        for 8..15  array_add(first, it);
+        close_element(parent);
+        assert(second.data == second_data, "expected the last array in the pool to grow in place");
+        assert(   first.count == 16
+               && second.count == 16, "expected 16 items in each, got % and %", first.count, second.count);
+        for first.*   assert(it == it_index, "first[%]: expected %, got %", it_index, it_index, it);
+        for second.*  assert(it == 100 + it_index, "second[%]: expected %, got %", it_index, 100 + it_index, it);
     });
 }

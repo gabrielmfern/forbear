@@ -324,43 +324,52 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
     user32   :: #library,system "user32";
     kernel32 :: #library,system "kernel32";
 
-    AdjustWindowRectExForDpi      :: (rect:           *RECT,
-                                      style:          u32,
-                                      menu:           BOOL,
-                                      extended_style: u32,
-                                      dpi:            u32) -> BOOL #foreign user32;
-    DiscardVirtualMemory          :: (VirtualAddress: *void, Size: SIZE_T) -> DWORD #foreign kernel32;
-    GetDpiForWindow               :: (hwnd: HWND) -> u32 #foreign user32;
-    GetWindowLongPtrW             :: (hwnd: HWND, index: s32) -> s64 #foreign user32;
+    AdjustWindowRectExForDpi :: (rect: *RECT,
+        style: u32,
+        menu: BOOL,
+        extended_style: u32,
+        dpi: u32
+    ) -> BOOL #foreign user32;
+    DiscardVirtualMemory :: (VirtualAddress: *void, Size: SIZE_T) -> DWORD #foreign kernel32;
+    GetDpiForWindow :: (hwnd: HWND) -> u32 #foreign user32;
+    GetWindowLongPtrW :: (hwnd: HWND, index: s32) -> s64 #foreign user32;
     SetProcessDpiAwarenessContext :: (value: HANDLE) -> BOOL #foreign user32;
-    SetProcessWorkingSetSize      :: (hProcess:                HANDLE,
-                                      dwMinimumWorkingSetSize: SIZE_T,
-                                      dwMaximumWorkingSetSize: SIZE_T) -> BOOL #foreign kernel32;
+    SetProcessWorkingSetSize :: (hProcess: HANDLE,
+        dwMinimumWorkingSetSize: SIZE_T,
+        dwMaximumWorkingSetSize: SIZE_T
+    ) -> BOOL #foreign kernel32;
     TRACKMOUSEEVENT :: struct {
-        cbSize:      DWORD;
-        dwFlags:     DWORD;
-        hwndTrack:   HWND;
+        cbSize: DWORD;
+        dwFlags: DWORD;
+        hwndTrack: HWND;
         dwHoverTime: DWORD;
     };
-    TrackMouseEvent            :: (lpEventTrack: *TRACKMOUSEEVENT) -> BOOL #foreign user32;
-    ToUnicodeEx                :: (wVirtKey:   u32,
-                                   wScanCode:  u32,
-                                   lpKeyState: *u8,
-                                   pwszBuff:   *u16,
-                                   cchBuff:    s32,
-                                   wFlags:     u32,
-                                   dwhkl:      *void) -> s32 #foreign user32;
-    GetKeyboardState           :: (lpKeyState: *u8) -> BOOL #foreign user32;
-    GetKeyboardLayout          :: (idThread: DWORD) -> *void #foreign user32;
-    CharLowerW                 :: (lpsz: *u16) -> *u16 #foreign user32;
-    MapVirtualKeyW             :: (uCode: u32, uMapType: u32) -> u32 #foreign user32;
-    SetTimer                   :: (hWnd: HWND, nIDEvent: u64, uElapse: u32, lpTimerFunc: *void) -> u64 #foreign user32;
-    KillTimer                  :: (hWnd: HWND, uIDEvent: u64) -> BOOL #foreign user32;
-    WaitMessage                :: () -> BOOL #foreign user32;
-    IsIconic                   :: (hWnd: HWND) -> BOOL #foreign user32;
-    GetMessageTime             :: () -> s32 #foreign user32;
+    TrackMouseEvent :: (lpEventTrack: *TRACKMOUSEEVENT) -> BOOL #foreign user32;
+    ToUnicodeEx :: (wVirtKey: u32,
+        wScanCode: u32,
+        lpKeyState: *u8,
+        pwszBuff: *u16,
+        cchBuff: s32,
+        wFlags: u32,
+        dwhkl: *void
+    ) -> s32 #foreign user32;
+    GetKeyboardState :: (lpKeyState: *u8) -> BOOL #foreign user32;
+    GetKeyboardLayout :: (idThread: DWORD) -> *void #foreign user32;
+    GetDoubleClickTime :: () -> u32 #foreign user32;
+    CharLowerW :: (lpsz: *u16) -> *u16 #foreign user32;
+    MapVirtualKeyW :: (uCode: u32, uMapType: u32) -> u32 #foreign user32;
+    SetTimer :: (
+        hWnd: HWND,
+        nIDEvent: u64,
+        uElapse: u32,
+        lpTimerFunc: *void
+    ) -> u64 #foreign user32;
+    KillTimer :: (hWnd: HWND, uIDEvent: u64) -> BOOL #foreign user32;
+    WaitMessage :: () -> BOOL #foreign user32;
+    IsIconic :: (hWnd: HWND) -> BOOL #foreign user32;
+    GetMessageTime :: () -> s32 #foreign user32;
     GetClipboardSequenceNumber :: () -> DWORD #foreign user32;
-    GlobalFree                 :: (hMem: HGLOBAL) -> HGLOBAL #foreign kernel32;
+    GlobalFree :: (hMem: HGLOBAL) -> HGLOBAL #foreign kernel32;
 
     MODAL_TAKEOVER_TIMER :: 1;
 
@@ -550,7 +559,6 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                             memset(window.keyboard_state.held.data, 0, size_of(type_of(window.keyboard_state.held)));
                         case WM_CAPTURECHANGED;
                             memset(window.mouse_state.held.data, 0, size_of(type_of(window.mouse_state.held)));
-                        // TO-DO: handle double-click events
                         case WM_LBUTTONDOWN; #through;
                         case WM_RBUTTONDOWN; #through;
                         case WM_MBUTTONDOWN; #through;
@@ -872,7 +880,7 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         AdjustWindowRectExForDpi(*rectangle, style, 0, 0, dpi);
         SetWindowPos(window.hwnd, null, 0, 0, rectangle.right - rectangle.left, rectangle.bottom - rectangle.top, SWP_NOMOVE | SWP_NOZORDER);
 
-        _, window.hdc = wgl_create_context(window.hwnd, null, 3, 3);
+        _, window.hdc = wgl_create_context(window.hwnd, null, 3, 3, wanted_msaa = 0);
         gl_load(*gl);
         if gl.wglSwapIntervalEXT {
             gl.wglSwapIntervalEXT(1);
@@ -914,15 +922,17 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
 
         running := true;
     };
-    init_window :: (backend: *MacOS_GL_Backend,
-                    window:  *MacOS_GL_Window,
-                    width:   float64,
-                    height:  float64,
-                    title:   string,
-                    min_width  := FLOAT64_NAN,
-                    min_height := FLOAT64_NAN,
-                    max_width  := FLOAT64_NAN,
-                    max_height := FLOAT64_NAN) {
+    init_window :: (
+        backend: *MacOS_GL_Backend,
+        window: *MacOS_GL_Window,
+        width: float64,
+        height: float64,
+        title: string,
+        min_width := FLOAT64_NAN,
+        min_height := FLOAT64_NAN,
+        max_width := FLOAT64_NAN,
+        max_height := FLOAT64_NAN
+    ) {
         rectangle := NSRect.{ size = .{ width = width, height = height } };
         window.theme = .LIGHT;
 
@@ -966,7 +976,7 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
     }
     update_window :: (backend: *MacOS_GL_Backend, window: *MacOS_GL_Window) {
         is_visible: (*void, Selector) -> BOOL #c_call = xx objc_msgSend;
-        // TODO: this isVisible is not the right way to do it, this also becomes true when
+        // TO-DO: this isVisible is not the right way to do it, this also becomes true when
         // the program is minimized so the program just stops then which is a bug.
         if !is_visible(window.ns_window, selector("isVisible")) {
             window.running = false;
@@ -1151,7 +1161,7 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                             characters := NSEvent.characters(event);
                             if characters {
                                 text := to_string(NSString.UTF8String(characters));
-                                // TODO(bug): this is currently accepting the text version of stuff like CTRL, which doensn't make any sense.
+                                // TO-DO(bug): this is currently accepting the text version of stuff like CTRL, which doensn't make any sense.
                                 // We should be using NSTextInputClient instead.
                                 if text.count != 3 || text[0] == 0xEF && text[1] >= 0x9C && text[1] <= 0xA3 {
                                     append_text(text, *window.text, window.text_buffer);
@@ -1273,7 +1283,7 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         zwp_dmabuf_id:                  u32;
 
         //
-        // TODO(depessimization): I do not like that xkb allocates the structs and also does reference counting with
+        // TO-DO(depessimization): I do not like that xkb allocates the structs and also does reference counting with
         // them which is quite bad.
         //
         // In the long-term, we should write our own implementation, but Wayland is already
@@ -1622,7 +1632,7 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
             object_id = incoming_message_header.object_id,
         };
     }
-    // TODO(depessimization): we should be buffering the messages and flushing them instead of sending them all one by one
+    // TO-DO(depessimization): we should be buffering the messages and flushing them instead of sending them all one by one
     writing_buffer: [MAX_WAYLAND_MESSAGE_SIZE]u8;
     send_wayland_message :: (connection: *Wayland_Connection, object_id: u32, message: $T) {
         bytes := array_view(writing_buffer, 0, size_of(Wayland_Message_header));
@@ -1820,15 +1830,17 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         fbo: GLuint;
         busy: bool;
     };
-    init_window :: (backend: *Backend,
-                    window:  *Wayland_EGL_Window,
-                    width:   float64,
-                    height:  float64,
-                    title:   string,
-                    min_width  := FLOAT64_NAN,
-                    min_height := FLOAT64_NAN,
-                    max_width  := FLOAT64_NAN,
-                    max_height := FLOAT64_NAN) {
+    init_window :: (
+        backend: *Backend,
+        window: *Wayland_EGL_Window,
+        width: float64,
+        height: float64,
+        title: string,
+        min_width := FLOAT64_NAN,
+        min_height := FLOAT64_NAN,
+        max_width := FLOAT64_NAN,
+        max_height := FLOAT64_NAN
+    ) {
         window.logical_width = xx width;
         window.logical_height = xx height;
         window.theme = .LIGHT;
@@ -2027,7 +2039,7 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         } else if event.object_id == backend.connection.wl_pointer_id {
             using window.mouse_state;
             if event.message.type == {
-                // TODO: support pointer gestures https://wayland.app/protocols/pointer-gestures-unstable-v1
+                // TO-DO: support pointer gestures https://wayland.app/protocols/pointer-gestures-unstable-v1
                 case Wl_Pointer_Event_Enter;
                     enter := cast(*Wl_Pointer_Event_Enter) event.data;
                     if window.wl_surface_id == enter.surface {
@@ -2083,7 +2095,7 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                     } else if axis.axis == .VERTICAL_SCROLL {
                         scroll_delta.y += cast(float) axis.value / 256.0;
                     }
-                // TODO: handle all of the remaining pointer events:
+                // TO-DO: handle all of the remaining pointer events:
                 // - wl_pointer::axis_relative_direction
                 // - wl_pointer::axis_value120
                 // - wl_pointer::axis_discrete
@@ -2225,7 +2237,7 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         signal(SIGPIPE, SIG_IGN);
         init_wayland_connection(*backend.connection);
 
-        // TODO: this is hardcoded device, it can be wrong, and it can possibly not be the one the compositor is
+        // TO-DO: this is hardcoded device, it can be wrong, and it can possibly not be the one the compositor is
         // using. we should use the version 4 of zwp_dmabuf which introduces a feedback event that tells us which
         // device the compositor is using
         backend.dri_fd = open("/dev/dri/renderD128", O_RDWR | O_CLOEXEC);
@@ -2297,7 +2309,7 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         }
         if backend.dmabuf_modifiers.count == 0 {
             log_error("the compositor doesn't accept ABGR8888 dmabufs or all modifiers require more than one plane, so forbear can't render to it.\n");
-            // TODO(long-term): should we be falling back to other formats and support them in these kinds of cases?
+            // TO-DO(long-term): should we be falling back to other formats and support them in these kinds of cases?
             exit(-1);
         }
     }
@@ -3496,6 +3508,7 @@ Style :: struct {
     direction:       Direction = UNSET;
 };
 
+// TO-DO: support multiple overwriter values, like the common `cn` utility in web circles
 overwrite :: (overwritten: Style, overwriter: Style) -> Style {
     result := overwriter;
 
@@ -3586,12 +3599,6 @@ complete_with :: (style: Style, base: Base_Style, out: *Complete_Style) {
     out.y_justification = ifx style.y_justification == xx UNSET  then .START                 else style.y_justification;
 }
 
-Pool_Slot :: struct {
-    pool:       Flat_Pool;
-    allocator:  Allocator;
-    last_frame: s64;
-    used:       bool;
-};
 Node :: struct {
     Kind :: enum u8 {
         ELEMENT; SCOPE;
@@ -3619,7 +3626,7 @@ Node :: struct {
     // Clipped rectangle inherited from ancestors that have constrained size with overflowing children.
     // Format: [x, y, width, height].
     // If NAN, no clipping is applied.
-    clipping_rectangle: Vector4 = VECTOR4_NAN;
+    clipping_rectangle: Vector4 = VECTOR4_NAN; // TO-DO: implement the usage for this
     state_offset:       s64;
     state_size:         s64;
     pool_slot:          s64     = -1;
@@ -3658,6 +3665,21 @@ get_previous_node :: (specified_node_index: s64 = -1, include_scopes := false) -
         return null;
     }
 }
+// Beware that this pointer might be come invalid if you define one more element
+get_node :: (node_index: s64) -> *Node {
+    using context.forbear;
+    return *node_trees[frame % 2][node_index];
+}
+// Beware that this pointer might be come invalid if you define one more element
+get_node :: () -> *Node {
+    using context.forbear;
+    parent_element_index := get_parent_element_index();
+    if parent_element_index != -1 {
+        return *node_trees[frame % 2][parent_element_index];
+    } else {
+        return null;
+    }
+}
 node_pool_allocator_proc :: (mode: Allocator_Mode, requested_size: s64, old_size: s64, old_memory: *void, allocator_data: *void) -> *void {
     pool := cast(*Flat_Pool) allocator_data;
     if mode == .RESIZE && cast(*u8) old_memory + old_size == pool.current_point {
@@ -3666,6 +3688,12 @@ node_pool_allocator_proc :: (mode: Allocator_Mode, requested_size: s64, old_size
     }
     return flat_pool_allocator_proc(mode, requested_size, old_size, old_memory, allocator_data);
 }
+Pool_Slot :: struct {
+    pool:       Flat_Pool;
+    allocator:  Allocator;
+    last_frame: s64;
+    used:       bool;
+};
 node_pool :: () -> Allocator {
     using context.forbear;
     assert(parent_index != -1, "node_pool() must be called from inside an element");
@@ -3754,6 +3782,7 @@ state :: ($T: Type) -> *T, first_frame: bool {
     data, first_frame := state(T, initial);
     return data, first_frame;
 }
+
 use_transition :: (value: $T, duration: float, easing: (float) -> float) -> T
 #modify { return T == float || T == Vector2 || T == Vector3 || T == Vector4, "use_transition only supports float, Vector2, Vector3 and Vector4"; } {
     start    := state(value);
@@ -3775,7 +3804,7 @@ use_transition :: (value: $T, duration: float, easing: (float) -> float) -> T
         progress.* = 0.0;
     }
     return current;
-} @hook
+}
 Spring_Config :: struct (T: Type) {
     stiffness: float;
     damping:   float;
@@ -3813,43 +3842,27 @@ use_spring_transition :: (target: $T, config: Spring_Config(T)) -> T
         }
     }
     return value.*;
-} @hook
+}
 Scrolling_State :: struct {
     offset:           Vector2;
     effective_offset: Vector2;
-    scheduled_scroll: Scheduled_Scroll;
-}
-Scheduled_Scroll :: struct {
-    // These are both private values, and they're there for bookkeeping
-    // so that we know when to actually consume this.
-    defined            := false;
-    defined_this_frame := true;
-
-    position           : Vector2;
-    animate            : bool;
-};
-schedule_scroll :: (state: *Scrolling_State, position: Vector2, animate := false) {
-    if !state.scheduled_scroll.defined {
-        state.scheduled_scroll.defined_this_frame = true;
-    }
-    state.scheduled_scroll.defined            = true;
-    state.scheduled_scroll.position           = position;
-    state.scheduled_scroll.animate            = animate;
 }
 use_scrolling :: () {
     scrolling_state := state(Scrolling_State);
     scrolling_container := get_node();
     if scrolling_container != null {
-        use_scrolling(scrolling_state);
+        scope(use_scrolling(scrolling_state));
         scrolling_container.style.children_offset = -scrolling_state.effective_offset;
     } else {
         log_error("use_scrolling won't work unless it receives a state itself, or is inside a node that's meant to be the scrolling container.");
     }
-} @hook
-// TO-DO: This must be able to handle choosing between all nodes that can scroll to scroll only one of them.
+}
+// TO-DO: This must be able to handle choosing between all nodes that can scroll to scroll only one
+// of them.
 //
-// Besides only scrolling one of them, once one scrolling container is done with the scrolling and the user keeps
-// scrolling in that direction, the scrolling should go to the next scrolling container with less "precedence".
+// Besides only scrolling one of them, once one scrolling container is done with the scrolling and
+// the user keeps scrolling in that direction, the scrolling should go to the next scrolling
+// container with less "precedence".
 use_scrolling :: (using state: *Scrolling_State) {
     if is_mouse_inside() {
         offset += get_scroll_delta();
@@ -3858,21 +3871,6 @@ use_scrolling :: (using state: *Scrolling_State) {
     previous_node := get_previous_node();
     limit_x := FLOAT32_NAN;
     limit_y := FLOAT32_NAN;
-    if scheduled_scroll.defined && scheduled_scroll.defined_this_frame {
-        scheduled_scroll.defined_this_frame = false;
-    } else if scheduled_scroll.defined && previous_node != null {
-        visible := Vector2.{
-            previous_node.size.x - node.style.padding.x.x - node.style.padding.x.y,
-            previous_node.size.y - node.style.padding.y.x - node.style.padding.y.y,
-        };
-        position := scheduled_scroll.position;
-        if position.x < offset.x                  then offset.x = position.x;
-        else if position.x > offset.x + visible.x then offset.x = position.x - visible.x;
-        if position.y < offset.y                  then offset.y = position.y;
-        else if position.y > offset.y + visible.y then offset.y = position.y - visible.y;
-        if !scheduled_scroll.animate then effective_offset = offset;
-        scheduled_scroll.defined = false;
-    }
     if previous_node != null {
         limit_x = max(  previous_node.content_size.x
                        - previous_node.size.x
@@ -3887,12 +3885,12 @@ use_scrolling :: (using state: *Scrolling_State) {
             clamp(offset.y, 0, limit_y),
         };
     }
-    effective_offset = use_spring_transition(offset, .{
+    effective_offset = scope(use_spring_transition(offset, .{
         stiffness = 320.0,
         damping   = 32.0,
         mass      = 1.0,
         current   = *effective_offset,
-    });
+    }));
     if !isnan(limit_x) {
         assert(!isnan(limit_y));
         effective_offset = Vector2.{
@@ -3900,50 +3898,794 @@ use_scrolling :: (using state: *Scrolling_State) {
             clamp(effective_offset.y, 0, limit_y),
         };
     }
-} @hook
-// Beware that this pointer might be come invalid if you define one more element
-get_node :: (node_index: s64) -> *Node {
-    using context.forbear;
-    return *node_trees[frame % 2][node_index];
 }
-// Beware that this pointer might be come invalid if you define one more element
-get_node :: () -> *Node {
-    using context.forbear;
-    parent_element_index := get_parent_element_index();
-    if parent_element_index != -1 {
-        return *node_trees[frame % 2][parent_element_index];
+find_glyph_index_at_byte :: (glyphs: []Glyph, byte_index: s64) -> s64 {
+    glyph_index := 0;
+    while glyph_index < glyphs.count && glyphs[glyph_index].text_index < byte_index {
+        glyph_index += 1;
+    }
+    return glyph_index;
+}
+word_surrounding :: (text: string, glyphs: []Glyph, byte_index: s64) -> start: s64, end: s64 {
+    start, end: s64;
+    if glyphs.count > 0 {
+        first := min(find_glyph_index_at_byte(glyphs, byte_index), glyphs.count - 1);
+        while first > 0 && !starts_word(glyphs[first]) { first -= 1; }
+
+        last := first + 1;
+        while last < glyphs.count && !starts_word(glyphs[last]) { last += 1; }
+
+        start = glyphs[first].text_index;
+        end = ifx last < glyphs.count then glyphs[last].text_index else text.count;
+    }
+    return start, end;
+}
+previous_word_boundary :: (text: string, glyphs: []Glyph, cursor: s64) -> s64 {
+    glyph_index := find_glyph_index_at_byte(glyphs, cursor);
+
+    // TO-DO: Make this more generic. It should skip any non-word character.
+    while glyph_index > 0 && is_space(text[glyphs[glyph_index - 1].text_index]) { glyph_index -= 1; }
+    while glyph_index > 0 {
+        glyph_index -= 1;
+        if starts_word(glyphs[glyph_index]) then break;
+    }
+    if glyph_index > 0 {
+        return glyphs[glyph_index].text_index;
     } else {
-        return null;
+        return 0;
     }
 }
-SCROLL_MULTIPLIER :: 48; // TO-DO: assess if this value should be 1) dynamic and/or 2) configurable by the user
+next_word_boundary :: (text: string, glyphs: []Glyph, cursor: s64) -> s64 {
+    glyph_index := find_glyph_index_at_byte(glyphs, cursor);
+
+    // TO-DO: Make this more generic. It should skip any non-word character.
+    while  glyph_index < glyphs.count
+        && is_space(text[glyphs[glyph_index].text_index]) { glyph_index += 1; }
+    if glyph_index < glyphs.count glyph_index += 1;
+    while glyph_index < glyphs.count && !starts_word(glyphs[glyph_index]) { glyph_index += 1; }
+    if glyph_index < glyphs.count {
+        return glyphs[glyph_index].text_index;
+    } else if glyph_index > 0 {
+        return peek(glyphs).text_index + peek(glyphs).byte_count;
+    } else {
+        return 0;
+    }
+}
+// Despite the name, this returns an index into the original node's text.
+find_grapheme_closest_to :: (node: *Node, position: Vector2) -> s64 {
+    cursor := -1;
+    if node != null {
+        shaping_run := node.shaping_run;
+
+        font_units_to_pixel := get_font_units_to_pixel(node.style.font, node.style.font_size);
+        closest_distance: float;
+        for glyph: shaping_run.glyphs {
+            glyph_position := node.glyph_positions[it_index];
+            left_edge := node.position.x + glyph_position.x * font_units_to_pixel;
+            x_distance := Math.abs(left_edge - position.x);
+            // TO-DO(multiline): Handle finding the closest line of glyphs first, then finding the
+            // closest glyph in said line.
+            if starts_grapheme(glyph) && (cursor == -1 || x_distance < closest_distance) {
+                closest_distance = x_distance;
+                cursor = glyph.text_index;
+            }
+            if it_index == shaping_run.glyphs.count - 1 {
+                right_edge := left_edge + glyph.advance.x * font_units_to_pixel;
+                x_distance = Math.abs(right_edge - position.x);
+                if x_distance < closest_distance {
+                    closest_distance = x_distance;
+                    cursor = glyph.text_index + glyph.byte_count;
+                }
+            }
+        }
+    }
+    return cursor;
+}
+find_cursor_position :: (node: *Node, cursor: s64) -> Vector2 {
+    position: Vector2;
+    shaping_run := node.shaping_run;
+    if shaping_run.glyphs.count > 0 {
+        glyph_index := find_glyph_index_at_byte(shaping_run.glyphs, cursor);
+        if glyph_index < shaping_run.glyphs.count {
+            // TO-DO(multiline): Since the same glyph index is going to match both the start
+            // and the end of a soft line wrap, we should have some way to disambiguate here.
+            //
+            // We're basically always assuming that it's the other line.
+            position = node.glyph_positions[glyph_index];
+        } else if shaping_run.ends_with_hard_linebreak {
+            position.y = peek(node.glyph_positions).y + shaping_run.line_height;
+        } else {
+            position = peek(node.glyph_positions) + peek(shaping_run.glyphs).advance;
+        }
+    }
+    return position * get_font_units_to_pixel(node.style.font, node.style.font_size);
+}
+Selection_State :: struct {
+    cursor: s64;
+    selection_anchor: s64 = -1;
+
+    dragging_origin: s64;
+    dragging_type: Selection_Dragging_Type;
+};
+Selection :: (style: Style, using selection_state: *Selection_State, text_node: s64) {
+    previous_input_node := get_previous_node();
+    previous_text_node := get_previous_node(text_node);
+    if previous_input_node != null && previous_text_node != null && selection_anchor != -1 {
+        shaping_run                  := previous_text_node.shaping_run;
+        glyph_positions              := previous_text_node.glyph_positions;
+        selection_anchor_glyph_index := find_glyph_index_at_byte(shaping_run.glyphs, selection_anchor);
+        cursor_glyph_index           := find_glyph_index_at_byte(shaping_run.glyphs, cursor);
+
+        start := min(selection_anchor_glyph_index, cursor_glyph_index);
+        end   := max(selection_anchor_glyph_index, cursor_glyph_index);
+
+        font_size           := previous_text_node.style.font_size;
+        font_units_to_pixel := get_font_units_to_pixel(previous_text_node.style.font, font_size);
+
+        Selection_Rectangle :: struct {
+            position: Vector2;
+            width:    float;
+        };
+        selection_rectangles: [..]Selection_Rectangle;
+        if shaping_run.glyphs.count > 0 && start < end {
+            line_start := start;
+            line       := cast(s64) Math.floor(glyph_positions[start].y / shaping_run.line_height + 0.5);
+            for start..end {
+                it_line := -1;
+                if it != end {
+                    it_line = cast(s64) Math.floor(glyph_positions[it].y / shaping_run.line_height + 0.5);;
+                }
+                if it_line != line {
+                    last := it - 1;
+                    // TO-DO(multiline): A line break glyph has no advance, so the selection
+                    // wouldn't show, we should define some width for it here.
+                    x0 := glyph_positions[line_start].x;
+                    x1 := glyph_positions[last].x + shaping_run.glyphs[last].advance.x;
+                    array_add(*selection_rectangles, Selection_Rectangle.{
+                        position = Vector2.{ x0, line * shaping_run.line_height } * font_units_to_pixel,
+                        width    = (x1 - x0) * font_units_to_pixel,
+                    });
+                    line_start = it;
+                    line       = it_line;
+                }
+            }
+        }
+
+        line_height := shaping_run.line_height * font_units_to_pixel;
+        input_inner_height :=
+              previous_input_node.size.y
+            - previous_input_node.style.padding.y.x
+            - previous_input_node.style.padding.y.y
+            - previous_input_node.style.border_width.y.x
+            - previous_input_node.style.border_width.y.y;
+        offset   := previous_input_node.style.children_offset;
+        offset.x += previous_input_node.style.padding.x.x + previous_input_node.style.border_width.x.x;
+        offset.y +=
+              previous_input_node.style.padding.y.x
+            + previous_input_node.style.border_width.y.x
+            + (input_inner_height - previous_text_node.size.y) / 2;
+        for rect: selection_rectangles {
+            element(overwrite(Style.{
+                // TO-DO: we should query the selection color of the operating system here
+                background = color(hex("#3399FF")),
+                placement  = relative(rect.position + offset),
+                width      = fixed(rect.width),
+                height     = fixed(line_height),
+            }, style), it_index);
+        }
+    }
+}
+Input_Edit_Kind :: enum { OTHER; TYPING; BACKSPACE; DELETE; };
+Input_Edit :: struct {
+    // This is always the start of where the change is done
+    where: s64;
+    cursor_before: s64;
+    // There's never a selection after an edit
+    selection_anchor_before: s64 = -1;
+    deleted_length: s64;
+    inserted_length: s64;
+    deleted_index: s64 = -1;
+    inserted_index: s64 = -1;
+}
+Selection_Dragging_Type :: enum {
+    GRAPHEME;
+    WORD;
+    LINE;
+};
+Input_State :: struct {
+    value: [..]u8;
+    last_edit_kind: Input_Edit_Kind;
+    // Firstly used for deleted text, secondly for inserted text on the `undo_history`
+    history_storage: [..]u8;
+    edit_history: [..]Input_Edit;
+    undo_history: [..]Input_Edit;
+    scheduled_scroll_to_cursor: bool;
+
+    using selection: Selection_State;
+}
+use_input_state :: (
+    initial_value := "",
+    initial_cursor := 0,
+    initial_selection_anchor := -1,
+) -> *Input_State {
+    input_state, first_frame := state(Input_State.{
+        cursor           = initial_cursor,
+        selection_anchor = initial_selection_anchor,
+    });
+    allocator := node_pool();
+
+    using input_state;
+    value.allocator = allocator;
+    if first_frame && initial_value.count > 0 {
+        initial_bytes: []u8 = ---;
+        initial_bytes.data  = initial_value.data;
+        initial_bytes.count = initial_value.count;
+        array_add(*value, ..initial_bytes);
+    }
+    history_storage.allocator = allocator;
+    edit_history.allocator    = allocator;
+    undo_history.allocator    = allocator;
+    return input_state;
+}
+array_insert_at :: (array: *[..]$T, insertion_index: s64, to_insert: []T) {
+    assert(insertion_index >= 0);
+    assert(insertion_index <= array.count);
+
+    new_count := array.count + to_insert.count;
+    if new_count > array.allocated {
+        reserve := max(8, 2 * new_count);
+        array_reserve(cast(*Resizable_Array) array, reserve, size_of(T));
+    }
+    array.count = new_count;
+
+    i          := array.count - 1;
+    while i >= insertion_index + to_insert.count {
+        (array.data + i).* = (array.data + i - to_insert.count).*;
+        i                 -= 1;
+    }
+
+    for to_insert {
+        (array.data + insertion_index + it_index).* = it;
+    }
+}
+array_ordered_remove_interval :: (array: *[]$T, start: s64, count: s64) {
+    assert(count > 0);
+    assert(count <= array.count);
+    assert(start < array.count);
+
+    for i: start..array.count - count - 1 {
+        array.*[i] = array.*[i + count];
+    }
+    array.count -= count;
+}
+delete_from_input :: (
+    using input_state: *Input_State,
+    a: s64,
+    b: s64,
+    edit_kind := Input_Edit_Kind.OTHER
+) {
+    start := min(a, b);
+    end   := max(a, b);
+    if end > start {
+        count := end - start;
+        if     edit_kind != .OTHER
+            && edit_kind == last_edit_kind
+            && peek(edit_history).where == ifx edit_kind == .BACKSPACE then end else start {
+            top := peek_pointer(edit_history);
+            assert(top.deleted_index + top.deleted_length == history_storage.count);
+            storage_at := ifx edit_kind == .BACKSPACE then top.deleted_index else history_storage.count;
+            array_insert_at(*history_storage, storage_at, array_view(value, start, count));
+            top.where = start;
+            top.deleted_length += count;
+        } else {
+            array_add(*edit_history, .{
+                where = start,
+                cursor_before = cursor,
+                selection_anchor_before = selection_anchor,
+                deleted_length = count,
+                deleted_index = history_storage.count,
+            });
+            array_add(*history_storage, ..array_view(value, start, count));
+            last_edit_kind = edit_kind;
+        }
+        array_ordered_remove_interval(*value, start, count);
+        array_reset_keeping_memory(*undo_history);
+        cursor = start;
+        scheduled_scroll_to_cursor = true;
+    }
+    selection_anchor = -1;
+}
+insert_into_input :: (
+    using input_state: *Input_State,
+    input: string,
+    a: s64,
+    b: s64,
+    input_character_filter: Input_Character_Filter = null,
+    edit_kind := Input_Edit_Kind.OTHER
+) {
+    start := min(a, b);
+    end := max(a, b);
+    edit := Input_Edit.{
+        where = start,
+        cursor_before = cursor,
+        selection_anchor_before = selection_anchor,
+        deleted_length = end - start,
+    };
+    for input {
+        if input_character_filter == null || input_character_filter(it) {
+            // This makes sure that we only remove the selection if there's at least one character
+            // to insert
+            if edit.inserted_length == 0 && edit.deleted_length > 0 {
+                edit.deleted_index = history_storage.count;
+                array_add(*history_storage, ..array_view(value, start, edit.deleted_length));
+                array_ordered_remove_interval(*value, start, edit.deleted_length);
+            }
+            array_insert_at(*value, it, start + edit.inserted_length);
+            edit.inserted_length += 1;
+        }
+    }
+    if edit.inserted_length > 0 {
+        if     edit_kind != .OTHER
+            && edit_kind == last_edit_kind
+            && start == end
+            && start == peek(edit_history).where + peek(edit_history).inserted_length {
+            peek_pointer(edit_history).inserted_length += edit.inserted_length;
+        } else {
+            array_add(*edit_history, edit);
+            last_edit_kind = edit_kind;
+        }
+        array_reset_keeping_memory(*undo_history);
+        cursor = start + edit.inserted_length;
+        scheduled_scroll_to_cursor = true;
+        selection_anchor = -1;
+    }
+}
+Input_Character_Filter :: #type (input: u8) -> bool;
+// TO-DO: Multiline inputs.
+// TO-DO: Support masked inputs (such as a password input).
+// TO-DO: How can we report the contents inside of this input to screen readers?
+// TO-DO: once we implement the text selection hook for users, and the multiline Input component,
+// we should start figuring out what parts of which of those can become generic pieces of
+// code that can be shared between them and with users.
+Input :: (
+    style: Style,
+    using input_state: *Input_State,
+    body: Code = "",
+    input_character_filter: Input_Character_Filter = null
+) #expand {
+    viewport        := get_viewport_size();
+    scrolling_state := state(Scrolling_State);
+    element(overwrite(Style.{
+        background = color(hex("#FFFFFF")),
+        border_color = hex("#767676"),
+        border_width = all(1),
+        border_radius = 2,
+        padding = all(5),
+        cursor = .TEXT,
+        direction = .VERTICAL,
+        width = fixed(250),
+        text_wrapping = .NONE,
+        children_offset = -scrolling_state.effective_offset,
+    }, style), #code {
+        text_node_index := text(
+            Style.{ z_index = 2, },
+            to_string(value.data, value.count)
+        );
+        previous_input_node := get_previous_node();
+        previous_text_node := get_previous_node(text_node_index);
+
+        scope(Selection(Style.{}, *selection, text_node_index));
+        last_cursor := state(-1);
+        last_count := state(-1);
+        blink_start := state(float64, 0.0);
+
+        if previous_input_node != null && previous_text_node != null && is_window_focused() {
+            shaping_run := previous_text_node.shaping_run;
+            font_size := previous_text_node.style.font_size;
+            font_units_to_pixel := get_font_units_to_pixel(
+                previous_text_node.style.font,
+                font_size
+            );
+
+            line_height := shaping_run.line_height * font_units_to_pixel;
+
+            caret_position := find_cursor_position(previous_text_node, cursor);
+            input_inner_height := previous_input_node.size.y
+                                - previous_input_node.style.padding.y.x
+                                - previous_input_node.style.padding.y.y
+                                - previous_input_node.style.border_width.y.x
+                                - previous_input_node.style.border_width.y.y;
+            caret_position -= scrolling_state.effective_offset;
+            caret_position.x += previous_input_node.style.padding.x.x
+                              + previous_input_node.style.border_width.x.x;
+            caret_position.y += previous_input_node.style.padding.y.x
+                              + previous_input_node.style.border_width.y.x
+                              + (input_inner_height - previous_text_node.size.y) / 2;
+
+            if cursor != last_cursor.* || value.count != last_count.* {
+                blink_start.* = seconds_since_init();
+                last_cursor.* = cursor;
+                last_count.* = value.count;
+            }
+            // TO-DO: ideally, we should match what the user of the operating system is used to. Gtk
+            // does this in every 1.4s, Windows does this every 530ms, and macOS does this every
+            // 560ms.
+            visible := Math.fmod_cycling(seconds_since_init() - blink_start.*, 1.06) < 0.53;
+
+            element(Style.{
+                placement = relative(caret_position),
+                background = color(previous_text_node.style.color
+                                 * rgba(1, 1, 1, ifx visible then 1.0 else 0.0)),
+                width = fixed(1),
+                height = fixed(line_height),
+            });
+        }
+        scope(use_scrolling(scrolling_state));
+
+        shaping_run: Shaping_Run;
+        if previous_text_node != null {
+            shaping_run = previous_text_node.shaping_run;
+        }
+        if     scheduled_scroll_to_cursor
+            && shaping_run.glyphs.count > 0
+            && previous_text_node != null
+            && previous_input_node != null {
+            cursor_position := find_cursor_position(previous_text_node, cursor);
+            input_inner_size := Vector2.{
+                inner_size(previous_input_node.*, .HORIZONTAL),
+                inner_size(previous_input_node.*, .VERTICAL),
+            };
+            offset := scrolling_state.offset;
+            offset = Vector2.{
+                clamp(offset.x, cursor_position.x - input_inner_size.x, cursor_position.x),
+                clamp(offset.y, cursor_position.y - input_inner_size.y, cursor_position.y),
+            };
+            scrolling_state.offset = offset;
+            scrolling_state.effective_offset = offset;
+            scheduled_scroll_to_cursor = false;
+        }
+
+        shift := is_key_held(.SHIFT_LEFT) || is_key_held(.SHIFT_RIGHT);
+        ctrl := is_key_held(.CONTROL_LEFT) || is_key_held(.CONTROL_RIGHT);
+        alt := is_key_held(.ALT_LEFT) || is_key_held(.ALT_RIGHT);
+        super := is_key_held(.SUPER_LEFT) || is_key_held(.SUPER_RIGHT);
+        command := #ifx OS == .MACOS then super else ctrl;
+        by_word := #ifx OS == .MACOS then alt else ctrl;
+        // TO-DO(multiline): Once these go by the current line, we also need a way to go to the start
+        // and end of the whole text: Ctrl+Home and Ctrl+End, or Cmd+Up and Cmd+Down on macOS. Page
+        // Up and Page Down are missing as well.
+        by_line := (#ifx OS == .MACOS then super else false) || on_key_down(.HOME) || on_key_down(.END);
+
+        {
+            //
+            // === deletion and keyboard caret movement ===
+            //
+            left := on_key_down(.ARROW_LEFT, true) || on_key_down(.HOME);
+            right := on_key_down(.ARROW_RIGHT, true) || on_key_down(.END);
+            // TO-DO(multiline): arrow up and arrow down should navigate lines. They need to
+            // remember the x they started from in the `Selection_State`, so that the caret keeps
+            // its column when it goes through shorter lines.
+
+            if (left || right) && !shift && selection_anchor != -1 {
+                cursor = ifx left then min(cursor, selection_anchor) else max(cursor, selection_anchor);
+            }
+
+            previous, next: s64;
+            if shaping_run.glyphs.count > 0 {
+                // TO-DO: we're doing find_glyph_index_at_byte quite a lot. Perhaps we should store it
+                // in a variable and pass it down?
+                glyph_index := find_glyph_index_at_byte(shaping_run.glyphs, cursor);
+
+                previous = max(glyph_index - 1, 0);
+                while  previous > 0
+                    && !starts_grapheme(shaping_run.glyphs[previous]) { previous -= 1; }
+                previous = shaping_run.glyphs[previous].text_index;
+
+                next = min(glyph_index + 1, shaping_run.glyphs.count);
+                while  next < shaping_run.glyphs.count
+                    && !starts_grapheme(shaping_run.glyphs[next]) { next += 1; }
+                next = ifx next < shaping_run.glyphs.count then
+                    shaping_run.glyphs[next].text_index
+                else
+                    value.count;
+            }
+            if by_word {
+                value_string := to_string(value.data, value.count);
+                previous = previous_word_boundary(value_string, shaping_run.glyphs, cursor);
+                next = next_word_boundary(value_string, shaping_run.glyphs, cursor);
+            }
+            if by_line {
+                // TO-DO(multiline): We need this to go to the start of the current line, not to the
+                // start of the entire piece of text.
+                previous = 0;
+                // TO-DO(multiline): We need this to go to the end of the current line, not to the
+                // start of the entire piece of text.
+                next = value.count;
+            }
+
+            if left || right {
+                if shift && selection_anchor == -1 then selection_anchor = cursor;
+                if shift || by_word || by_line || selection_anchor == -1 then {
+                    cursor = ifx left then previous else next;
+                    scheduled_scroll_to_cursor = true;
+                }
+                if !shift then selection_anchor = -1;
+            }
+
+            if command && on_key_down(.A) {
+                selection_anchor = 0;
+                cursor = value.count;
+                scheduled_scroll_to_cursor = true;
+            }
+
+            backspace := on_key_down(.BACKSPACE, on_repeat = true);
+            forward := on_key_down(.DELETE, on_repeat = true);
+            #if OS == .WINDOWS {
+                backspace = backspace && !alt;
+                forward = forward && !shift;
+            }
+            if backspace || forward {
+                if selection_anchor != -1 {
+                    delete_from_input(input_state, cursor, selection_anchor);
+                } else if backspace {
+                    delete_from_input(input_state, previous, cursor, .BACKSPACE);
+                } else {
+                    delete_from_input(input_state, cursor, next, .DELETE);
+                }
+            }
+        }
+
+        {
+            //
+            // === mouse events handling ===
+            //
+
+            value_string := to_string(value.data, value.count);
+            cursor_closest_to_mouse := find_grapheme_closest_to(
+                previous_text_node,
+                get_mouse_position()
+            );
+            if on_mouse_down() {
+                dragging_origin = find_grapheme_closest_to(previous_text_node, get_press_position());
+                if get_press_count() == {
+                    case 3; dragging_type = .LINE;
+                    case 2; dragging_type = .WORD;
+                    case;   dragging_type = .GRAPHEME;
+                }
+            }
+            dragging := is_dragging(.LEFT);
+            clicked := on_click(movement_threshold = true);
+            dragging_target := ifx dragging then cursor_closest_to_mouse else dragging_origin;
+            if     (dragging || (clicked && dragging_type != .GRAPHEME))
+                && dragging_origin != -1
+                && dragging_target != -1 {
+                origin_start := dragging_origin;
+                origin_end := dragging_origin;
+                start := dragging_target;
+                end := dragging_target;
+                if dragging_type == {
+                    case .WORD;
+                        origin_start, origin_end = word_surrounding(value_string, shaping_run.glyphs, dragging_origin);
+                        start, end = word_surrounding(value_string, shaping_run.glyphs, dragging_target);
+                    case .LINE;
+                        // TO-DO(multiline): find the start and end of the line at the glyph closest
+                        // to the cursor, and use the boundaries for it instead.
+                        origin_start = 0;
+                        origin_end = value.count;
+                        start = 0;
+                        end = value.count;
+                }
+                backward := start < origin_start
+                         || (   start == origin_start
+                             && dragging_origin - origin_start <= origin_end - dragging_origin);
+                if backward {
+                    selection_anchor = origin_end;
+                    cursor = start;
+                } else {
+                    selection_anchor = origin_start;
+                    cursor = end;
+                }
+                scheduled_scroll_to_cursor = true;
+            } else if clicked && dragging_type == .GRAPHEME {
+                if !shift {
+                    selection_anchor = -1;
+                } else if selection_anchor == -1 {
+                    selection_anchor = cursor;
+                }
+                if cursor_closest_to_mouse != -1 {
+                    cursor = cursor_closest_to_mouse;
+                    scheduled_scroll_to_cursor = true;
+                }
+            }
+            if cursor < 0 || cursor > value.count {
+                cursor = clamp(cursor, 0, value.count);
+                scheduled_scroll_to_cursor = true;
+            }
+            if selection_anchor > value.count {
+                selection_anchor = value.count;
+            }
+            if     on_key_down(.ESCAPE)
+                || (selection_anchor == cursor && !dragging) {
+                selection_anchor = -1;
+            }
+        }
+
+        insert_at := ifx selection_anchor == -1 then
+            cursor
+        else
+            selection_anchor;
+        // TO-DO(next): control characters are currently typed in on macOS and that's unusable
+        // TO-DO(multiline): Handle `Enter` by inserting a new line.
+        // TO-DO(multiline): Nothing filters line breaks out of what is typed or pasted, so a single
+        // line Input needs to strip them. Pasted text from Windows also brings "\r\n".
+        // TO-DO: IME support
+        insert_into_input(
+            input_state,
+            get_text_input(),
+            cursor,
+            insert_at,
+            input_character_filter,
+            .TYPING
+        );
+
+        {
+            //
+            // === clipboard handling ===
+            //
+
+            paste := command && on_key_down(.V, on_repeat = true);
+            copy := command && on_key_down(.C);
+            cut := command && on_key_down(.X);
+            #if OS == .WINDOWS {
+                paste = paste || (shift && on_key_down(.INSERT, on_repeat = true));
+                copy = copy || (command && on_key_down(.INSERT));
+                cut = cut || (shift && on_key_down(.DELETE));
+            }
+            if paste {
+                insert_into_input(
+                    input_state,
+                    get_clipboard_text(),
+                    cursor,
+                    insert_at,
+                    input_character_filter,
+                );
+            }
+            if copy && selection_anchor != -1 && value.count > 0 {
+                start := min(cursor, selection_anchor);
+                end := max(cursor, selection_anchor);
+                copy_to_clipboard(to_string(value.data + start, end - start));
+            }
+            if cut && selection_anchor != -1 && value.count > 0 {
+                start := min(cursor, selection_anchor);
+                end := max(cursor, selection_anchor);
+                copy_to_clipboard(to_string(value.data + start, end - start));
+                delete_from_input(input_state, cursor, selection_anchor);
+                selection_anchor = -1;
+            }
+        }
+
+        {
+            //
+            // === undo/redo handling ===
+            //
+
+            undo := command && !shift && on_key_down(.Z, on_repeat = true);
+            #if OS == .WINDOWS {
+                undo = undo || (alt && !shift && on_key_down(.BACKSPACE, on_repeat = true));
+            }
+            if undo && edit_history.count > 0 {
+                edit := pop(*edit_history);
+                if edit.inserted_length > 0 {
+                    if edit.inserted_index == -1 {
+                        edit.inserted_index = history_storage.count;
+                        array_add(
+                            *history_storage,
+                            ..array_view(value, edit.where, edit.inserted_length)
+                        );
+                    }
+                    array_ordered_remove_interval(*value, edit.where, edit.inserted_length);
+                }
+                if edit.deleted_length > 0 {
+                    array_insert_at(
+                        *value,
+                        edit.where,
+                        array_view(history_storage, edit.deleted_index, edit.deleted_length)
+                    );
+                }
+                cursor = edit.cursor_before;
+                scheduled_scroll_to_cursor = true;
+                selection_anchor = edit.selection_anchor_before;
+                array_add(*undo_history, edit);
+                last_edit_kind = .OTHER;
+            }
+            redo := command && shift && on_key_down(.Z, on_repeat = true);
+            #if OS == .WINDOWS {
+                redo = redo
+                    || (command && on_key_down(.Y, on_repeat = true))
+                    || (alt && shift && on_key_down(.BACKSPACE, on_repeat = true));
+            }
+            if redo && undo_history.count > 0 {
+                edit := pop(*undo_history);
+                if edit.deleted_length > 0 {
+                    array_ordered_remove_interval(*value, edit.where, edit.deleted_length);
+                }
+                if edit.inserted_length > 0 {
+                    array_insert_at(
+                        *value,
+                        edit.where,
+                        array_view(history_storage, edit.inserted_index, edit.inserted_length)
+                    );
+                }
+                cursor = edit.where + edit.inserted_length;
+                scheduled_scroll_to_cursor = true;
+                selection_anchor = -1;
+                array_add(*edit_history, edit);
+                last_edit_kind = .OTHER;
+            }
+        }
+
+        // This ensures that the glyphs from the previous frame are always up to date, since the text is
+        // expected to have been rendered before use_input is called.
+        set_node_glyphs(
+            get_node(text_node_index),
+            to_string(value.data, value.count)
+        );
+
+        #insert body;
+    });
+}
+
+// TO-DO: Assess if this value should be 1) dynamic, 2) configurable by the user and 3) determined
+// by the opearting system.
+SCROLL_MULTIPLIER :: 48;
 Mouse_State :: struct {
     #if OS == .LINUX {
         serial: u32;
     }
-    inside:       bool;
-    position:     Vector2;
+    inside: bool;
+    position: Vector2;
     scroll_delta: Vector2;
 
     cursor: Cursor;
 
     press_position: [MOUSE_BUTTON_COUNT]Vector2;
-    pressed:        [MOUSE_BUTTON_COUNT]bool;
-    released:       [MOUSE_BUTTON_COUNT]bool;
-    held:           [MOUSE_BUTTON_COUNT]bool;
+    press_time: [MOUSE_BUTTON_COUNT]float64;
+    // Counts press mouse_press counts in the interval dependent on the operating system. Generally,
+    // around 500ms.
+    consecutive_press_count: [MOUSE_BUTTON_COUNT]u32;
+    pressed: [MOUSE_BUTTON_COUNT]bool;
+    released: [MOUSE_BUTTON_COUNT]bool;
+    held: [MOUSE_BUTTON_COUNT]bool;
 };
-#scope_module
 mouse_press :: (using state: *Mouse_State, button: Mouse_Button, new_position: Vector2) {
-    position               = new_position;
+    now := seconds_since_init();
+    delta := new_position - press_position[button];
+    interval: float64;
+    #if OS == .WINDOWS {
+        interval = (cast(float64)GetDoubleClickTime()) / 1000.0;
+    } else #if OS == .MACOS {
+        double_click_interval: (*void, Selector) -> float64 #c_call = xx objc_msgSend;
+        interval = double_click_interval(xx class(NSEvent), selector("doubleClickInterval"));
+    } else {
+        // See https://docs.gtk.org/gtk4/property.Settings.gtk-double-click-time.html and
+        // https://doc.qt.io/qt-6/qapplication.html.
+        interval = 0.4;
+    }
+    if now - press_time[button] < interval && delta.x*delta.x + delta.y*delta.y <= 4*4 {
+        consecutive_press_count[button] += 1;
+    } else {
+        consecutive_press_count[button] = 1;
+    }
+    press_time[button] = now;
+    position = new_position;
     press_position[button] = new_position;
-    pressed[button]        = true;
-    held[button]           = true;
+    pressed[button] = true;
+    held[button] = true;
 }
 mouse_release :: (using state: *Mouse_State, button: Mouse_Button) {
     released[button] = true;
     held[button]     = false;
 }
-#scope_export
 Keyboard_State :: struct {
     #if OS == .WINDOWS {
         // Used in WM_CHAR since Windows inputs utf16 piece by piece and
@@ -4190,6 +4932,9 @@ is_point_inside :: (point: Vector2, node: *Node) -> bool {
 get_press_position :: (button := Mouse_Button.LEFT) -> Vector2 {
     return context.forbear.window.mouse_state.press_position[button];
 }
+get_press_count :: (button := Mouse_Button.LEFT) -> u32 {
+    return context.forbear.window.mouse_state.consecutive_press_count[button];
+}
 is_dragging :: (button := Mouse_Button.LEFT) -> bool {
     using context.forbear;
     previous_node := get_previous_node();
@@ -4202,6 +4947,12 @@ is_dragging :: (button := Mouse_Button.LEFT) -> bool {
     } else {
         return false;
     }
+}
+on_triple_click :: (button := Mouse_Button.LEFT, check_inside := true) -> bool {
+    return on_click(button, check_inside, movement_threshold = true) && get_press_count(button) == 3;
+}
+on_double_click :: (button := Mouse_Button.LEFT, check_inside := true) -> bool {
+    return on_click(button, check_inside, movement_threshold = true) && get_press_count(button) == 2;
 }
 on_click :: (button := Mouse_Button.LEFT, check_inside := true, movement_threshold := false) -> bool {
     using context.forbear;
@@ -4245,7 +4996,7 @@ copy_to_clipboard :: (text: string) {
         pool := objc_init(objc_alloc(NSAutoreleasePool));
         defer NSAutoreleasePool.drain(pool);
 
-        // TODO(depessimization): this also applies in other places where we use Apple's APIs, but we should be looking
+        // TO-DO(depessimization): this also applies in other places where we use Apple's APIs, but we should be looking
         // for ways to minimize the amount of stupid heap allocations Apple forces us to do. This is kind of impossible
         // because of Objective C, though.
         nsstring := NSString.initWithBytes(objc_alloc(NSString), text.data, xx text.count, NSUTF8StringEncoding);
@@ -4312,6 +5063,16 @@ Preferred_Theme :: enum u32 { DARK; LIGHT; }
 get_preferred_theme :: () -> Preferred_Theme {
     // TO-DO: detect the preferred theme on Linux and macOS, they are always LIGHT for now
     return context.forbear.window.theme;
+}
+is_window_focused :: () -> bool {
+    using context.forbear;
+    #if OS == .WINDOWS {
+        return GetForegroundWindow() == window.hwnd;
+    } else #if OS == .MACOS {
+        return NSApplication.keyWindow(backend.app) == window.ns_window;
+    } else #if OS == .LINUX {
+        return window.keyboard_state.inside;
+    }
 }
 set_cursor :: (cursor: Cursor) {
     using context.forbear;
@@ -4645,13 +5406,11 @@ set_node_glyphs :: (node: *Node, content: string) {
     node.glyph_positions = NewArray(node.shaping_run.glyphs.count, Vector2, initialized = false);
     {
         using node.shaping_run;
-        pen:          Vector2;
-        break_cursor: s64;
+        pen: Vector2;
         for glyphs {
-            while break_cursor < pre_break_indices.count && pre_break_indices[break_cursor] == it_index {
-                pen.x         = 0.0;
-                pen.y        += line_height;
-                break_cursor += 1;
+            if is_hard_linebreak(it) {
+                pen.x = 0.0;
+                pen.y += line_height;
             }
             node.glyph_positions[it_index] = pen + it.offset;
             pen += it.advance;
@@ -4948,20 +5707,43 @@ glyph_atlas_fill :: () -> bool {
     return true;
 }
 
+// We redefine the type that's already in bindings because the generate_bindings doesn't generate it
+// with enum_flags. Is there a better option?
+Break_Flags :: enum_flags s32 {
+    DIRECTION :: kbts_break_flags_enum.KBTS_BREAK_FLAG_DIRECTION;
+    SCRIPT :: kbts_break_flags_enum.KBTS_BREAK_FLAG_SCRIPT;
+    GRAPHEME :: kbts_break_flags_enum.KBTS_BREAK_FLAG_GRAPHEME;
+    WORD :: kbts_break_flags_enum.KBTS_BREAK_FLAG_WORD;
+    LINE_SOFT :: kbts_break_flags_enum.KBTS_BREAK_FLAG_LINE_SOFT;
+    LINE_HARD :: kbts_break_flags_enum.KBTS_BREAK_FLAG_LINE_HARD;
+    MANUAL :: kbts_break_flags_enum.KBTS_BREAK_FLAG_MANUAL;
+    PARAGRAPH_DIRECTION :: kbts_break_flags_enum.KBTS_BREAK_FLAG_PARAGRAPH_DIRECTION;
+    LINE :: kbts_break_flags_enum.KBTS_BREAK_FLAG_LINE;
+    ANY :: kbts_break_flags_enum.KBTS_BREAK_FLAG_ANY;
+}
 Glyph :: struct {
-    index:                    s32;
-    index_into_original_text: s32;
-    can_wrap_before:          bool;
+    index: s32;
+    text_index: s32;
+    break_flags: Break_Flags;
+    byte_count: s32;
 
-    // All of these are in points units, that means they do not account for the font size, but they do account for the
-    // font weight.
+    // All of these are in points units, that means they do not account for the font size, but they
+    // do account for the font weight.
     advance: Vector2;
-    offset:  Vector2;
+    offset: Vector2;
 };
+starts_grapheme :: (glyph: Glyph) -> bool { return starts_grapheme(glyph.break_flags); }
+starts_grapheme :: (break_flags: Break_Flags) -> bool { return (break_flags & .GRAPHEME) != 0; }
+can_wrap_before :: (glyph: Glyph) -> bool { return can_wrap_before(glyph.break_flags); }
+can_wrap_before :: (break_flags: Break_Flags) -> bool { return (break_flags & .LINE_SOFT) != 0; }
+is_hard_linebreak :: (glyph: Glyph) -> bool { return is_hard_linebreak(glyph.break_flags); }
+is_hard_linebreak :: (break_flags: Break_Flags) -> bool { return (break_flags & .LINE_HARD) != 0; }
+starts_word :: (glyph: Glyph) -> bool { return starts_word(glyph.break_flags); }
+starts_word :: (break_flags: Break_Flags) -> bool { return (break_flags & .WORD) != 0; }
 Shaping_Run :: struct {
     text:              string;
     glyphs:            [..]Glyph;
-    pre_break_indices: [..]s64;
+    ends_with_hard_linebreak: bool;
 
     //
     // All the properties bellow are in font point units. This means they do not account for the font size, but they do
@@ -5028,24 +5810,21 @@ shape_text :: (style: Complete_Style, text: string) -> Shaping_Run {
     if cached_run  return cached_run.*;
     cached_run = table_find_pointer(*shaping_tables[1 - frame % 2], key);
     if cached_run {
-        glyphs:            [..]Glyph;
-        pre_break_indices: [..]s64;
+        glyphs: [..]Glyph;
         array_copy(*glyphs, cached_run.glyphs);
-        array_copy(*pre_break_indices, cached_run.pre_break_indices);
-        owned_run                  := cached_run.*;
-        owned_run.text              = copy_string(cached_run.text);
-        owned_run.glyphs            = glyphs;
-        owned_run.pre_break_indices = pre_break_indices;
-        key.text                    = owned_run.text;
+        owned_run := cached_run.*;
+        owned_run.text = copy_string(cached_run.text);
+        owned_run.glyphs = glyphs;
+        key.text = owned_run.text;
         table_add(shaping_table, key, owned_run);
         return owned_run;
     }
 
     set_weight(font, style.font_weight);
-    font_line_height                       := cast(float) font.raster_face.height;
-    text_wrapping                          := style.text_wrapping;
-    shaping_run                            : Shaping_Run;
-    shaping_run.text                        = copy_string(text);
+    font_line_height := cast(float) font.raster_face.height;
+    text_wrapping := style.text_wrapping;
+    shaping_run : Shaping_Run;
+    shaping_run.text = copy_string(text);
     if #complete key.line_height.kind == {
         case .PERCENTAGE;
             shaping_run.line_height = font_line_height * key.line_height.percentage;
@@ -5084,50 +5863,72 @@ shape_text :: (style: Complete_Style, text: string) -> Shaping_Run {
         shaping_glyph: *kbts_glyph;
         while (kbts_GlyphIteratorNext(*run.Glyphs, *shaping_glyph) != 0) {
             shape_codepoint: kbts_shape_codepoint;
-            if kbts_ShapeGetShapeCodepoint(shaping_context, shaping_glyph.UserIdOrCodepointIndex, *shape_codepoint) == 0 {
-                log_error("Could not get original codeopint for glyph with user id %", shaping_glyph.UserIdOrCodepointIndex);
+            if kbts_ShapeGetShapeCodepoint(
+                shaping_context,
+                shaping_glyph.UserIdOrCodepointIndex,
+                *shape_codepoint
+            ) == 0 {
+                log_error(
+                    "Could not get original codeopint for glyph with user id %",
+                    shaping_glyph.UserIdOrCodepointIndex
+                );
                 continue;
             }
 
-            utf8_encoded    := kbts_EncodeUtf8(shape_codepoint.Codepoint);
-
-            advance         := Vector2.{ xx shaping_glyph.AdvanceX, xx shaping_glyph.AdvanceY };
-            offset          := Vector2.{ xx shaping_glyph.OffsetX, xx shaping_glyph.OffsetY };
-            utf8            : string;
-            utf8.data        = utf8_encoded.Encoded.data;
-            utf8.count       = utf8_encoded.EncodedLength;
-            is_linebreak    := starts_with(utf8, "\n");
-            can_wrap_before := (shape_codepoint.BreakFlags & xx kbts_break_flags_enum.KBTS_BREAK_FLAG_LINE_SOFT) != 0;
-            if is_linebreak {
-                advance.x  = -pen.x;
-                advance.y += shaping_run.line_height;
-                array_add(*shaping_run.pre_break_indices, shaping_run.glyphs.count);
-            } else {
-                glyph: Glyph;
-                glyph.index                    = xx shaping_glyph.Id;
-                glyph.index_into_original_text = xx shape_codepoint.UserId;
-                glyph.can_wrap_before          = can_wrap_before;
-                glyph.advance                  = advance;
-                glyph.offset                   = offset;
-                array_add(*shaping_run.glyphs, glyph);
+            advance := Vector2.{ xx shaping_glyph.AdvanceX, xx shaping_glyph.AdvanceY };
+            was_hard_line_broken := is_hard_linebreak(cast(Break_Flags) shape_codepoint.BreakFlags);
+            if was_hard_line_broken {
+                pen.x = 0.0;
+                pen.y += shaping_run.line_height;
             }
+            is_linebreak_character := array_find(
+                s32.[0x0A, 0x0B, 0x0C, 0x0D, 0x85, 0x2028, 0x2029],
+                shape_codepoint.Codepoint
+            );
+            shaping_run.ends_with_hard_linebreak = is_linebreak_character;
+            offset := Vector2.{ xx shaping_glyph.OffsetX, xx shaping_glyph.OffsetY };
 
-            pen                   += advance;
+            glyph: Glyph;
+            if (shaping_glyph.UnicodeFlags & xx kbts_unicode_flag_enum.KBTS_UNICODE_FLAG_DEFAULT_IGNORABLE) != 0 || is_linebreak_character {
+                // See https://www.unicode.org/L2/L2002/02368-default-ignorable.html.
+                //
+                // When the glyph is for either a default ignorable, or a hard linebreak (e.g. \n),
+                // then we render them as if they were a space with no width.
+                glyph.index = xx kbts_CodepointToGlyphId(*font.shaping_font, #char " ");
+                advance = {0,0};
+                offset = {0,0};
+            } else {
+                glyph.index = xx shaping_glyph.Id;
+            }
+            glyph.advance = advance;
+            glyph.offset = offset;
+            glyph.text_index = xx shape_codepoint.UserId;
+            glyph.byte_count = kbts_EncodeUtf8(shape_codepoint.Codepoint).EncodedLength;
+            glyph.break_flags = xx shape_codepoint.BreakFlags;
+            array_add(*shaping_run.glyphs, glyph);
+
+            pen += advance;
             shaping_run.max_size.x = max(shaping_run.max_size.x, pen.x);
             if text_wrapping == .WORD {
-                if can_wrap_before || is_linebreak {
-                    word_advance            = Vector2.{};
+                if can_wrap_before(cast(Break_Flags) shape_codepoint.BreakFlags) || was_hard_line_broken {
+                    word_advance = Vector2.{};
                     shaping_run.max_size.y += shaping_run.line_height;
                 }
-                if !starts_with(utf8, " ") && !is_linebreak then word_advance += advance;
+                if starts_word(cast(Break_Flags) shape_codepoint.BreakFlags) && !was_hard_line_broken {
+                    word_advance += advance;
+                }
                 shaping_run.min_size.x = max(shaping_run.min_size.x, word_advance.x);
             } else if text_wrapping == .CHARACTER {
+                // TO-DO: this should happen by graphemes, not by glyphs!
                 shaping_run.min_size.x  = max(shaping_run.min_size.x, advance.x);
                 shaping_run.max_size.y += shaping_run.line_height;
             } else if text_wrapping == .NONE {
                 shaping_run.min_size.x = max(shaping_run.min_size.x, pen.x);
             }
         }
+    }
+    if shaping_run.ends_with_hard_linebreak {
+        pen.y += shaping_run.line_height;
     }
     shaping_run.min_size.y = pen.y + shaping_run.line_height;
     shaping_run.max_size.y = max(shaping_run.min_size.y, shaping_run.max_size.y);
@@ -5139,8 +5940,8 @@ shape_text :: (style: Complete_Style, text: string) -> Shaping_Run {
 
 Frame_Arena :: struct {
     allocator: Allocator;
-    // two pools, one for each frame that we swap between so that we can keep last frame's node tree and everything
-    // allocated
+    // two pools, one for each frame that we swap between so that we can keep last frame's node tree
+    // and everything allocated
     pools:     [2]Flat_Pool;
     current:   s64;
 };
@@ -5191,12 +5992,14 @@ Forbear :: struct {
 #add_context forbear: *Forbear;
 // Expected that this procedure would be called with a non pool allocator.
 //
-// The glyph atlas's table, the node tree, the measurements and the shaping cache are all allocated in the persistent
-// allocator and are never freed. They last the entire lifetime of the program and never shrink either.
+// The glyph atlas's table, the node tree, the measurements and the shaping cache are all allocated
+// in the persistent allocator and are never freed. They last the entire lifetime of the program and
+// never shrink either.
 init_forbear :: (forbear:            *Forbear,
                  program_frame_arena: *Frame_Arena,
-                 // TO-DO: currently we're defining the specific backend names to be just one here, but in the long-term we will include
-                 // multiple backends for each operating system, not one, so we need to handle that in a better way.
+                 // TO-DO: currently we're defining the specific backend names to be just one here,
+                 // but in the long-term we will include multiple backends for each operating
+                 // system, not one, so we need to handle that in a better way.
                  program_backend:    *Backend,
                  program_window:     *Window,
                  program_base_style: Base_Style) {
@@ -5279,7 +6082,7 @@ init_forbear :: (forbear:            *Forbear,
         uniform vec2 viewport;
         uniform sampler2D atlas;
 
-        centroid out vec2 v_position;
+        out vec2 v_position;
         out vec2 v_size;
         out vec4 v_color;
         out vec4 v_border_width;
@@ -5312,7 +6115,7 @@ GLSL);
     fragment_shader := compile_shader(GL_FRAGMENT_SHADER, #string GLSL
         #version 330 core
 
-        centroid in vec2 v_position;
+        in vec2 v_position;
         in vec2 v_size;
         in vec4 v_color;
         in vec4 v_border_width;
@@ -5717,7 +6520,10 @@ layout :: () {
             // ==== wrapping glyphs ====
             //
             for <*node: node_tree if node.kind == .ELEMENT {
-                font_units_to_point := get_font_units_to_pixel(node.style.font, node.style.font_size);
+                font_units_to_point := get_font_units_to_pixel(
+                    node.style.font,
+                    node.style.font_size
+                );
                 base := Vector2.{
                     node.style.border_width.x.x + node.style.padding.x.x,
                     node.style.border_width.y.x + node.style.padding.y.x,
@@ -5726,36 +6532,29 @@ layout :: () {
                 if node.shaping_run.glyphs.count > 0 && node.style.text_wrapping != .NONE {
                     using node.shaping_run;
                     positions := node.glyph_positions;
-
-                    Line :: struct {
-                        start: s64;
-                        end: s64;
-                    }
+                    Line :: struct { start: s64; end: s64; }
                     lines: [..]Line;
-                    line_end := (node.size.x - fitting_base(node, .HORIZONTAL)) / font_units_to_point;
+                    line_end := (  node.size.x
+                                 - fitting_base(node, .HORIZONTAL)) / font_units_to_point;
                     pen: Vector2;
                     line_start_index: s64 = 0;
+                    last_break: s64 = -1;
+                    for *glyph: glyphs {
+                        if is_hard_linebreak(glyph) && it_index > line_start_index {
+                            array_add(*lines, Line.{
+                                start = line_start_index,
+                                end = it_index - 1,
+                            });
+                            line_start_index = it_index;
+                            pen.x = 0.0;
+                            pen.y += line_height;
+                            last_break = -1;
+                        }
 
-                    break_cursor: s64 = 0;
-
-                    if node.style.text_wrapping == {
-                        case .CHARACTER;
-                            for *glyph: glyphs {
-                                while break_cursor < pre_break_indices.count &&
-                                    pre_break_indices[break_cursor] == it_index {
-                                    defer break_cursor += 1;
-                                    if it_index > line_start_index {
-                                        array_add(*lines, Line.{
-                                            start = line_start_index,
-                                            end = it_index - 1,
-                                        });
-                                    }
-                                    line_start_index = it_index;
-                                    pen.x = 0.0;
-                                    pen.y += line_height;
-                                }
-
-                                if pen.x + glyph.advance.x > line_end && it_index > line_start_index {
+                        if node.style.text_wrapping == {
+                            case .CHARACTER; {
+                                if     pen.x + glyph.advance.x > line_end
+                                    && it_index > line_start_index {
                                     array_add(*lines, .{
                                         start = line_start_index,
                                         end = it_index - 1,
@@ -5768,25 +6567,10 @@ layout :: () {
                                 positions[it_index] = base + pen + glyph.offset;
                                 pen += glyph.advance;
                             }
-                        case .WORD;
-                            last_break: s64 = -1;
-                            for *glyph: glyphs {
-                                while break_cursor < pre_break_indices.count &&
-                                pre_break_indices[break_cursor] == it_index {
-                                    defer break_cursor += 1;
-                                    if it_index > line_start_index {
-                                        array_add(*lines, Line.{
-                                            start = line_start_index,
-                                            end = it_index - 1,
-                                        });
-                                    }
-                                    line_start_index = it_index;
-                                    pen.x = 0.0;
-                                    pen.y += line_height;
-                                    last_break = -1;
+                            case .WORD; {
+                                if can_wrap_before(glyph) && it_index > line_start_index {
+                                    last_break = it_index;
                                 }
-
-                                if glyph.can_wrap_before && it_index > line_start_index then last_break = it_index;
 
                                 if pen.x + glyph.advance.x > line_end && last_break != -1 {
                                     first_word_x := positions[last_break].x;
@@ -5810,12 +6594,9 @@ layout :: () {
                                 positions[it_index] = base + pen + glyph.offset;
                                 pen += glyph.advance;
                             }
+                        }
                     }
-
-                    while break_cursor < pre_break_indices.count {
-                        pen.y += line_height;
-                        break_cursor += 1;
-                    }
+                    if ends_with_hard_linebreak  pen.y += line_height;
 
                     if glyphs.count > 0 {
                         if lines.count > 0 {
@@ -5838,7 +6619,9 @@ layout :: () {
                         end_x := positions[line.end].x + glyphs[line.end].advance.x;
 
                         width := end_x - start_x;
-                        line_positions := array_view(positions, line.start, line.end + 1 - line.start);
+                        line_positions := array_view(positions, line.start,  line.end
+                                                                           + 1
+                                                                           - line.start);
                         for *position: line_positions {
                             if node.style.x_justification == {
                                 case .START;
@@ -6193,8 +6976,14 @@ draw :: (clearing_color := Vector4.{1.0, 1.0, 1.0, 1.0}) {
         {
             using instance;
             kind = .NODE;
-            position = node.position;
-            size = node.size;
+            scale := cast(float) window.scale;
+            start := Vector2.{ floor(node.position.x * scale + 0.5), floor(node.position.y * scale + 0.5) };
+            end   := Vector2.{
+                floor((node.position.x + node.size.x) * scale + 0.5),
+                floor((node.position.y + node.size.y) * scale + 0.5),
+            };
+            position = start / scale;
+            size = (end - start) / scale;
             // TO-DO: write out the instance gathering for the other types of backgrounds
             if node.style.background.kind == .COLOR {
                 color = rgba8(node.style.background.color);
@@ -6205,6 +6994,9 @@ draw :: (clearing_color := Vector4.{1.0, 1.0, 1.0, 1.0}) {
                 node.style.border_width.y.x, // Top
                 node.style.border_width.y.y  // Bottom
             };
+            for *border_width.component {
+                if it.* > 0 then it.* = max(1.0, floor(it.* * scale)) / scale;
+            }
             border_color = rgba8(node.style.border_color);
             border_radius = min(node.style.border_radius, min(node.size.x, node.size.y));
         }
@@ -6354,160 +7146,4 @@ prepare_for_next_frame :: () {
     }
 
     frame += 1;
-}
-
-// This introduces a compiler plugin so that users can do +forbear in their compilation command,
-// and automatically get `scope(#code Function(...))` for all of their components or hooks. The proper
-// name is `@scope`, but there's also the two aliases `@component` or @hook` for what people
-// might prefer.
-#import "Compiler";
-COMPILER_PLUGIN_DEBUGGING :: false;
-get_plugin :: () -> *Metaprogram_Plugin {
-    // TO-DO: instead of wrapping the caller with a macro that re-returns the function's return values,
-    // we should instead modify the scope's procedure body to have the scope definition.
-    //
-    // To properly support this, we should pass the scope's location through the context, and thus we will still
-    // need to modify the procedure callers, but just to add a `,, scope_location = #location()`
-    format                          := *context.print_style.default_format_struct;
-    format.use_newlines_if_long_form = true;
-    format.indentation_width         = 4;
-
-    using plugin := New(Metaprogram_Plugin);
-    message       = (plugin: *Metaprogram_Plugin, message: *Message) {
-        if message.kind == .TYPECHECKED {
-            typechecked := cast(*Message_Typechecked) message;
-            #if COMPILER_PLUGIN_DEBUGGING {
-                log_source :: (prefix: string, location: Code_Node.Location) {
-                    #import "File";
-                    if !location.enclosing_load {
-                        return;
-                    }
-                    path := location.enclosing_load.fully_pathed_filename;
-                    source, success := read_entire_file(path, log_errors = false);
-                    if !success {
-                        return;
-                    }
-                    defer free(source);
-
-                    start, end := -1, -1;
-                    line       := 1;
-                    line_start := 0;
-                    for source {
-                        if line == location.l0 && start < 0 {
-                            start = line_start + location.c0 - 1;
-                        }
-                        if line == location.l1 {
-                            end = line_start + location.c1 - 1;
-                            break;
-                        }
-                        if it == #char "\n" {
-                            line      += 1;
-                            line_start = it_index + 1;
-                        }
-                    }
-                    if start < 0 || end < start {
-                        return;
-                    }
-                    print("%: %:%:%: %\n", prefix, path, location.l0, location.c0, string.{end - start, source.data + start});
-                }
-            }
-            for typechecked_body: typechecked.procedure_bodies {
-                body := typechecked_body.expression;
-                if body.body_flags & .ALREADY_MODIFIED {
-                    continue;
-                }
-
-                scope_locations: [..]Code_Node.Location;
-                for typechecked_body.subexpressions if it.kind == .PROCEDURE_CALL {
-                    resolved := (cast(*Code_Procedure_Call) it).resolved_procedure_expression;
-                    if resolved && resolved.kind == .PROCEDURE_HEADER {
-                        // `expected` should be lower cased already
-                        lower_compare :: (actual: string, expected: string) -> bool {
-                            equals := true;
-                            if actual.count == expected.count {
-                                for expected if to_lower(actual[it_index]) != it {
-                                    equals = false;
-                                    break;
-                                }
-                            } else {
-                                equals = false;
-                            }
-                            return equals;
-                        }
-
-                        for note: (cast(*Code_Procedure_Header) resolved).notes if     lower_compare(note.text, "scope")
-                                                                                    || lower_compare(note.text, "component")
-                                                                                    || lower_compare(note.text, "hook") {
-                            #if COMPILER_PLUGIN_DEBUGGING {
-                                log_source("found scope call", it.location);
-                            }
-                            array_add(*scope_locations, it.location);
-                            break;
-                        }
-                    }
-                }
-
-                modified := false;
-                for sub: typechecked_body.subexpressions {
-                    if sub.kind == .PROCEDURE_CALL {
-                        call    := cast(*Code_Procedure_Call) sub;
-                        matches := false;
-                        for scope_locations if memcmp(*it, *call.location, size_of(Code_Node.Location)) == 0 {
-                            matches = true;
-                            break;
-                        }
-                        if matches {
-                            #if COMPILER_PLUGIN_DEBUGGING {
-                                log_source("wrapping in scope", call.location);
-                            }
-                            original  := New(Code_Procedure_Call);
-                            original.* = call.*;
- open_scope_ident         := New(Code_Ident); open_scope_ident.location = call.location;
-                            open_scope_ident.name     = "open_scope";
-
-                            open_scope_call                     := New(Code_Procedure_Call);
-                            open_scope_call.location             = call.location;
-                            open_scope_call.procedure_expression = open_scope_ident;
-
-                            close_scope_ident         := New(Code_Ident);
-                            close_scope_ident.location = call.location;
-                            close_scope_ident.name     = "close_scope";
-
-                            arguments              := NewArray(2, Code_Argument);
-                            arguments[0].expression = open_scope_call;
-                            arguments[1].expression = original;
-
-                            call.*                    = .{};
-                            call.location             = original.location;
-                            call.procedure_expression = close_scope_ident;
-                            call.arguments_unsorted   = arguments;
-
-                            modified = true;
-                        }
-                    } else if sub.kind == .PROCEDURE_HEADER {
-                        // This is meant as a workaround to compiler bug where, a procedure defined inside a #code block looses its body
-                        // after compiler_modify_procedure because the procedure has no body in the syntax tree at that point.
-                        header := cast(*Code_Procedure_Header) sub;
-                        if !header.body_or_null {
-                            for typechecked_body.subexpressions if it.kind == .DECLARATION {
-                                declaration := cast(*Code_Declaration) it;
-                                if declaration.expression && declaration.expression.kind == .PROCEDURE_HEADER {
-                                    inserted := cast(*Code_Procedure_Header) declaration.expression;
-                                    if inserted.body_or_null && memcmp(*inserted.location, *header.location, size_of(Code_Node.Location)) == 0 {
-                                        #if COMPILER_PLUGIN_DEBUGGING {
-                                            log_source("restoring body", header.location);
-                                        }
-                                        header.body_or_null = inserted.body_or_null;
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                if modified compiler_modify_procedure(message.workspace, body);
-            }
-        }
-    }
-    return plugin;
 }

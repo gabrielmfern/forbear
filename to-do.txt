@@ -1,74 +1,80 @@
-- Text input hooks and components
-- Text selection hook and component
-- Children clipping
-- Scroll bar component
-- Handle nested scrolling containers
-- Primitives that allow handling focus
-- Support for font fallbacks when some Unicode doesn't have a glyph in the font.
-    - This is the case for emojis, where you might want to fallback to Segoe UI Emoji or something like that.
-- JavaScript adapter completion
-    - Support state
-    - Support fonts
-    - add missing utilities
-    - Add it to the quickstart, and code samples
-- Colorful fonts rendering
-- Subpixel text rendering
-- Create Twitch/YouTube chat viewer using the JavaScript adapter and C in the backend
-- windowing completion
-    - macOS
-        - Use proper event handlers instead of polling
-        - Handle re-rendering during resizing
-        - Currently minimizing the window stops running the program
-        - Menu bar
-            - We need to at least have command+q working
-    - Handle the menu bar protocol in Wayland, and render the Gnome menu bar
-    - API to set the window to full screen and not
-- Implement the Style fields that are currently no-ops
-    - Draw background gradient
-    - Draw background images
-    - shadow
-    - overflow WRAP
-    - border_style DASHED
-- Documentation
-- Async code primitives
-    - How to map these to adapters?
-- Support right to left text and interleaving right to left with left to right text
-- Multiple text runs per text node
-    - The main idea for this is so that we can support multiple styling per pieces of text, while still keeping all the
-      text flowing in the same way, with, for instance, the same wrapping.
-- Gather all the current pessimizations in the code
-- Implement optional aggressive caching for the UI
-    - This should ideally be done through simple functions that the user can inspect and change themselves.
-- Brainstorm how can there be a headless mode that allows for e2e testing
-- Metal rendering instead of OpenGL for macOS
-    - This is mainly because it looks like the fps is limited to ~100, while the actual forbear work is 0.5
-      milliseconds, which should lead to about 2000 and it all points to OpenGL not working very well which leads to the
-      low FPs
-- DirectX rendering instead of OpenGL for Windows
-- Use dynamically linked FreeType on Linux, DirectWrite on Windows and CoreText on macOS
-- Implement software rendering
-- Use software rendering to immediately start rendering the UI while the given graphics API is getting ready
-- Port the parts of kbts that we use to jai and trim it down to forbear's use cases.
+TO-DOs:
+- Text input hooks and components;
+- Text selection hook and component;
+- Children clipping;
+- Scroll bar component;
+- Handle nested scrolling containers;
+- Primitives that allow handling focus;
+- Support for font fallbacks when some Unicode doesn't have a glyph in the font:
+    - This is the case for emojis, where you might want to fallback to Segoe UI Emoji or something
+      like that;
+- JavaScript adapter completion:
+    - Support state;
+    - Support fonts;
+    - add missing utilities; and
+    - Add it to the quickstart, and code samples;
+- Colorful fonts rendering;
+- Subpixel text rendering;
+- Create Twitch/YouTube chat viewer using the JavaScript adapter and C in the backend;
+- windowing completion:
+    - macOS:
+        - Use proper event handlers instead of polling;
+        - Handle re-rendering during resizing;
+        - Currently minimizing the window stops running the program; and
+        - Menu bar:
+            - We need to at least have command+q working;
+    - Handle the menu bar protocol in Wayland, and render the Gnome menu bar; and
+    - API to set the window to full screen and not;
+- Implement the Style fields that are currently no-ops:
+    - Draw background gradient;
+    - Draw background images;
+    - shadow;
+    - overflow WRAP; and
+    - border_style DASHED;
+- Documentation;
+- Async code primitives:
+    - map these to adapters;
+- Support right to left text and interleaving right to left with left to right text;
+- Multiple text runs per text node:
+    - The main idea for this is so that we can support multiple styling per pieces of text, while
+      still keeping all the text flowing in the same way, with, for instance, the same wrapping;
+- Gather all the current pessimizations in the code;
+- Implement optional aggressive caching for the UI:
+    - This should ideally be done through simple functions that the user can inspect and change
+      themselves;
+- Brainstorm how can there be a headless mode that allows for e2e testing;
+- Metal rendering instead of OpenGL for macOS:
+    - This is mainly because it looks like the fps is limited to ~100, while the actual forbear work
+      is 0.5 milliseconds, which should lead to about 2000 and it all points to OpenGL not working
+      very well which leads to the low FPs;
+- DirectX rendering instead of OpenGL for Windows;
+- Use dynamically linked FreeType on Linux, DirectWrite on Windows and CoreText on macOS;
+- Implement software rendering;
+- Use software rendering to immediately start rendering the UI while the given graphics API is
+  getting ready;
+- Port the parts of kbts that we use to jai and trim it down to forbear's use cases; and
 - Implement a font rasterizer in place of FreeType. Ideally it should run on the GPU.
 
 Big problems that I don't have an answer to:
-- Async
-- Hot reloading
-    - This is particularly important for the DX of building GUI programs. This is trivial for interpreted languages such
-      as JavaScript, which is quite convenient.
-- How to draw arbitrary things
-- Context
-- Lay out animations
-- Key frame animations
-- How should forbear avoid stutters when rendering huge amounts of text?
-    - How to easily virtualize text that all fit in the same wrapping run?
+- Async;
+- Hot reloading:
+    - This is particularly important for the DX of building GUI programs. This is trivial for
+      interpreted languages such; and as JavaScript, which is quite convenient;
+- How to draw arbitrary things;
+- Context;
+- Lay out animations;
+- Key frame animations; and
+- Avoid stutters when rendering huge amounts of text:
+    - Easily virtualize text that all fit in the same wrapping run.
 
 Possible programs I can make with forbear next:
-- Merged Twitch and YouTube chat viewer
-- Program that intakes a website with an article, removes all fluff and makes all readable in a consistent way, and then
-  adds in ways for you to add notes, highlight, and add summaries while you read.
-- A simple plotting program like Desmos.
-- Daily to-do list program based on // TO-DO: comments and to-do files
-- Program to create slides, or library based on forbear to do so where you define the slides through code
-- Music playing software for local music, that lets you download and buy music legally
-- Discord alternative with servers, text conversation and DMs
+- Merged Twitch and YouTube chat viewer;
+- Program that intakes a website with an article, removes all fluff and makes all readable in a
+  consistent way, and then adds in ways for you to add notes, highlight, and add summaries while you
+  read;
+- A simple plotting program like Desmos;
+- Daily to-do list program based on // TO-DO: comments and to-do files;
+- Program to create slides, or library based on forbear to do so where you define the slides through
+  code;
+- Music playing software for local music, that lets you download and buy music legally; and
+- Discord alternative with servers, text conversation and DMs.

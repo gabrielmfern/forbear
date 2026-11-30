@@ -1,6 +1,6 @@
 MEMORY_DEBUGGING :: false;
 
-BUILD_FLAGS :: "-output_path .build +forbear +Iprof -modules";
+BUILD_FLAGS :: "-output_path .build";
 
 #import "Basic"()(MEMORY_DEBUGGER = MEMORY_DEBUGGING);
 #import "File";
@@ -8,30 +8,29 @@ BUILD_FLAGS :: "-output_path .build +forbear +Iprof -modules";
 #import "forbear";
 
 Fps_Monitor :: () {
-    frames   := state(float64);
-    fps      := state(float64);
-    last     := state(float64);
+    frames := state(float64);
+    fps := state(float64);
+    last := state(float64);
 
     frames.* += 1;
-    now      := seconds_since_init();
+    now := seconds_since_init();
     if now - last.* >= 1 {
-        fps.*    = frames.*;
+        fps.* = frames.*;
         frames.* = 0;
-        last.*   = now;
+        last.* = now;
     }
 
     element(Style.{ width = grow(), y_justification = .CENTER }, #code {
-        element(Style.{ font_size = 28, color = rgb(255, 255, 255) }, #code {
+        element(Style.{ font_size = 32 }, #code {
             text("forbear");
         });
         element(Style.{ width = grow() });
         element(Style.{
-            background    = color(rgb(17, 19, 22)),
+            background = color(rgb(239, 239, 239)),
             text_wrapping = .NONE,
-            min_width     = 152,
-            padding       = all(8),
-            color         = rgb(184, 163, 106),
-            direction     = .VERTICAL,
+            min_width = 152,
+            padding = all(8),
+            direction = .VERTICAL,
         }, #code {
             element(Style.{ width = grow() }, #code {
                 text("FPS:");
@@ -40,28 +39,28 @@ Fps_Monitor :: () {
             });
         });
     });
-} @component
+}
+
+SAM_QUOTE :: "I know. It's all wrong.";
 
 render :: (data: *void) {
     push_frame_allocator();
     defer prepare_for_next_frame();
 
     element(Style.{
-        width           = grow(),
-        height          = grow(),
-        background      = color(rgb(28, 31, 35)),
-        color           = rgb(174, 184, 196),
-        font_size       = 14,
-        padding         = all(16),
-        text_wrapping   = .CHARACTER,
-        direction       = .VERTICAL,
+        width = grow(),
+        height = grow(),
+        background = color(rgb(255, 255, 255)),
+        color = rgb(0, 0, 0),
+        font_size = 16,
+        padding = all(8),
+        text_wrapping = .CHARACTER,
+        direction = .VERTICAL,
     }, #code {
-        use_scrolling();
-
         input := state([..]u8);
 
-        Fps_Monitor();
-
+        scope(use_scrolling());
+        scope(Fps_Monitor());
         element(Style.{
             background = color(rgb(255, 0, 0)),
             width = fixed(200),
@@ -69,62 +68,26 @@ render :: (data: *void) {
         }, #code {
             node := get_node();
             if is_mouse_held() && is_mouse_inside() {
-                node.style.background = color(rgb(255, 255, 255));
+                node.style.background = color(rgb(0, 0, 0));
             }
             if is_key_held(.SHIFT_LEFT) {
                 node.style.background = color(rgb(100, 100, 0));
             }
         });
 
-        frame_input := get_text_input();
-        if frame_input.count > 0 {
-            print("frame_input: %\n", frame_input);
-            array_add(input, ..(cast([] u8) frame_input));
-            print("input: %\n", to_string(input.data, input.count));
-        }
-        text("this was the input text until now: '%'", to_string(input.data, input.count));
-
-        if on_paste() {
-            get_clipboard_text();
-            print("pasting, this should happen");
-        }
-
-        for key: context.forbear.window.keyboard_state.held {
-            if key != 0 {
-                string_key := sprint("%", key);
-                text(string_key, key = string_key);
-            }
-        }
-
-        for label: string.["a", "b"] {
-            element(Style.{}, key = label, #code {
-                count := state(0);
-                if on_click() {
-                    count.* += 1;
-                }
-                text("% %", label, count.*);
-            });
-        }
-
-        text(Style.{ text_wrapping = .WORD }, #string END
-Sam: Tá tudo errado. Por direito, a gente nem devia estar aqui. Mas estamos. É tipo nas grandes histórias, Sr. Frodo. Aquelas que realmente importavam. Cheias de escuridão e perigo, eram elas, e às vezes você nem queria saber o final. Porque como o final poderia ser feliz? Como o mundo poderia voltar a ser como era, depois de tanta coisa ruim? Mas no fim, é só uma coisa passageira, essa sombra. Até a escuridão tem que passar. Um novo dia vai chegar. E quando o sol brilhar, vai brilhar mais forte. Essas eram as histórias que ficavam com você. Que significavam alguma coisa. Mesmo que você fosse pequeno demais pra entender o porquê. Mas eu acho, Sr. Frodo, que eu entendo. Eu sei agora. O povo nessas histórias tinha várias chances de voltar atrás, mas não voltava. Porque eles estavam se agarrando a alguma coisa.
-
-Frodo: O que a gente tá se agarrando, Sam?
-
-Sam: Que existe um pouco de bondade nesse mundo, Sr. Frodo. E que vale a pena lutar por ela.
-END);
+        input_state := scope(use_input_state(
+            initial_value = SAM_QUOTE,
+            initial_cursor = SAM_QUOTE.count,
+            initial_selection_anchor = 0
+        ));
+        scope(Input(Style.{ width = fixed(500) }, input_state));
     });
 
     layout();
-    draw(rgb(0.0, 0.0, 0.0));
+    draw(rgb(1.0, 1.0, 1.0));
 
     reset_temporary_storage();
-    if MEMORY_DEBUGGING {
-        memory_visualizer_per_frame_update();
-    }
-    #if #exists(__Iprof) {
-        context._Iprof.update(true);
-    }
+    #if MEMORY_DEBUGGING then memory_visualizer_per_frame_update();
 }
 
 main :: () {
@@ -139,7 +102,7 @@ main :: () {
     frame_arena: Frame_Arena;
     init_forbear(*forbear, *frame_arena, *backend, *window, Base_Style.{
         font = *inter,
-        color = rgb(255, 255, 255),
+        color = rgb(0, 0, 0),
         language = .ENGLISH,
         text_direction = .LEFT_TO_RIGHT,
     });
