@@ -5413,7 +5413,7 @@ open_scope :: (key_hash: u64) -> Node_Opening_Data {
 // Internal API shared between the overloads of text.
 set_node_glyphs :: (node: *Node, content: string) {
     node.shaping_run     = shape_text(node.style, content);
-    node.glyph_positions = NewArray(node.shaping_run.glyphs.count, Vector2, initialized = false);
+    node.glyph_positions = NewArray(node.shaping_run.glyphs.count, Vector2, initialize = false);
     {
         using node.shaping_run;
         pen: Vector2;
