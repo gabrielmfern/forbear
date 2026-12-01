@@ -14,7 +14,18 @@ Major features:
 - easily embeddable and customizable;
 - experimental JSX bindings.
 
-<a href="https://github.com/gabrielmfern/Calculator"><img alt="Calculator, built with forbear: typing 12.5*(78-9) shows 862.5 as you type" src="www/assets/2026-11-18-calculator.gif" width="281"></a>
+<table>
+<tr>
+<td><a href="https://github.com/gabrielmfern/Calculator"><img alt="Calculator, built with forbear: typing 12.5*(78-9) shows 862.5 as you type" src="www/assets/2026-11-18-calculator.gif" width="281"></a></td>
+<td>
+<ul>
+<li>3.9 MB executable, a single file</li>
+<li>~300 ms to show the first frame</li>
+<li>8.6 MB of memory</li>
+</ul>
+</td>
+</tr>
+</table>
 
 <!-- TO-DO: in the future, add screenshots of programs built by the community with the library -->
 
