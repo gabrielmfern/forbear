@@ -4325,7 +4325,7 @@ Input :: (
             element(Style.{
                 placement = relative(caret_position),
                 background = color(previous_text_node.style.color
-                                 * rgba(1, 1, 1, ifx visible then 1.0 else 0.0)),
+                                 * Vector4.{1, 1, 1, ifx visible then 1.0 else 0.0}),
                 width = fixed(1),
                 height = fixed(line_height),
             });
