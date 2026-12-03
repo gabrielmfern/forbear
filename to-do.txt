@@ -1,10 +1,10 @@
 TO-DOs:
-- Text input hooks and components;
-- Text selection hook and component;
 - Children clipping;
+- Primitives that allow handling focus;
+- Use NSTextInputClient to capture input in macOS;
+- Text selection hook and component;
 - Scroll bar component;
 - Handle nested scrolling containers;
-- Primitives that allow handling focus;
 - Support for font fallbacks when some Unicode doesn't have a glyph in the font:
     - This is the case for emojis, where you might want to fallback to Segoe UI Emoji or something
       like that;

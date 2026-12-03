@@ -41,7 +41,7 @@ Fps_Monitor :: () {
     });
 }
 
-SAM_QUOTE :: "I know. It's all wrong.";
+SAM_QUOTE :: "I know. It's all wrong. I know. It's all wrong. I know. It's all wrong. I know. It's all wrong. I know. It's all wrong. I know. It's all wrong. I know. It's all wrong.";
 
 render :: (data: *void) {
     push_frame_allocator();

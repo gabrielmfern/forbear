@@ -11,7 +11,7 @@ operator == :: Math.operator ==;
 
 #load "bindings.jai";
 
-#scope_module
+#scope_file
 
 // TO-DO: Benchmark and improve the time with this enabled one every operating system, I am certain
 // that we're leaving startup time on the table here. At the limit, we can also supress the time
@@ -1246,7 +1246,7 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         run_command("codesign", "--force", "--deep", "-s", "-", app);
     }
 } else #if OS == .LINUX {
-    #scope_module
+    #scope_file
     WAYLAND_DEBUGGING   :: false;
     EGL_DEBUGGING       :: false;
 
@@ -2492,13 +2492,14 @@ Text_Wrapping :: enum u8 {
     NONE;
 };
 
-Overflow :: enum u8 { VISIBLE; WRAP; };
+// TO-DO: implement WRAP as an option
+Overflow :: enum u8 { VISIBLE; HIDDEN; };
 
 Sides :: struct {
     x: Vector2;
     y: Vector2;
 };
-#scope_module
+#scope_file
 get :: (sides: Sides, direction: Direction) -> Vector2 {
     if direction == .HORIZONTAL {
         return sides.x;
@@ -3606,19 +3607,19 @@ Node :: struct {
     }
     kind: Kind = .ELEMENT;
 
-    size:     Vector2;
+    size: Vector2;
     position: Vector2;
     min_size: Vector2;
     max_size: Vector2 = Vector2.{FLOAT32_INFINITY, FLOAT32_INFINITY};
-    z:        u16;
+    z: u16;
 
-    first_child:      s64         = -1;
-    last_child:       s64         = -1;
-    next_sibling:     s64         = -1;
-    previous_sibling: s64         = -1;
-    parent:           s64         = -1;
-    shaping_run:      Shaping_Run;
-    glyph_positions:  []Vector2;
+    first_child: s64 = -1;
+    last_child: s64 = -1;
+    next_sibling: s64 = -1;
+    previous_sibling: s64 = -1;
+    parent: s64 = -1;
+    shaping_run: Shaping_Run;
+    glyph_positions: []Vector2;
 
     style: Complete_Style;
 
@@ -3628,10 +3629,10 @@ Node :: struct {
     // Format: [x, y, width, height].
     // If NAN, no clipping is applied.
     clipping_rectangle: Vector4 = VECTOR4_NAN; // TO-DO: implement the usage for this
-    state_offset:       s64;
-    state_size:         s64;
-    pool_slot:          s64     = -1;
-    key:                u64;
+    state_offset: s64;
+    state_size: s64;
+    pool_slot: s64 = -1;
+    key: u64;
 
     tree: *Node_Tree;
 };
@@ -4723,7 +4724,7 @@ Keyboard_State :: struct {
     held:          [776]Key;
     simulated:     bool;
 };
-#scope_module
+#scope_file
 init_keyboard_state :: (using state: *Keyboard_State) {
     events.data  = events_buffer.data;
     events.count = 0;
@@ -5149,7 +5150,7 @@ is_key_held :: (key: Key) -> bool {
     }
     return false;
 }
-#scope_module
+#scope_file
 get_justification :: (node: *Node, direction: Direction) -> Alignment #expand {
     if direction == Direction.HORIZONTAL {
         return node.style.x_justification;
@@ -6026,6 +6027,7 @@ init_forbear :: (forbear:            *Forbear,
 
     glEnable(GL_BLEND);
     glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+    glEnable(GL_SCISSOR_TEST);
 
     //
     // ==== node rendering setup ====
