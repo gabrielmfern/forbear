@@ -10,12 +10,12 @@ TO-DOs:
 - JavaScript adapter completion:
     - Support state;
     - Support fonts;
-    - add missing utilities; and
+    - Add missing utilities; and
     - Add it to the quickstart, and code samples;
 - Colorful fonts rendering;
 - Subpixel text rendering;
 - Create Twitch/YouTube chat viewer using the JavaScript adapter and C in the backend;
-- windowing completion:
+- Windowing completion:
     - macOS:
         - Use proper event handlers instead of polling;
         - Handle re-rendering during resizing;
@@ -27,13 +27,33 @@ TO-DOs:
 - Implement the Style fields that are currently no-ops:
     - Draw background gradient;
     - Draw background images;
-    - shadow;
-    - overflow WRAP; and
+    - shadow; and
     - border_style DASHED;
 - Documentation;
+- Accessibility features:
+    - Keyboard navigation through tab/shift+tab/arrow keys;
+    - Clicking and holding in macOS showing dictionary definition;
+    - Screen reader visibility of the contents on screen;
+    - Native spell checking; and
+    - Support for writing tools:
+        - NSWritingToolsCoordinator;
+- Support right to left text and interleaving right to left with left to right text;
+- Support for rendering more than one window at runtime, and having one node tree render to them
+  all:
+    - We're going to need an API for multiple windows instead of just one. Perhaps some sort of
+      Window_Manager; and
+    - We should also have a way to disambiguate between a normal window with all the decorations and
+      a popup window that just shows up on top of the original window:
+        - This was one of the original requirements I had in mind when I thought of forbear, but I'm
+          not questioning if this is truly so worth it. Does it really make such a difference as I
+          thought it would?
+- Program that intakes a website with an article, removes all fluff and makes all readable in a
+  consistent way, and then adds in ways for you to add notes, highlight, and add summaries while you
+  read;
 - Async code primitives:
     - map these to adapters;
-- Support right to left text and interleaving right to left with left to right text;
+- Explore a Rust adapter;
+- Support for overflow: .WRAP;
 - Multiple text runs per text node:
     - The main idea for this is so that we can support multiple styling per pieces of text, while
       still keeping all the text flowing in the same way, with, for instance, the same wrapping;
@@ -46,13 +66,12 @@ TO-DOs:
     - This is mainly because it looks like the fps is limited to ~100, while the actual forbear work
       is 0.5 milliseconds, which should lead to about 2000 and it all points to OpenGL not working
       very well which leads to the low FPs;
-- DirectX rendering instead of OpenGL for Windows;
+- D3D11 (or another version?) rendering instead of OpenGL for Windows;
 - Use dynamically linked FreeType on Linux, DirectWrite on Windows and CoreText on macOS;
 - Implement software rendering;
 - Use software rendering to immediately start rendering the UI while the given graphics API is
-  getting ready;
-- Port the parts of kbts that we use to jai and trim it down to forbear's use cases; and
-- Implement a font rasterizer in place of FreeType. Ideally it should run on the GPU.
+  getting ready; and
+- Port the parts of kbts that we use to jai and trim it down to forbear's use cases.
 
 Big problems that I don't have an answer to:
 - Async;

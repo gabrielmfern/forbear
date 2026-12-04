@@ -76,7 +76,11 @@ append_text :: (source: string, destination: *string, buffer: []u8) {
             memcpy(destination.data + destination.count, source.data, source.count);
             destination.count += source.count;
         } else {
-            log_error("trying to append to a buffered string of size %, which exceeds the buffer size %. dropping it entirely.", source.count, buffer.count);
+            log_error(
+                "trying to append to a buffered string of size %, which exceeds the buffer size %. dropping it entirely.",
+                source.count,
+                buffer.count
+            );
         }
     }
 }
@@ -107,7 +111,15 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
             state[VK_RCONTROL] = 0;
         }
         units: [4]u16;
-        count := ToUnicodeEx(vk, scancode, state.data, units.data, units.count, 0x4, GetKeyboardLayout(0));
+        count := ToUnicodeEx(
+            vk,
+            scancode,
+            state.data,
+            units.data,
+            units.count,
+            0x4,
+            GetKeyboardLayout(0)
+        );
         code_point := utf16_to_code_point(units, count);
         if code_point <= 0xFFFF {
             code_point = xx cast(u64) CharLowerW(xx cast(u64) code_point);
@@ -121,114 +133,125 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
     TISGetInputSourceProperty :: (source: *void, key: *void) -> *void #foreign carbon;
     kTISPropertyUnicodeKeyLayoutData: *void #elsewhere carbon;
     LMGetKbdType :: () -> u8 #foreign carbon;
-    UCKeyTranslate :: (layout: *void, code: u16, action: u16, modifiers: u32, keyboard_type: u32, options: u32, dead_key_state: *u32, max_length: u64, length: *u64, characters: *u16) -> s32 #foreign carbon;
+    UCKeyTranslate :: (
+        layout: *void,
+        code: u16,
+        action: u16,
+        modifiers: u32,
+        keyboard_type: u32,
+        options: u32,
+        dead_key_state: *u32,
+        max_length: u64,
+        length: *u64,
+        characters: *u16
+    ) -> s32 #foreign carbon;
     CFDataGetBytePtr :: (data: *void) -> *void #foreign core_foundation;
     CFRelease :: (object: *void) #foreign core_foundation;
 
     // Copied over from Carbon.framework/Frameworks/HIToolbox.framework/Headers/Events.h,
     // these are keycodes for keys that are independent of keyboard layout
-    kVK_Return                    :: 0x24;
-    kVK_Tab                       :: 0x30;
-    kVK_Delete                    :: 0x33;
-    kVK_Escape                    :: 0x35;
-    kVK_Command                   :: 0x37;
-    kVK_Shift                     :: 0x38;
-    kVK_CapsLock                  :: 0x39;
-    kVK_Option                    :: 0x3A;
-    kVK_Control                   :: 0x3B;
-    kVK_RightCommand              :: 0x36;
-    kVK_RightShift                :: 0x3C;
-    kVK_RightOption               :: 0x3D;
-    kVK_RightControl              :: 0x3E;
-    kVK_Function                  :: 0x3F;
-    kVK_F17                       :: 0x40;
-    kVK_VolumeUp                  :: 0x48;
-    kVK_VolumeDown                :: 0x49;
-    kVK_Mute                      :: 0x4A;
-    kVK_F18                       :: 0x4F;
-    kVK_F19                       :: 0x50;
-    kVK_F20                       :: 0x5A;
-    kVK_F5                        :: 0x60;
-    kVK_F6                        :: 0x61;
-    kVK_F7                        :: 0x62;
-    kVK_F3                        :: 0x63;
-    kVK_F8                        :: 0x64;
-    kVK_F9                        :: 0x65;
-    kVK_F11                       :: 0x67;
-    kVK_F13                       :: 0x69;
-    kVK_F16                       :: 0x6A;
-    kVK_F14                       :: 0x6B;
-    kVK_F10                       :: 0x6D;
-    kVK_ContextualMenu            :: 0x6E;
-    kVK_F12                       :: 0x6F;
-    kVK_F15                       :: 0x71;
-    kVK_Help                      :: 0x72;
-    kVK_Home                      :: 0x73;
-    kVK_PageUp                    :: 0x74;
-    kVK_ForwardDelete             :: 0x75;
-    kVK_F4                        :: 0x76;
-    kVK_End                       :: 0x77;
-    kVK_F2                        :: 0x78;
-    kVK_PageDown                  :: 0x79;
-    kVK_F1                        :: 0x7A;
-    kVK_LeftArrow                 :: 0x7B;
-    kVK_RightArrow                :: 0x7C;
-    kVK_DownArrow                 :: 0x7D;
-    kVK_UpArrow                   :: 0x7E;
+    kVK_Return :: 0x24;
+    kVK_Tab :: 0x30;
+    kVK_Delete :: 0x33;
+    kVK_Escape :: 0x35;
+    kVK_Command :: 0x37;
+    kVK_Shift :: 0x38;
+    kVK_CapsLock :: 0x39;
+    kVK_Option :: 0x3A;
+    kVK_Control :: 0x3B;
+    kVK_RightCommand :: 0x36;
+    kVK_RightShift :: 0x3C;
+    kVK_RightOption :: 0x3D;
+    kVK_RightControl :: 0x3E;
+    kVK_Function :: 0x3F;
+    kVK_F17 :: 0x40;
+    kVK_VolumeUp :: 0x48;
+    kVK_VolumeDown :: 0x49;
+    kVK_Mute :: 0x4A;
+    kVK_F18 :: 0x4F;
+    kVK_F19 :: 0x50;
+    kVK_F20 :: 0x5A;
+    kVK_F5 :: 0x60;
+    kVK_F6 :: 0x61;
+    kVK_F7 :: 0x62;
+    kVK_F3 :: 0x63;
+    kVK_F8 :: 0x64;
+    kVK_F9 :: 0x65;
+    kVK_F11 :: 0x67;
+    kVK_F13 :: 0x69;
+    kVK_F16 :: 0x6A;
+    kVK_F14 :: 0x6B;
+    kVK_F10 :: 0x6D;
+    kVK_ContextualMenu :: 0x6E;
+    kVK_F12 :: 0x6F;
+    kVK_F15 :: 0x71;
+    kVK_Help :: 0x72;
+    kVK_Home :: 0x73;
+    kVK_PageUp :: 0x74;
+    kVK_ForwardDelete :: 0x75;
+    kVK_F4 :: 0x76;
+    kVK_End :: 0x77;
+    kVK_F2 :: 0x78;
+    kVK_PageDown :: 0x79;
+    kVK_F1 :: 0x7A;
+    kVK_LeftArrow :: 0x7B;
+    kVK_RightArrow :: 0x7C;
+    kVK_DownArrow :: 0x7D;
+    kVK_UpArrow :: 0x7E;
 
     // In macOS there's no such thing as a virtual key, it's either the physical key or the logical key.
     // Carbon does call the physical key like it was virtual, though.
     key_from_key_code :: (code: u16) -> Key {
         key: Key;
         if code == {
-            case kVK_Escape;        key = .ESCAPE;
-            case kVK_Return;        key = .ENTER;
-            case kVK_Tab;           key = .TAB;
-            case kVK_Delete;        key = .BACKSPACE;
+            case kVK_Escape; key = .ESCAPE;
+            case kVK_Return; key = .ENTER;
+            case kVK_Tab; key = .TAB;
+            case kVK_Delete; key = .BACKSPACE;
             case kVK_ForwardDelete; key = .DELETE;
-            case kVK_LeftArrow;     key = .ARROW_LEFT;
-            case kVK_RightArrow;    key = .ARROW_RIGHT;
-            case kVK_UpArrow;       key = .ARROW_UP;
-            case kVK_DownArrow;     key = .ARROW_DOWN;
-            case kVK_Home;          key = .HOME;
-            case kVK_End;           key = .END;
-            case kVK_PageUp;        key = .PAGE_UP;
-            case kVK_PageDown;      key = .PAGE_DOWN;
-            case kVK_F1;            key = .F1;
-            case kVK_F2;            key = .F2;
-            case kVK_F3;            key = .F3;
-            case kVK_F4;            key = .F4;
-            case kVK_F5;            key = .F5;
-            case kVK_F6;            key = .F6;
-            case kVK_F7;            key = .F7;
-            case kVK_F8;            key = .F8;
-            case kVK_F9;            key = .F9;
-            case kVK_F10;           key = .F10;
-            case kVK_F11;           key = .F11;
-            case kVK_F12;           key = .F12;
-            case kVK_Shift;         key = .SHIFT_LEFT;
-            case kVK_RightShift;    key = .SHIFT_RIGHT;
-            case kVK_Control;       key = .CONTROL_LEFT;
-            case kVK_RightControl;  key = .CONTROL_RIGHT;
-            case kVK_Option;        key = .ALT_LEFT;
-            case kVK_RightOption;   key = .ALT_RIGHT;
-            case kVK_Command;       key = .SUPER_LEFT;
-            case kVK_RightCommand;  key = .SUPER_RIGHT;
-            case kVK_CapsLock;      key = .CAPS_LOCK;
-            case kVK_F13;           key = .F13;
-            case kVK_F14;           key = .F14;
-            case kVK_F15;           key = .F15;
-            case kVK_F16;           key = .F16;
-            case kVK_F17;           key = .F17;
-            case kVK_F18;           key = .F18;
-            case kVK_F19;           key = .F19;
-            case kVK_F20;           key = .F20;
-            case kVK_Function;      key = .FUNCTION;
-            case kVK_VolumeUp;      key = .VOLUME_UP;
-            case kVK_VolumeDown;    key = .VOLUME_DOWN;
-            case kVK_Mute;          key = .VOLUME_MUTE;
+            case kVK_LeftArrow; key = .ARROW_LEFT;
+            case kVK_RightArrow; key = .ARROW_RIGHT;
+            case kVK_UpArrow; key = .ARROW_UP;
+            case kVK_DownArrow; key = .ARROW_DOWN;
+            case kVK_Home; key = .HOME;
+            case kVK_End; key = .END;
+            case kVK_PageUp; key = .PAGE_UP;
+            case kVK_PageDown; key = .PAGE_DOWN;
+            case kVK_F1; key = .F1;
+            case kVK_F2; key = .F2;
+            case kVK_F3; key = .F3;
+            case kVK_F4; key = .F4;
+            case kVK_F5; key = .F5;
+            case kVK_F6; key = .F6;
+            case kVK_F7; key = .F7;
+            case kVK_F8; key = .F8;
+            case kVK_F9; key = .F9;
+            case kVK_F10; key = .F10;
+            case kVK_F11; key = .F11;
+            case kVK_F12; key = .F12;
+            case kVK_Shift; key = .SHIFT_LEFT;
+            case kVK_RightShift; key = .SHIFT_RIGHT;
+            case kVK_Control; key = .CONTROL_LEFT;
+            case kVK_RightControl; key = .CONTROL_RIGHT;
+            case kVK_Option; key = .ALT_LEFT;
+            case kVK_RightOption; key = .ALT_RIGHT;
+            case kVK_Command; key = .SUPER_LEFT;
+            case kVK_RightCommand; key = .SUPER_RIGHT;
+            case kVK_CapsLock; key = .CAPS_LOCK;
+            case kVK_F13; key = .F13;
+            case kVK_F14; key = .F14;
+            case kVK_F15; key = .F15;
+            case kVK_F16; key = .F16;
+            case kVK_F17; key = .F17;
+            case kVK_F18; key = .F18;
+            case kVK_F19; key = .F19;
+            case kVK_F20; key = .F20;
+            case kVK_Function; key = .FUNCTION;
+            case kVK_VolumeUp; key = .VOLUME_UP;
+            case kVK_VolumeDown; key = .VOLUME_DOWN;
+            case kVK_Mute; key = .VOLUME_MUTE;
             case kVK_ContextualMenu; key = .CONTEXT_MENU;
-            case kVK_Help;          key = .HELP;
+            case kVK_Help; key = .HELP;
         }
         if key == 0 {
             source := TISCopyCurrentKeyboardLayoutInputSource();
@@ -241,10 +264,21 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                 dead_key_state: u32;
                 units: [4]u16;
                 length: u64;
-                UCKeyTranslate(CFDataGetBytePtr(layout), code, 0, modifiers, LMGetKbdType(), 1, *dead_key_state, xx units.count, *length, units.data);
+                UCKeyTranslate(
+                    CFDataGetBytePtr(layout),
+                    code,
+                    0,
+                    modifiers,
+                    LMGetKbdType(),
+                    1,
+                    *dead_key_state,
+                    xx units.count,
+                    *length,
+                    units.data
+                );
                 code_point := utf16_to_code_point(units, xx length);
-                if (code_point >= #char "A" && code_point <= #char "Z")
-                || (code_point >= 0xC0 && code_point <= 0xDE && code_point != 0xD7) {
+                if     (code_point >= #char "A" && code_point <= #char "Z")
+                    || (code_point >= 0xC0 && code_point <= 0xDE && code_point != 0xD7) {
                     code_point += 32;
                 }
                 key = xx code_point;
@@ -255,13 +289,18 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
 } else #if OS == .LINUX {
     key_text :: (state: *xkb_state, key_code: u32, utf8: []u8) -> string {
         text: string;
-        if xkb_state_mod_name_is_active(state, XKB_MOD_NAME_ALT.data, .XKB_STATE_MODS_EFFECTIVE) == 0 &&
-            xkb_state_mod_name_is_active(state, XKB_MOD_NAME_LOGO.data, .XKB_STATE_MODS_EFFECTIVE) == 0 {
+        if     xkb_state_mod_name_is_active(state, XKB_MOD_NAME_ALT.data, .XKB_STATE_MODS_EFFECTIVE) == 0
+            && xkb_state_mod_name_is_active(state, XKB_MOD_NAME_LOGO.data, .XKB_STATE_MODS_EFFECTIVE) == 0 {
             length := xkb_state_key_get_utf8(state, key_code, utf8.data, xx utf8.count);
             if length < utf8.count {
                 text = to_string(utf8.data, length);
             } else {
-                log_error("we separated a % sized utf8 buffer for the key %, but it required length %. dropping it entirely.", utf8.count, key_code, length);
+                log_error(
+                    "we separated a % sized utf8 buffer for the key %, but it required length %. dropping it entirely.",
+                    utf8.count,
+                    key_code,
+                    length
+                );
             }
         }
         return text;
@@ -269,37 +308,37 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
     key_from_keysym :: (symbol: xkb_keysym_t) -> Key {
         key: Key;
         if symbol == {
-            case XKB_KEY_Escape;       key = .ESCAPE;
-            case XKB_KEY_Return;       #through;
-            case XKB_KEY_KP_Enter;     key = .ENTER;
-            case XKB_KEY_Tab;          #through;
+            case XKB_KEY_Escape; key = .ESCAPE;
+            case XKB_KEY_Return; #through;
+            case XKB_KEY_KP_Enter; key = .ENTER;
+            case XKB_KEY_Tab; #through;
             case XKB_KEY_ISO_Left_Tab; key = .TAB;
-            case XKB_KEY_BackSpace;    key = .BACKSPACE;
-            case XKB_KEY_Delete;       key = .DELETE;
-            case XKB_KEY_Insert;       key = .INSERT;
-            case XKB_KEY_Left;         key = .ARROW_LEFT;
-            case XKB_KEY_Right;        key = .ARROW_RIGHT;
-            case XKB_KEY_Up;           key = .ARROW_UP;
-            case XKB_KEY_Down;         key = .ARROW_DOWN;
-            case XKB_KEY_Home;         key = .HOME;
-            case XKB_KEY_End;          key = .END;
-            case XKB_KEY_Page_Up;      key = .PAGE_UP;
-            case XKB_KEY_Page_Down;    key = .PAGE_DOWN;
-            case XKB_KEY_Shift_L;      key = .SHIFT_LEFT;
-            case XKB_KEY_Shift_R;      key = .SHIFT_RIGHT;
-            case XKB_KEY_Control_L;    key = .CONTROL_LEFT;
-            case XKB_KEY_Control_R;    key = .CONTROL_RIGHT;
-            case XKB_KEY_Alt_L;        key = .ALT_LEFT;
-            case XKB_KEY_Alt_R;        key = .ALT_RIGHT;
-            case XKB_KEY_Super_L;      key = .SUPER_LEFT;
-            case XKB_KEY_Super_R;      key = .SUPER_RIGHT;
-            case XKB_KEY_Caps_Lock;    key = .CAPS_LOCK;
-            case XKB_KEY_XF86Fn;       key = .FUNCTION;
+            case XKB_KEY_BackSpace; key = .BACKSPACE;
+            case XKB_KEY_Delete; key = .DELETE;
+            case XKB_KEY_Insert; key = .INSERT;
+            case XKB_KEY_Left; key = .ARROW_LEFT;
+            case XKB_KEY_Right; key = .ARROW_RIGHT;
+            case XKB_KEY_Up; key = .ARROW_UP;
+            case XKB_KEY_Down; key = .ARROW_DOWN;
+            case XKB_KEY_Home; key = .HOME;
+            case XKB_KEY_End; key = .END;
+            case XKB_KEY_Page_Up; key = .PAGE_UP;
+            case XKB_KEY_Page_Down; key = .PAGE_DOWN;
+            case XKB_KEY_Shift_L; key = .SHIFT_LEFT;
+            case XKB_KEY_Shift_R; key = .SHIFT_RIGHT;
+            case XKB_KEY_Control_L; key = .CONTROL_LEFT;
+            case XKB_KEY_Control_R; key = .CONTROL_RIGHT;
+            case XKB_KEY_Alt_L; key = .ALT_LEFT;
+            case XKB_KEY_Alt_R; key = .ALT_RIGHT;
+            case XKB_KEY_Super_L; key = .SUPER_LEFT;
+            case XKB_KEY_Super_R; key = .SUPER_RIGHT;
+            case XKB_KEY_Caps_Lock; key = .CAPS_LOCK;
+            case XKB_KEY_XF86Fn; key = .FUNCTION;
             case XKB_KEY_XF86AudioRaiseVolume; key = .VOLUME_UP;
             case XKB_KEY_XF86AudioLowerVolume; key = .VOLUME_DOWN;
             case XKB_KEY_XF86AudioMute; key = .VOLUME_MUTE;
-            case XKB_KEY_Menu;         key = .CONTEXT_MENU;
-            case XKB_KEY_Help;         key = .HELP;
+            case XKB_KEY_Menu; key = .CONTEXT_MENU;
+            case XKB_KEY_Help; key = .HELP;
             case;
                 if symbol >= XKB_KEY_F1 && symbol <= XKB_KEY_F20 {
                     key = Key.F1 + cast(Key) (symbol - XKB_KEY_F1);
@@ -322,7 +361,7 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
     #import "Windows_Utf8";
     #import "Windows_Registry";
     #import "Unicode";
-    user32   :: #library,system "user32";
+    user32 :: #library,system "user32";
     kernel32 :: #library,system "kernel32";
 
     AdjustWindowRectExForDpi :: (rect: *RECT,
@@ -375,33 +414,33 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
     MODAL_TAKEOVER_TIMER :: 1;
 
     MAPVK_VSC_TO_VK_EX :: 3;
-    GWLP_USERDATA      :: -21;
-    TME_LEAVE          :: 0x00000002;
-    WM_MOUSELEAVE      :: 0x02A3;
-    WM_ENTERMENULOOP   :: 0x0211;
-    WM_EXITMENULOOP    :: 0x0212;
-    WM_CAPTURECHANGED  :: 0x0215;
+    GWLP_USERDATA :: -21;
+    TME_LEAVE :: 0x00000002;
+    WM_MOUSELEAVE :: 0x02A3;
+    WM_ENTERMENULOOP :: 0x0211;
+    WM_EXITMENULOOP :: 0x0212;
+    WM_CAPTURECHANGED :: 0x0215;
 
     Windows_GL_Backend :: struct {
         #if C_ABI {
-            Message_Proc :: #type (data:   *void,
-                             window: *Windows_GL_Window,
-                             hWnd:   HWND,
-                             Msg:    u32,
-                             wParam: WPARAM,
-                             lParam: LPARAM,
-                             handled: *bool) -> result: s64 #c_call;
+            Message_Proc :: #type (data: *void,
+                window: *Windows_GL_Window,
+                hWnd: HWND,
+                Msg: u32,
+                wParam: WPARAM,
+                lParam: LPARAM,
+                handled: *bool) -> result: s64 #c_call;
         } else {
-            Message_Proc :: #type (data:   *void,
-                             window: *Windows_GL_Window,
-                             hWnd:   HWND,
-                             Msg:    u32,
-                             wParam: WPARAM,
-                             lParam: LPARAM) -> result: s64, handled: bool;
+            Message_Proc :: #type (data: *void,
+                window: *Windows_GL_Window,
+                hWnd: HWND,
+                Msg: u32,
+                wParam: WPARAM,
+                lParam: LPARAM) -> result: s64, handled: bool;
         }
 
-        message:         Message_Proc;
-        message_data:    *void;
+        message: Message_Proc;
+        message_data: *void;
         wndproc_context: *#Context;
 
         cursors: [CURSOR_COUNT]HCURSOR;
@@ -412,12 +451,12 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
             Render_Proc :: #type (data: *void);
         }
 
-        render:      Render_Proc;
+        render: Render_Proc;
         render_data: *void;
 
-        clipboard_sequence:    DWORD;
+        clipboard_sequence: DWORD;
         clipboard_text_buffer: string;
-        clipboard_text:        string;
+        clipboard_text: string;
     };
     init_backend :: (using backend: *Windows_GL_Backend) {
         wndproc_context = *context;
@@ -426,27 +465,27 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 :: cast(HANDLE) -4;
         SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
 
-        cursors[Cursor.DEFAULT]     = LoadCursorW(null, xx IDC_ARROW);
-        cursors[Cursor.TEXT]        = LoadCursorW(null, xx IDC_IBEAM);
-        cursors[Cursor.POINTER]     = LoadCursorW(null, xx IDC_HAND);
-        cursors[Cursor.WAIT]        = LoadCursorW(null, xx IDC_WAIT);
-        cursors[Cursor.PROGRESS]    = LoadCursorW(null, xx IDC_APPSTARTING);
-        cursors[Cursor.CROSSHAIR]   = LoadCursorW(null, xx IDC_CROSS);
-        cursors[Cursor.HELP]        = LoadCursorW(null, xx IDC_HELP);
+        cursors[Cursor.DEFAULT] = LoadCursorW(null, xx IDC_ARROW);
+        cursors[Cursor.TEXT] = LoadCursorW(null, xx IDC_IBEAM);
+        cursors[Cursor.POINTER] = LoadCursorW(null, xx IDC_HAND);
+        cursors[Cursor.WAIT] = LoadCursorW(null, xx IDC_WAIT);
+        cursors[Cursor.PROGRESS] = LoadCursorW(null, xx IDC_APPSTARTING);
+        cursors[Cursor.CROSSHAIR] = LoadCursorW(null, xx IDC_CROSS);
+        cursors[Cursor.HELP] = LoadCursorW(null, xx IDC_HELP);
         cursors[Cursor.NOT_ALLOWED] = LoadCursorW(null, xx IDC_NO);
-        cursors[Cursor.MOVE]        = LoadCursorW(null, xx IDC_SIZEALL);
-        cursors[Cursor.EW_RESIZE]   = LoadCursorW(null, xx IDC_SIZEWE);
-        cursors[Cursor.NS_RESIZE]   = LoadCursorW(null, xx IDC_SIZENS);
+        cursors[Cursor.MOVE] = LoadCursorW(null, xx IDC_SIZEALL);
+        cursors[Cursor.EW_RESIZE] = LoadCursorW(null, xx IDC_SIZEWE);
+        cursors[Cursor.NS_RESIZE] = LoadCursorW(null, xx IDC_SIZENS);
         cursors[Cursor.NWSE_RESIZE] = LoadCursorW(null, xx IDC_SIZENWSE);
         cursors[Cursor.NESW_RESIZE] = LoadCursorW(null, xx IDC_SIZENESW);
 
         class: WNDCLASSEXW;
-        class.cbSize        = size_of(WNDCLASSEXW);
-        class.style         = CS_OWNDC;
-        class.lpfnWndProc   = wndproc;
-        class.hInstance     = GetModuleHandleW(null);
-        class.hIcon         = LoadIconW(class.hInstance, cast(*u16) 2);
-        class.hCursor       = cursors[Cursor.DEFAULT];
+        class.cbSize = size_of(WNDCLASSEXW);
+        class.style = CS_OWNDC;
+        class.lpfnWndProc = wndproc;
+        class.hInstance = GetModuleHandleW(null);
+        class.hIcon = LoadIconW(class.hInstance, cast(*u16) 2);
+        class.hCursor = cursors[Cursor.DEFAULT];
         class.lpszClassName = utf8_to_wide("forbear",, temp);
         RegisterClassExW(*class);
     }
@@ -460,19 +499,19 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                     if window.backend.message != null {
                         #if C_ABI {
                             result = window.backend.message(window.backend.message_data,
-                                                            window,
-                                                            hwnd,
-                                                            message,
-                                                            wparam,
-                                                            lparam,
-                                                            *handled);
+                                window,
+                                hwnd,
+                                message,
+                                wparam,
+                                lparam,
+                                *handled);
                         } else {
                             result, handled = window.backend.message(window.backend.message_data,
-                                                            window,
-                                                            hwnd,
-                                                            message,
-                                                            wparam,
-                                                            lparam);
+                                window,
+                                hwnd,
+                                message,
+                                wparam,
+                                lparam);
                         }
                     }
                     if !handled if message == {
@@ -492,20 +531,20 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                             }
                         case WM_GETMINMAXINFO;
                             MINMAXINFO :: struct {
-                                ptReserved:     POINT;
-                                ptMaxSize:      POINT;
-                                ptMaxPosition:  POINT;
+                                ptReserved: POINT;
+                                ptMaxSize: POINT;
+                                ptMaxPosition: POINT;
                                 ptMinTrackSize: POINT;
                                 ptMaxTrackSize: POINT;
                             };
-                            dpi          := GetDpiForWindow(hwnd);
-                            window.scale  = dpi / 96.0;
+                            dpi := GetDpiForWindow(hwnd);
+                            window.scale = dpi / 96.0;
                             min_max_info := cast(*MINMAXINFO) lparam;
                             frame: RECT;
                             AdjustWindowRectExForDpi(*frame, WS_OVERLAPPEDWINDOW, 0, 0, dpi);
-                            if !isnan(window.min_width)  min_max_info.ptMinTrackSize.x = xx (window.min_width  * window.scale) + frame.right  - frame.left;
+                            if !isnan(window.min_width) min_max_info.ptMinTrackSize.x = xx (window.min_width * window.scale) + frame.right - frame.left;
                             if !isnan(window.min_height) min_max_info.ptMinTrackSize.y = xx (window.min_height * window.scale) + frame.bottom - frame.top;
-                            if !isnan(window.max_width)  min_max_info.ptMaxTrackSize.x = xx (window.max_width  * window.scale) + frame.right  - frame.left;
+                            if !isnan(window.max_width) min_max_info.ptMaxTrackSize.x = xx (window.max_width * window.scale) + frame.right - frame.left;
                             if !isnan(window.max_height) min_max_info.ptMaxTrackSize.y = xx (window.max_height * window.scale) + frame.bottom - frame.top;
                         case WM_SIZE;
                             if wparam != SIZE_MINIMIZED {
@@ -557,9 +596,17 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                         case WM_MOUSELEAVE;
                             window.mouse_state.inside = false;
                         case WM_KILLFOCUS;
-                            memset(window.keyboard_state.held.data, 0, size_of(type_of(window.keyboard_state.held)));
+                            memset(
+                                window.keyboard_state.held.data,
+                                0,
+                                size_of(type_of(window.keyboard_state.held))
+                            );
                         case WM_CAPTURECHANGED;
-                            memset(window.mouse_state.held.data, 0, size_of(type_of(window.mouse_state.held)));
+                            memset(
+                                window.mouse_state.held.data,
+                                0,
+                                size_of(type_of(window.mouse_state.held))
+                            );
                         case WM_LBUTTONDOWN; #through;
                         case WM_RBUTTONDOWN; #through;
                         case WM_MBUTTONDOWN; #through;
@@ -605,7 +652,8 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                                 suggested.right - suggested.left, suggested.bottom - suggested.top,
                                 SWP_NOZORDER | SWP_NOACTIVATE);
                         case WM_SETTINGCHANGE;
-                            if lparam != 0 && wide_to_utf8(cast(*u16) lparam,, temp) == "ImmersiveColorSet" {
+                            if     lparam != 0
+                                && wide_to_utf8(cast(*u16) lparam,, temp) == "ImmersiveColorSet" {
                                 value: DWORD;
                                 size: DWORD = size_of(DWORD);
                                 status := RegGetValueA(
@@ -622,7 +670,7 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                             result = DefWindowProcW(hwnd, message, wparam, lparam);
                         case WM_CHAR;
                             using window.keyboard_state;
-                            unit       := cast(u16) wparam;
+                            unit := cast(u16) wparam;
                             code_point : u32;
                             if is_high_surrogate(unit) {
                                 high_surrogate = unit;
@@ -636,7 +684,7 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                             }
                             if code_point != 0 {
                                 bytes : [4]u8;
-                                utf8  := string.{ data = bytes.data };
+                                utf8 := string.{ data = bytes.data };
                                 character_utf32_to_utf8(code_point, *utf8);
                                 append_text(utf8, *window.text, window.text_buffer);
                             }
@@ -649,22 +697,22 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                         case WM_KEYDOWN;
                             using window.keyboard_state;
                             if wparam != VK_PROCESSKEY && wparam != VK_PACKET { // Ignores keys typed during an IME compose event
-                                repeated      := (lparam >> 30) & 1;
-                                scancode      := cast(u32) ((lparam >> 16) & 0xFF);
-                                extended      := (lparam >> 24) & 1;
-                                index         := scancode | (extended << 8);
+                                repeated := (lparam >> 30) & 1;
+                                scancode := cast(u32) ((lparam >> 16) & 0xFF);
+                                extended := (lparam >> 24) & 1;
+                                index := scancode | (extended << 8);
                                 altgr_control := false;
 
 
 
                                 if wparam == VK_CONTROL && extended == 0 {
                                     next: MSG;
-                                    altgr_control =
-                                           PeekMessageW(*next, null, 0, 0, PM_NOREMOVE) != 0
-                                        && (next.message == WM_KEYDOWN || next.message == WM_SYSKEYDOWN)
-                                        && next.wParam == VK_MENU
-                                        && ((next.lParam >> 24) & 1) == 1
-                                        && next.time == GetMessageTime();
+                                    altgr_control = PeekMessageW(*next, null, 0, 0, PM_NOREMOVE) != 0
+                                                 && (   next.message == WM_KEYDOWN
+                                                     || next.message == WM_SYSKEYDOWN)
+                                                 && next.wParam == VK_MENU
+                                                 && ((next.lParam >> 24) & 1) == 1
+                                                 && next.time == GetMessageTime();
                                 }
                                 if altgr_control {
                                 } else if repeated && held[index] != 0 {
@@ -672,59 +720,59 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                                 } else {
                                     key: Key = 0;
                                     if wparam == {
-                                        case VK_ESCAPE;      key = .ESCAPE;
-                                        case VK_RETURN;      key = .ENTER;
-                                        case VK_TAB;         key = .TAB;
-                                        case VK_BACK;        key = .BACKSPACE;
-                                        case VK_DELETE;      key = .DELETE;
-                                        case VK_INSERT;      key = .INSERT;
-                                        case VK_LEFT;        key = .ARROW_LEFT;
-                                        case VK_RIGHT;       key = .ARROW_RIGHT;
-                                        case VK_UP;          key = .ARROW_UP;
-                                        case VK_DOWN;        key = .ARROW_DOWN;
-                                        case VK_HOME;        key = .HOME;
-                                        case VK_END;         key = .END;
-                                        case VK_PRIOR;       key = .PAGE_UP;
-                                        case VK_NEXT;        key = .PAGE_DOWN;
-                                        case VK_F1;          key = .F1;
-                                        case VK_F2;          key = .F2;
-                                        case VK_F3;          key = .F3;
-                                        case VK_F4;          key = .F4;
-                                        case VK_F5;          key = .F5;
-                                        case VK_F6;          key = .F6;
-                                        case VK_F7;          key = .F7;
-                                        case VK_F8;          key = .F8;
-                                        case VK_F9;          key = .F9;
-                                        case VK_F10;         key = .F10;
-                                        case VK_F11;         key = .F11;
-                                        case VK_F12;         key = .F12;
-                                        case VK_F13;         key = .F13;
-                                        case VK_F14;         key = .F14;
-                                        case VK_F15;         key = .F15;
-                                        case VK_F16;         key = .F16;
-                                        case VK_F17;         key = .F17;
-                                        case VK_F18;         key = .F18;
-                                        case VK_F19;         key = .F19;
-                                        case VK_F20;         key = .F20;
-                                        case VK_VOLUME_UP;   key = .VOLUME_UP;
+                                        case VK_ESCAPE; key = .ESCAPE;
+                                        case VK_RETURN; key = .ENTER;
+                                        case VK_TAB; key = .TAB;
+                                        case VK_BACK; key = .BACKSPACE;
+                                        case VK_DELETE; key = .DELETE;
+                                        case VK_INSERT; key = .INSERT;
+                                        case VK_LEFT; key = .ARROW_LEFT;
+                                        case VK_RIGHT; key = .ARROW_RIGHT;
+                                        case VK_UP; key = .ARROW_UP;
+                                        case VK_DOWN; key = .ARROW_DOWN;
+                                        case VK_HOME; key = .HOME;
+                                        case VK_END; key = .END;
+                                        case VK_PRIOR; key = .PAGE_UP;
+                                        case VK_NEXT; key = .PAGE_DOWN;
+                                        case VK_F1; key = .F1;
+                                        case VK_F2; key = .F2;
+                                        case VK_F3; key = .F3;
+                                        case VK_F4; key = .F4;
+                                        case VK_F5; key = .F5;
+                                        case VK_F6; key = .F6;
+                                        case VK_F7; key = .F7;
+                                        case VK_F8; key = .F8;
+                                        case VK_F9; key = .F9;
+                                        case VK_F10; key = .F10;
+                                        case VK_F11; key = .F11;
+                                        case VK_F12; key = .F12;
+                                        case VK_F13; key = .F13;
+                                        case VK_F14; key = .F14;
+                                        case VK_F15; key = .F15;
+                                        case VK_F16; key = .F16;
+                                        case VK_F17; key = .F17;
+                                        case VK_F18; key = .F18;
+                                        case VK_F19; key = .F19;
+                                        case VK_F20; key = .F20;
+                                        case VK_VOLUME_UP; key = .VOLUME_UP;
                                         case VK_VOLUME_DOWN; key = .VOLUME_DOWN;
                                         case VK_VOLUME_MUTE; key = .VOLUME_MUTE;
-                                        case VK_APPS;        key = .CONTEXT_MENU;
-                                        case VK_HELP;        key = .HELP;
-                                        case VK_SHIFT;       #through;
-                                        case VK_CONTROL;     #through;
+                                        case VK_APPS; key = .CONTEXT_MENU;
+                                        case VK_HELP; key = .HELP;
+                                        case VK_SHIFT; #through;
+                                        case VK_CONTROL; #through;
                                         case VK_MENU;
                                             vk := MapVirtualKeyW(scancode | cast(u32) (ifx extended then 0xE000 else 0), MAPVK_VSC_TO_VK_EX);
                                             if vk == {
-                                                case VK_LSHIFT;   key = .SHIFT_LEFT;
-                                                case VK_RSHIFT;   key = .SHIFT_RIGHT;
+                                                case VK_LSHIFT; key = .SHIFT_LEFT;
+                                                case VK_RSHIFT; key = .SHIFT_RIGHT;
                                                 case VK_LCONTROL; key = .CONTROL_LEFT;
                                                 case VK_RCONTROL; key = .CONTROL_RIGHT;
-                                                case VK_LMENU;    key = .ALT_LEFT;
-                                                case VK_RMENU;    key = .ALT_RIGHT;
+                                                case VK_LMENU; key = .ALT_LEFT;
+                                                case VK_RMENU; key = .ALT_RIGHT;
                                             }
-                                        case VK_LWIN;    key = .SUPER_LEFT;
-                                        case VK_RWIN;    key = .SUPER_RIGHT;
+                                        case VK_LWIN; key = .SUPER_LEFT;
+                                        case VK_RWIN; key = .SUPER_RIGHT;
                                         case VK_CAPITAL; key = .CAPS_LOCK;
                                         case;
                                             // The key could not be found, meaning it's not in the named ones, so we're going to write it as a character instead
@@ -738,7 +786,10 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                                         || wparam == VK_CONTROL
                                         || wparam == VK_MENU
                                         || wparam == VK_CAPITAL {
-                                        update_held_keys_by_modifiers(window.backend, *window.keyboard_state);
+                                        update_held_keys_by_modifiers(
+                                            window.backend,
+                                            *window.keyboard_state
+                                        );
                                     }
                                 }
                             }
@@ -756,8 +807,14 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                                 add_key_event(*events, .RELEASED, key);
                                 held[index] = 0;
                             }
-                            if wparam == VK_SHIFT || wparam == VK_CONTROL || wparam == VK_MENU || wparam == VK_CAPITAL {
-                                update_held_keys_by_modifiers(window.backend, *window.keyboard_state);
+                            if     wparam == VK_SHIFT
+                                || wparam == VK_CONTROL
+                                || wparam == VK_MENU
+                                || wparam == VK_CAPITAL {
+                                update_held_keys_by_modifiers(
+                                    window.backend,
+                                    *window.keyboard_state
+                                );
                             }
                             if message == WM_SYSKEYUP {
                                 result = DefWindowProcW(hwnd, message, wparam, lparam);
@@ -805,34 +862,48 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                 // With -1, the count includes the null terminator
                 count := WideCharToMultiByte(CP_UTF8, 0, wide, -1, null, 0, null, null);
                 if count + 1 > backend.clipboard_text_buffer.count {
-                    backend.clipboard_text_buffer.data = realloc(backend.clipboard_text_buffer.data, count, backend.clipboard_text_buffer.count,, context.forbear.parent_allocator);
+                    backend.clipboard_text_buffer.data = realloc(
+                        backend.clipboard_text_buffer.data,
+                        count,
+                        backend.clipboard_text_buffer.count,
+                        context.forbear.parent_allocator
+                    );
                     backend.clipboard_text_buffer.count = count;
                 }
-                WideCharToMultiByte(CP_UTF8, 0, wide, -1, backend.clipboard_text_buffer.data, count, null, null);
+                WideCharToMultiByte(
+                    CP_UTF8,
+                    0,
+                    wide,
+                    -1,
+                    backend.clipboard_text_buffer.data,
+                    count,
+                    null,
+                    null
+                );
                 backend.clipboard_text = .{ count - 1, backend.clipboard_text_buffer.data };
             }
         }
     }
 
     Windows_GL_Window :: struct {
-        hwnd:    HWND;
-        hdc:     HDC;
+        hwnd: HWND;
+        hdc: HDC;
         backend: *Windows_GL_Backend;
 
-        width:      float64;
-        height:     float64;
-        min_width:  float64 = FLOAT64_NAN;
+        width: float64;
+        height: float64;
+        min_width: float64 = FLOAT64_NAN;
         min_height: float64 = FLOAT64_NAN;
-        max_width:  float64 = FLOAT64_NAN;
+        max_width: float64 = FLOAT64_NAN;
         max_height: float64 = FLOAT64_NAN;
-        scale:      float64;
-        theme:      Preferred_Theme;
+        scale: float64;
+        theme: Preferred_Theme;
 
         text_buffer: [256]u8;
-        text:        string;
+        text: string;
 
         keyboard_state: Keyboard_State;
-        mouse_state:    Mouse_State;
+        mouse_state: Mouse_State;
 
         running := true;
     };
@@ -848,9 +919,9 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         max_height := FLOAT64_NAN,
     ) {
         window.text.data = window.text_buffer.data;
-        window.backend   = backend;
+        window.backend = backend;
         value: DWORD;
-        size:  DWORD = size_of(DWORD);
+        size: DWORD = size_of(DWORD);
         {
             status := RegGetValueA(
                 HKEY_CURRENT_USER,
@@ -875,9 +946,9 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
             null, null, GetModuleHandleW(null), window
         );
 
-        dpi         := GetDpiForWindow(window.hwnd);
+        dpi := GetDpiForWindow(window.hwnd);
         window.scale = dpi / 96.0;
-        rectangle   := RECT.{ right = xx (width * window.scale), bottom = xx (height * window.scale) };
+        rectangle := RECT.{ right = xx (width * window.scale), bottom = xx (height * window.scale) };
         AdjustWindowRectExForDpi(*rectangle, style, 0, 0, dpi);
         SetWindowPos(window.hwnd, null, 0, 0, rectangle.right - rectangle.left, rectangle.bottom - rectangle.top, SWP_NOMOVE | SWP_NOZORDER);
 
@@ -889,11 +960,11 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
 
         client: RECT;
         GetClientRect(window.hwnd, *client);
-        window.width      = xx client.right;
-        window.height     = xx client.bottom;
-        window.min_width  = min_width;
+        window.width = xx client.right;
+        window.height = xx client.bottom;
+        window.min_width = min_width;
         window.min_height = min_height;
-        window.max_width  = max_width;
+        window.max_width = max_width;
         window.max_height = max_height;
     }
 
@@ -941,7 +1012,10 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         window.ns_window = NSWindow.initWithContentRect(
             objc_alloc(NSWindow),
             rectangle,
-            NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable,
+              NSWindowStyleMaskTitled
+            | NSWindowStyleMaskClosable
+            | NSWindowStyleMaskMiniaturizable
+            | NSWindowStyleMaskResizable,
             NSBackingStoreBuffered,
             NO,
             NSScreen.mainScreen()
@@ -949,11 +1023,11 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         NSWindow.setReleasedWhenClosed(window.ns_window, NO);
         set_size: (*void, Selector, NSSize) -> void #c_call = xx objc_msgSend;
         set_size(window.ns_window, selector("setContentMinSize:"), .{
-            width  = ifx isnan(min_width)  then 0 else min_width,
+            width = ifx isnan(min_width) then 0 else min_width,
             height = ifx isnan(min_height) then 0 else min_height,
         });
         set_size(window.ns_window, selector("setContentMaxSize:"), .{
-            width  = ifx isnan(max_width)  then Math.FLOAT32_MAX else max_width,
+            width = ifx isnan(max_width) then Math.FLOAT32_MAX else max_width,
             height = ifx isnan(max_height) then Math.FLOAT32_MAX else max_height,
         });
         NSWindow.setTitle(window.ns_window, title);
@@ -992,7 +1066,11 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
             NSOpenGLContext.update(backend.gl_context);
         }
         if NSApplication.keyWindow(backend.app) != window.ns_window {
-            memset(window.keyboard_state.held.data, 0, size_of(type_of(window.keyboard_state.held)));
+            memset(
+                window.keyboard_state.held.data,
+                0,
+                size_of(type_of(window.keyboard_state.held))
+            );
         }
     }
 
@@ -1024,33 +1102,42 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         init_app_kit();
         using backend;
 
-        cursors[Cursor.DEFAULT]     = NSCursor.arrowCursor();
-        cursors[Cursor.TEXT]        = NSCursor.IBeamCursor();
-        cursors[Cursor.POINTER]     = NSCursor.pointingHandCursor();
+        cursors[Cursor.DEFAULT] = NSCursor.arrowCursor();
+        cursors[Cursor.TEXT] = NSCursor.IBeamCursor();
+        cursors[Cursor.POINTER] = NSCursor.pointingHandCursor();
         cursors[Cursor.NOT_ALLOWED] = NSCursor.operationNotAllowedCursor();
-        cursors[Cursor.MOVE]        = NSCursor.openHandCursor();
-        cursors[Cursor.EW_RESIZE]   = NSCursor.resizeLeftRightCursor();
-        cursors[Cursor.NS_RESIZE]   = NSCursor.resizeUpDownCursor();
+        cursors[Cursor.MOVE] = NSCursor.openHandCursor();
+        cursors[Cursor.EW_RESIZE] = NSCursor.resizeLeftRightCursor();
+        cursors[Cursor.NS_RESIZE] = NSCursor.resizeUpDownCursor();
 
         get: (*void, Selector) -> *NSCursor #c_call = xx objc_msgSend;
-        cursors[Cursor.CROSSHAIR]                   = get(xx class(NSCursor), selector("crosshairCursor"));
+        cursors[Cursor.CROSSHAIR] = get(xx class(NSCursor), selector("crosshairCursor"));
 
-        cursors[Cursor.WAIT]     = cursors[Cursor.DEFAULT];
+        cursors[Cursor.WAIT] = cursors[Cursor.DEFAULT];
         cursors[Cursor.PROGRESS] = cursors[Cursor.DEFAULT];
-        cursors[Cursor.HELP]     = cursors[Cursor.DEFAULT];
+        cursors[Cursor.HELP] = cursors[Cursor.DEFAULT];
         responds: (*void, Selector, Selector) -> BOOL #c_call = xx objc_msgSend;
-        if responds(xx class(NSCursor), selector("respondsToSelector:"), selector("busyButClickableCursor")) {
-            cursors[Cursor.WAIT]     = get(xx class(NSCursor), selector("busyButClickableCursor"));
+        if responds(
+            xx class(NSCursor),
+            selector("respondsToSelector:"),
+            selector("busyButClickableCursor")
+        ) {
+            cursors[Cursor.WAIT] = get(xx class(NSCursor), selector("busyButClickableCursor"));
             cursors[Cursor.PROGRESS] = cursors[Cursor.WAIT];
         }
         if responds(xx class(NSCursor), selector("respondsToSelector:"), selector("_helpCursor")) {
             cursors[Cursor.HELP] = get(xx class(NSCursor), selector("_helpCursor"));
         }
 
-        frame_resize: (*void, Selector, NSUInteger, NSUInteger) -> *NSCursor #c_call = xx objc_msgSend;
-        sel                                                                         := selector("frameResizeCursorFromPosition:inDirections:");
-        cursors[Cursor.NWSE_RESIZE]                                                  = frame_resize(xx class(NSCursor), sel, 1 | 2, 3);
-        cursors[Cursor.NESW_RESIZE]                                                  = frame_resize(xx class(NSCursor), sel, 1 | 8, 3);
+        frame_resize: (
+            *void,
+            Selector,
+            NSUInteger,
+            NSUInteger
+        ) -> *NSCursor #c_call = xx objc_msgSend;
+        sel := selector("frameResizeCursorFromPosition:inDirections:");
+        cursors[Cursor.NWSE_RESIZE] = frame_resize(xx class(NSCursor), sel, 1 | 2, 3);
+        cursors[Cursor.NESW_RESIZE] = frame_resize(xx class(NSCursor), sel, 1 | 8, 3);
 
         app = NSApplication.sharedApplication();
         NSApplication.setActivationPolicy(app, NSApplicationActivationPolicyRegular);
@@ -1065,8 +1152,15 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
             NSOpenGLPFAOpenGLProfile, NSOpenGLProfileVersion4_1Core,
             0,
         ];
-        pixel_format = NSOpenGLPixelFormat.initWithAttributes(objc_alloc(NSOpenGLPixelFormat), attributes.data);
-        gl_context = NSOpenGLContext.initWithFormat(objc_alloc(NSOpenGLContext), pixel_format, null);
+        pixel_format = NSOpenGLPixelFormat.initWithAttributes(
+            objc_alloc(NSOpenGLPixelFormat),
+            attributes.data
+        );
+        gl_context = NSOpenGLContext.initWithFormat(
+            objc_alloc(NSOpenGLContext),
+            pixel_format,
+            null
+        );
         NSOpenGLContext.makeCurrentContext(gl_context);
         gl_load(*gl);
     }
@@ -1080,16 +1174,22 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         frame := NSView.frame(window.view);
         location := NSWindow.mouseLocationOutsideOfEventStream(window.ns_window);
 
-        window.mouse_state.inside = location.x >= 0 && location.y >= 0 &&
-                                    location.x < frame.size.width && location.y < frame.size.height;
-        window.mouse_state.position = Vector2.{ xx location.x, xx (frame.size.height - location.y) };
+        window.mouse_state.inside = location.x >= 0
+                                 && location.y >= 0
+                                 && location.x < frame.size.width
+                                 && location.y < frame.size.height;
+        window.mouse_state.position = Vector2.{ xx location.x, xx (  frame.size.height
+                                                                   - location.y) };
 
         change_count: (*void, Selector) -> NSInteger #c_call = xx objc_msgSend;
         count := change_count(backend.pasteboard, selector("changeCount"));
         if count != backend.clipboard_change_count {
             backend.clipboard_text.count = 0;
             backend.clipboard_change_count = count;
-            nsstring := backend.pasteboard.stringForType(backend.pasteboard, NSPasteboardTypeString);
+            nsstring := backend.pasteboard.stringForType(
+                backend.pasteboard,
+                NSPasteboardTypeString
+            );
             if nsstring != null {
                 utf8 := to_string(NSString.UTF8String(nsstring));
                 if utf8.count > backend.clipboard_text_buffer.count {
@@ -1109,7 +1209,13 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         }
 
         while true {
-            event := NSApplication.nextEventMatchingMask(backend.app, NSEventMaskAny, NSDate.distantPast(), NSDefaultRunLoopMode, YES);
+            event := NSApplication.nextEventMatchingMask(
+                backend.app,
+                NSEventMaskAny,
+                NSDate.distantPast(),
+                NSDefaultRunLoopMode,
+                YES
+            );
             if event {
                 event_type := NSEvent.type(event);
                 if event_type == {
@@ -1119,9 +1225,16 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                         button := NSEvent.buttonNumber(event);
                         if window.mouse_state.inside {
                             if button < MOUSE_BUTTON_COUNT {
-                                mouse_press(*window.mouse_state, xx button, window.mouse_state.position);
+                                mouse_press(
+                                    *window.mouse_state,
+                                    xx button,
+                                    window.mouse_state.position
+                                );
                             } else {
-                                log_error("received a button that's bigger than what we expected to receive. in theory this can go to 31 button, but we only have LEFT, RIGHT, MIDDLE, BACK and FORWARD. button: %", button);
+                                log_error(
+                                    "received a button that's bigger than what we expected to receive. in theory this can go to 31 button, but we only have LEFT, RIGHT, MIDDLE, BACK and FORWARD. button: %",
+                                    button
+                                );
                             }
                         }
                         backend.app.sendEvent(backend.app, event);
@@ -1132,12 +1245,15 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                         if button < MOUSE_BUTTON_COUNT {
                             mouse_release(*window.mouse_state, xx button);
                         } else {
-                            log_error("received a button that's bigger than what we expected to receive. in theory this can go to 31 button, but we only have LEFT, RIGHT, MIDDLE, BACK and FORWARD. button: %", button);
+                            log_error(
+                                "received a button that's bigger than what we expected to receive. in theory this can go to 31 button, but we only have LEFT, RIGHT, MIDDLE, BACK and FORWARD. button: %",
+                                button
+                            );
                         }
                         backend.app.sendEvent(backend.app, event);
                     case NSEventTypeScrollWheel;
                         scrolling_delta: (*NSEvent, Selector) -> float64 #c_call = xx objc_msgSend;
-                        has_precise:     (*NSEvent, Selector) -> BOOL #c_call    = xx objc_msgSend;
+                        has_precise: (*NSEvent, Selector) -> BOOL #c_call = xx objc_msgSend;
 
                         dy := cast(float) scrolling_delta(event, selector("scrollingDeltaX"));
                         dx := cast(float) scrolling_delta(event, selector("scrollingDeltaY"));
@@ -1164,7 +1280,8 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                                 text := to_string(NSString.UTF8String(characters));
                                 // TO-DO(bug): this is currently accepting the text version of stuff like CTRL, which doensn't make any sense.
                                 // We should be using NSTextInputClient instead.
-                                if text.count != 3 || text[0] == 0xEF && text[1] >= 0x9C && text[1] <= 0xA3 {
+                                if     text.count != 3
+                                    || text[0] == 0xEF && text[1] >= 0x9C && text[1] <= 0xA3 {
                                     append_text(text, *window.text, window.text_buffer);
                                 }
                             }
@@ -1183,15 +1300,15 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                             flags := cast(u64) NSEvent.modifierFlags(event);
                             down: bool;
                             if key == {
-                                case .CAPS_LOCK;     down = (flags & cast(u64) NSEventModifierFlags.NSEventModifierFlagCapsLock) != 0;
-                                case .FUNCTION;      down = (flags & cast(u64) NSEventModifierFlags.NSEventModifierFlagFunction) != 0;
-                                case .CONTROL_LEFT;  down = (flags & 0x00000001) != 0;
-                                case .SHIFT_LEFT;    down = (flags & 0x00000002) != 0;
-                                case .SHIFT_RIGHT;   down = (flags & 0x00000004) != 0;
-                                case .SUPER_LEFT;    down = (flags & 0x00000008) != 0;
-                                case .SUPER_RIGHT;   down = (flags & 0x00000010) != 0;
-                                case .ALT_LEFT;      down = (flags & 0x00000020) != 0;
-                                case .ALT_RIGHT;     down = (flags & 0x00000040) != 0;
+                                case .CAPS_LOCK; down = (flags & cast(u64) NSEventModifierFlags.NSEventModifierFlagCapsLock) != 0;
+                                case .FUNCTION; down = (flags & cast(u64) NSEventModifierFlags.NSEventModifierFlagFunction) != 0;
+                                case .CONTROL_LEFT; down = (flags & 0x00000001) != 0;
+                                case .SHIFT_LEFT; down = (flags & 0x00000002) != 0;
+                                case .SHIFT_RIGHT; down = (flags & 0x00000004) != 0;
+                                case .SUPER_LEFT; down = (flags & 0x00000008) != 0;
+                                case .SUPER_RIGHT; down = (flags & 0x00000010) != 0;
+                                case .ALT_LEFT; down = (flags & 0x00000020) != 0;
+                                case .ALT_RIGHT; down = (flags & 0x00000040) != 0;
                                 case .CONTROL_RIGHT; down = (flags & 0x00002000) != 0;
                             }
 
@@ -1224,7 +1341,15 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         bundled := tprint("%/Contents/MacOS/%", app, name);
         copy_file(executable, bundled);
         chmod(temp_c_string(bundled), 0x1ED);
-        run_command("sips", "-s", "format", "icns", icon, "--out", tprint("%/Contents/Resources/icon.icns", app));
+        run_command(
+            "sips",
+            "-s",
+            "format",
+            "icns",
+            icon,
+            "--out",
+            tprint("%/Contents/Resources/icon.icns", app)
+        );
         write_entire_file(
             tprint("%/Contents/Info.plist", app),
             tprint(#string PLIST
@@ -1241,14 +1366,14 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                 </dict>
                 </plist>
                 PLIST,
-            name)
+                name)
         );
         run_command("codesign", "--force", "--deep", "-s", "-", app);
     }
 } else #if OS == .LINUX {
     #scope_file
-    WAYLAND_DEBUGGING   :: false;
-    EGL_DEBUGGING       :: false;
+    WAYLAND_DEBUGGING :: false;
+    EGL_DEBUGGING :: false;
 
     GL_FRAMEBUFFER_FLIP_Y_MESA :: 35771;
 
@@ -1259,29 +1384,29 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
 
     Wayland_Message_header :: struct {
         object_id: u32;
-        opcode:    u16;
-        size:      u16;
+        opcode: u16;
+        size: u16;
     } #no_padding;
     MAX_WAYLAND_MESSAGE_SIZE :: 4096;
     #scope_export
     Wayland_Connection :: struct {
-        fd:         s32;
+        fd: s32;
         polling_fd: pollfd;
 
-        wl_compositor_id:               u32;
-        wl_data_device_id:              u32;
-        wl_data_device_manager_id:      u32;
-        wl_display_id:                  u32;
-        wl_keyboard_id:                 u32;
-        wl_pointer_id:                  u32;
-        wl_registry_id:                 u32;
-        wl_seat_id:                     u32;
-        wp_cursor_shape_device_id:      u32;
-        wp_cursor_shape_manager_id:     u32;
+        wl_compositor_id: u32;
+        wl_data_device_id: u32;
+        wl_data_device_manager_id: u32;
+        wl_display_id: u32;
+        wl_keyboard_id: u32;
+        wl_pointer_id: u32;
+        wl_registry_id: u32;
+        wl_seat_id: u32;
+        wp_cursor_shape_device_id: u32;
+        wp_cursor_shape_manager_id: u32;
         wp_fractional_scale_manager_id: u32;
-        wp_viewporter_id:               u32;
-        xdg_wm_base_id:                 u32;
-        zwp_dmabuf_id:                  u32;
+        wp_viewporter_id: u32;
+        xdg_wm_base_id: u32;
+        zwp_dmabuf_id: u32;
 
         //
         // TO-DO(depessimization): I do not like that xkb allocates the structs and also does reference counting with
@@ -1292,24 +1417,24 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         // include most users.
         //
 
-        xkb:           *xkb_context;
-        keymap:        *xkb_keymap;
-        key_state:     *xkb_state;
+        xkb: *xkb_context;
+        keymap: *xkb_keymap;
+        key_state: *xkb_state;
         compose_table: *xkb_compose_table;
         compose_state: *xkb_compose_state;
 
-        reading_buffer:     [MAX_WAYLAND_MESSAGE_SIZE]u8;
-        pending_reads:      []u8;
+        reading_buffer: [MAX_WAYLAND_MESSAGE_SIZE]u8;
+        pending_reads: []u8;
         reading_fds_buffer: [8]s32;
-        pending_read_fds:   []s32;
+        pending_read_fds: []s32;
 
-        client_object_interfaces:         [..]Interface_Id;
+        client_object_interfaces: [..]Interface_Id;
         free_client_object_interface_ids: [..]s64;
-        server_object_interfaces:         [..]Interface_Id;
+        server_object_interfaces: [..]Interface_Id;
     };
     sockaddr_un :: struct {
         sun_family: sa_family_t;
-        sun_path:   [100]u8;
+        sun_path: [100]u8;
     };
     init_wayland_connection :: (connection: *Wayland_Connection) {
         connection.fd = socket(AF_UNIX, SOCK.STREAM, 0);
@@ -1357,16 +1482,34 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         if !locale || !locale[0] {
             locale = "C".data;
         }
-        connection.compose_table = xkb_compose_table_new_from_locale(connection.xkb, locale, .XKB_COMPOSE_COMPILE_NO_FLAGS);
+        connection.compose_table = xkb_compose_table_new_from_locale(
+            connection.xkb,
+            locale,
+            .XKB_COMPOSE_COMPILE_NO_FLAGS
+        );
         if connection.compose_table {
-            connection.compose_state = xkb_compose_state_new(connection.compose_table, .XKB_COMPOSE_STATE_NO_FLAGS);
+            connection.compose_state = xkb_compose_state_new(
+                connection.compose_table,
+                .XKB_COMPOSE_STATE_NO_FLAGS
+            );
         } else {
-            log_error("no compose table for locale %, dead keys and compose sequences will not work", to_string(locale));
+            log_error(
+                "no compose table for locale %, dead keys and compose sequences will not work",
+                to_string(locale)
+            );
         }
 
-        send_wayland_message(connection, 1, Wl_Display_Request_Get_Registry.{ registry = connection.wl_registry_id });
+        send_wayland_message(
+            connection,
+            1,
+            Wl_Display_Request_Get_Registry.{ registry = connection.wl_registry_id }
+        );
         sync_id := new_wayland_client_object(connection, .WL_CALLBACK);
-        send_wayland_message(connection, connection.wl_display_id, Wl_Display_Request_Sync.{ callback = sync_id });
+        send_wayland_message(
+            connection,
+            connection.wl_display_id,
+            Wl_Display_Request_Sync.{ callback = sync_id }
+        );
         synced := false;
         while !synced {
             event := next_event(connection);
@@ -1378,38 +1521,80 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
             update_wayland_connection(connection, event);
             if event.message.type == {
                 case Wl_Registry_Event_Global;
-                    bind_global :: (connection: *Wayland_Connection, interface_id: Interface_Id, global: Wl_Registry_Event_Global, version := U32_MAX) -> u32 {
+                    bind_global :: (
+                        connection: *Wayland_Connection,
+                        interface_id: Interface_Id,
+                        global: Wl_Registry_Event_Global,
+                        version := U32_MAX
+                    ) -> u32 {
                         id := new_wayland_client_object(connection, interface_id);
-                        send_wayland_message(connection, connection.wl_registry_id, Wl_Registry_Request_Bind.{
-                            name = global.name,
-                            interface_name = global.interface_name,
-                            version = ifx version == U32_MAX then
-                                min(INTERFACES[interface_id].version, global.version)
-                            else
-                                min(version, global.version),
-                            id = id,
-                        });
+                        send_wayland_message(
+                            connection,
+                            connection.wl_registry_id,
+                            Wl_Registry_Request_Bind.{
+                                name = global.name,
+                                interface_name = global.interface_name,
+                                version = ifx version == U32_MAX then
+                                    min(INTERFACES[interface_id].version, global.version)
+                                else
+                                    min(version, global.version),
+                                id = id,
+                            }
+                        );
                         return id;
                     }
 
                     global := cast(*Wl_Registry_Event_Global) event.data;
                     if global.interface_name == "wl_compositor" {
-                        connection.wl_compositor_id = bind_global(connection, Interface_Id.WL_COMPOSITOR, global);
+                        connection.wl_compositor_id = bind_global(
+                            connection,
+                            Interface_Id.WL_COMPOSITOR,
+                            global
+                        );
                     } else if global.interface_name == "xdg_wm_base" {
-                        connection.xdg_wm_base_id = bind_global(connection, Interface_Id.XDG_WM_BASE, global);
+                        connection.xdg_wm_base_id = bind_global(
+                            connection,
+                            Interface_Id.XDG_WM_BASE,
+                            global
+                        );
                     } else if global.interface_name == "zwp_linux_dmabuf_v1" {
                         // version 3 of this makes it easier for us to get the buffer types back
-                        connection.zwp_dmabuf_id = bind_global(connection, Interface_Id.ZWP_LINUX_DMABUF_V1, global, 3);
+                        connection.zwp_dmabuf_id = bind_global(
+                            connection,
+                            Interface_Id.ZWP_LINUX_DMABUF_V1,
+                            global,
+                            3
+                        );
                     } else if global.interface_name == "wl_seat" {
-                        connection.wl_seat_id = bind_global(connection, Interface_Id.WL_SEAT, global);
+                        connection.wl_seat_id = bind_global(
+                            connection,
+                            Interface_Id.WL_SEAT,
+                            global
+                        );
                     } else if global.interface_name == "wp_viewporter" {
-                        connection.wp_viewporter_id = bind_global(connection, Interface_Id.WP_VIEWPORTER, global);
+                        connection.wp_viewporter_id = bind_global(
+                            connection,
+                            Interface_Id.WP_VIEWPORTER,
+                            global
+                        );
                     } else if global.interface_name == "wp_fractional_scale_manager_v1" {
-                        connection.wp_fractional_scale_manager_id = bind_global(connection, Interface_Id.WP_FRACTIONAL_SCALE_MANAGER_V1, global);
+                        connection.wp_fractional_scale_manager_id = bind_global(
+                            connection,
+                            Interface_Id.WP_FRACTIONAL_SCALE_MANAGER_V1,
+                            global
+                        );
                     } else if global.interface_name == "wp_cursor_shape_manager_v1" {
-                        connection.wp_cursor_shape_manager_id = bind_global(connection, Interface_Id.WP_CURSOR_SHAPE_MANAGER_V1, global);
+                        connection.wp_cursor_shape_manager_id = bind_global(
+                            connection,
+                            Interface_Id.WP_CURSOR_SHAPE_MANAGER_V1,
+                            global
+                        );
                     } else if global.interface_name == "wl_data_device_manager" {
-                        connection.wl_data_device_manager_id = bind_global(connection, Interface_Id.WL_DATA_DEVICE_MANAGER, global);
+                        connection.wl_data_device_manager_id = bind_global(
+                            connection,
+                            Interface_Id.WL_DATA_DEVICE_MANAGER,
+                            global
+                        );
                     }
                 case Wl_Callback_Event_Done;
                     synced = true;
@@ -1426,7 +1611,7 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                 connection,
                 connection.wl_data_device_manager_id,
                 Wl_Data_Device_Manager_Request_Get_Data_Device.{
-                    id   = connection.wl_data_device_id,
+                    id = connection.wl_data_device_id,
                     seat = connection.wl_seat_id
                 }
             );
@@ -1449,28 +1634,45 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                     );
                     exit(-1);
             }
-        } else if event.object_id == connection.xdg_wm_base_id && event.message.type == Xdg_Wm_Base_Event_Ping {
+        } else if event.object_id == connection.xdg_wm_base_id
+               && event.message.type == Xdg_Wm_Base_Event_Ping {
             ping := cast(*Xdg_Wm_Base_Event_Ping) event.data;
-            send_wayland_message(connection, connection.xdg_wm_base_id, Xdg_Wm_Base_Request_Pong.{ping.serial});
-        } else if event.object_id == connection.wl_seat_id && event.message.type == Wl_Seat_Event_Capabilities {
+            send_wayland_message(
+                connection,
+                connection.xdg_wm_base_id,
+                Xdg_Wm_Base_Request_Pong.{ping.serial}
+            );
+        } else if event.object_id == connection.wl_seat_id
+               && event.message.type == Wl_Seat_Event_Capabilities {
             capabilities := cast(*Wl_Seat_Event_Capabilities) event.data;
             if (capabilities.capabilities & .POINTER) && connection.wl_pointer_id == 0 {
                 connection.wl_pointer_id = new_wayland_client_object(connection, .WL_POINTER);
-                send_wayland_message(connection, connection.wl_seat_id, Wl_Seat_Request_Get_Pointer.{ id = connection.wl_pointer_id });
+                send_wayland_message(
+                    connection,
+                    connection.wl_seat_id,
+                    Wl_Seat_Request_Get_Pointer.{ id = connection.wl_pointer_id }
+                );
 
-                connection.wp_cursor_shape_device_id = new_wayland_client_object(connection, .WP_CURSOR_SHAPE_DEVICE_V1);
+                connection.wp_cursor_shape_device_id = new_wayland_client_object(
+                    connection,
+                    .WP_CURSOR_SHAPE_DEVICE_V1
+                );
                 send_wayland_message(
                     connection,
                     connection.wp_cursor_shape_manager_id,
                     Wp_Cursor_Shape_Manager_V1_Request_Get_Pointer.{
                         cursor_shape_device = connection.wp_cursor_shape_device_id,
-                        pointer             = connection.wl_pointer_id
+                        pointer = connection.wl_pointer_id
                     }
                 );
             }
             if (capabilities.capabilities & .KEYBOARD) && connection.wl_keyboard_id == 0 {
                 connection.wl_keyboard_id = new_wayland_client_object(connection, .WL_KEYBOARD);
-                send_wayland_message(connection, connection.wl_seat_id, Wl_Seat_Request_Get_Keyboard.{ id = connection.wl_keyboard_id });
+                send_wayland_message(
+                    connection,
+                    connection.wl_seat_id,
+                    Wl_Seat_Request_Get_Keyboard.{ id = connection.wl_keyboard_id }
+                );
             }
         } else if event.object_id == connection.wl_keyboard_id {
             if event.message.type == {
@@ -1478,7 +1680,14 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                     keymap := cast(*Wl_Keyboard_Event_Keymap) event.data;
                     defer close(cast(s32) keymap.fd);
                     assert(keymap.format == .XKB_V1, "unsupported keymap format");
-                    memory := mmap(null, keymap.size, PROT_READ, MAP_PRIVATE, cast(s32) keymap.fd, 0);
+                    memory := mmap(
+                        null,
+                        keymap.size,
+                        PROT_READ,
+                        MAP_PRIVATE,
+                        cast(s32) keymap.fd,
+                        0
+                    );
                     defer munmap(memory, keymap.size);
                     assert(memory != MAP_FAILED, "could not map the keymap");
                     if connection.key_state {
@@ -1518,14 +1727,21 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         }
     }
 
-    track_wayland_server_object :: (connection: *Wayland_Connection, interface_id: Interface_Id, id: u32) {
+    track_wayland_server_object :: (
+        connection: *Wayland_Connection,
+        interface_id: Interface_Id,
+        id: u32
+    ) {
         index := id - WAYLAND_SERVER_OBJECT_ID_CUTOFF;
         if connection.server_object_interfaces.count < index + 1 {
             array_resize(*connection.server_object_interfaces, index + 1);
         }
         connection.server_object_interfaces[index] = interface_id;
     }
-    new_wayland_client_object :: (connection: *Wayland_Connection, interface_id: Interface_Id) -> u32 {
+    new_wayland_client_object :: (
+        connection: *Wayland_Connection,
+        interface_id: Interface_Id
+    ) -> u32 {
         if connection.free_client_object_interface_ids.count > 0 {
             // we reuse ids that have been deleted/freed
             id := pop(*connection.free_client_object_interface_ids);
@@ -1546,8 +1762,8 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
     };
     WAYLAND_SERVER_OBJECT_ID_CUTOFF :: 0xff000000;
     next_event :: (connection: *Wayland_Connection, wait := false) -> Wayland_Event {
-        while connection.pending_reads.count < size_of(Wayland_Message_header) ||
-        connection.pending_reads.count < (cast(*Wayland_Message_header) connection.pending_reads.data).size {
+        while  connection.pending_reads.count < size_of(Wayland_Message_header)
+            || connection.pending_reads.count < (cast(*Wayland_Message_header) connection.pending_reads.data).size {
             leftover := connection.pending_reads.count;
             copy(connection.reading_buffer.data, connection.pending_reads.data, leftover);
 
@@ -1570,28 +1786,37 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                 msg_controllen = size_of(type_of(control))
             };
             result := recvmsg(connection.fd, *message_header, flags);
-            assert(!(message_header.msg_flags & xx MSG.CTRUNC), "control buffer too small, file descriptors were dropped");
+            assert(
+                !(message_header.msg_flags & xx MSG.CTRUNC),
+                "control buffer too small, file descriptors were dropped"
+            );
             if result == 0 {
                 log_error("compositor closed the connection");
                 exit(-1);
             }
             if result == -1 {
                 error_code := errno();
-                if error_code == EINTR  {
+                if error_code == EINTR {
                     continue;
                 }
-                if error_code == EAGAIN  {
+                if error_code == EAGAIN {
                     return Wayland_Event.{};
                 }
                 log_error("failed to read back from socket: %\n", error_code);
                 exit(-1);
             }
             if message_header.msg_controllen > 0 {
-                assert(control.header.cmsg_level == SOL_SOCKET && control.header.cmsg_type == xx SCM.RIGHTS);
+                assert(   control.header.cmsg_level == SOL_SOCKET
+                       && control.header.cmsg_type == xx SCM.RIGHTS);
 
-                new_fds_count := (cast(s64) control.header.cmsg_len - size_of(cmsghdr)) / size_of(s32);
+                new_fds_count := (  cast(s64) control.header.cmsg_len
+                                  - size_of(cmsghdr)) / size_of(s32);
                 assert(connection.pending_read_fds.count + new_fds_count <= connection.reading_fds_buffer.count, "too many file descriptors pending");
-                memcpy(*connection.reading_fds_buffer[connection.pending_read_fds.count], control.fds.data, new_fds_count * size_of(s32));
+                memcpy(
+                    *connection.reading_fds_buffer[connection.pending_read_fds.count],
+                    control.fds.data,
+                    new_fds_count * size_of(s32)
+                );
                 connection.pending_read_fds.data = connection.reading_fds_buffer.data;
                 connection.pending_read_fds.count += new_fds_count;
             }
@@ -1852,29 +2077,64 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
 
         connection := *backend.connection;
         window.wl_surface_id = new_wayland_client_object(connection, Interface_Id.WL_SURFACE);
-        send_wayland_message(connection, connection.wl_compositor_id, Wl_Compositor_Request_Create_Surface.{ id = window.wl_surface_id });
+        send_wayland_message(
+            connection,
+            connection.wl_compositor_id,
+            Wl_Compositor_Request_Create_Surface.{ id = window.wl_surface_id }
+        );
         if connection.wp_viewporter_id != 0 && connection.wp_fractional_scale_manager_id != 0 {
             window.wp_viewport_id = new_wayland_client_object(connection, .WP_VIEWPORT);
-            send_wayland_message(connection, connection.wp_viewporter_id, Wp_Viewporter_Request_Get_Viewport.{ id = window.wp_viewport_id, surface = window.wl_surface_id });
-            window.wp_fractional_scale_id = new_wayland_client_object(connection, .WP_FRACTIONAL_SCALE_V1);
-            send_wayland_message(connection, connection.wp_fractional_scale_manager_id, Wp_Fractional_Scale_Manager_V1_Request_Get_Fractional_Scale.{ id = window.wp_fractional_scale_id, surface = window.wl_surface_id });
+            send_wayland_message(
+                connection,
+                connection.wp_viewporter_id,
+                Wp_Viewporter_Request_Get_Viewport.{ id = window.wp_viewport_id, surface = window.wl_surface_id }
+            );
+            window.wp_fractional_scale_id = new_wayland_client_object(
+                connection,
+                .WP_FRACTIONAL_SCALE_V1
+            );
+            send_wayland_message(
+                connection,
+                connection.wp_fractional_scale_manager_id,
+                Wp_Fractional_Scale_Manager_V1_Request_Get_Fractional_Scale.{ id = window.wp_fractional_scale_id, surface = window.wl_surface_id }
+            );
         }
         window.xdg_surface_id = new_wayland_client_object(connection, Interface_Id.XDG_SURFACE);
-        send_wayland_message(connection, connection.xdg_wm_base_id, Xdg_Wm_Base_Request_Get_Xdg_Surface.{ id = window.xdg_surface_id, surface = window.wl_surface_id });
+        send_wayland_message(
+            connection,
+            connection.xdg_wm_base_id,
+            Xdg_Wm_Base_Request_Get_Xdg_Surface.{ id = window.xdg_surface_id, surface = window.wl_surface_id }
+        );
         window.xdg_toplevel_id = new_wayland_client_object(connection, Interface_Id.XDG_TOPLEVEL);
-        send_wayland_message(connection, window.xdg_surface_id, Xdg_Surface_Request_Get_Toplevel.{ id = window.xdg_toplevel_id });
-        send_wayland_message(connection, window.xdg_toplevel_id, Xdg_Toplevel_Request_Set_Title.{ title = title });
+        send_wayland_message(
+            connection,
+            window.xdg_surface_id,
+            Xdg_Surface_Request_Get_Toplevel.{ id = window.xdg_toplevel_id }
+        );
+        send_wayland_message(
+            connection,
+            window.xdg_toplevel_id,
+            Xdg_Toplevel_Request_Set_Title.{ title = title }
+        );
         if !isnan(min_width) || !isnan(min_height) {
-            send_wayland_message(connection, window.xdg_toplevel_id, Xdg_Toplevel_Request_Set_Min_Size.{
-                width  = ifx isnan(min_width)  then 0 else cast(s32) min_width,
-                height = ifx isnan(min_height) then 0 else cast(s32) min_height,
-            });
+            send_wayland_message(
+                connection,
+                window.xdg_toplevel_id,
+                Xdg_Toplevel_Request_Set_Min_Size.{
+                    width = ifx isnan(min_width) then 0 else cast(s32) min_width,
+                    height = ifx isnan(min_height) then 0 else cast(s32) min_height,
+                }
+            );
         }
         if !isnan(max_width) || !isnan(max_height) {
-            send_wayland_message(connection, window.xdg_toplevel_id, Xdg_Toplevel_Request_Set_Max_Size.{
-                width  = ifx isnan(max_width)  then 0 else cast(s32) max_width,
-                height = ifx isnan(max_height) then 0 else cast(s32) max_height,
-            });
+            send_wayland_message(
+                connection,
+                window.xdg_toplevel_id,
+                Xdg_Toplevel_Request_Set_Max_Size.{
+                    width = ifx isnan(max_width) then 0 else cast(s32) max_width,
+                    height = ifx isnan(max_height) then 0 else cast(s32) max_height,
+                }
+            );
         }
         send_wayland_message(connection, window.wl_surface_id, Wl_Surface_Request_Commit.{});
 
@@ -1886,21 +2146,26 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         }
     }
     can_draw :: (window: Wayland_EGL_Window) -> bool #c_call {
-        return !window.waiting_for_vblank && window.buffers[window.current].wl_buffer_id != 0 && !window.buffers[window.current].busy;
+        return !window.waiting_for_vblank
+            && window.buffers[window.current].wl_buffer_id != 0
+            && !window.buffers[window.current].busy;
     }
     update_window :: (backend: *Backend, window: *Wayland_EGL_Window, event: Wayland_Event) {
         probably_create_buffers :: (backend: *Backend, window: *Wayland_EGL_Window) {
             scale_120 := cast(s64)(window.scale * 120 + 0.5);
-            window.width  = xx ((window.logical_width  * scale_120 + 60) / 120);
+            window.width = xx ((window.logical_width * scale_120 + 60) / 120);
             window.height = xx ((window.logical_height * scale_120 + 60) / 120);
             for *buffer: window.buffers {
-                should_create_buffer := buffer.gbm_buffer_object == null ||
-                gbm_bo_get_width(buffer.gbm_buffer_object) != xx window.width ||
-                gbm_bo_get_height(buffer.gbm_buffer_object) != xx window.height;
+                should_create_buffer := buffer.gbm_buffer_object == null
+                                     || gbm_bo_get_width(buffer.gbm_buffer_object) != xx window.width
+                                     || gbm_bo_get_height(buffer.gbm_buffer_object) != xx window.height;
 
                 if should_create_buffer {
                     if buffer.egl_image != null {
-                        if eglDestroyImage(context.forbear.backend.egl_display, buffer.egl_image) != 1 {
+                        if eglDestroyImage(
+                            context.forbear.backend.egl_display,
+                            buffer.egl_image
+                        ) != 1 {
                             log_error("failed to destroy previous egl image: %\n", eglGetError());
                             exit(-1);
                         }
@@ -1920,28 +2185,34 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                     }
 
                     fd, offset, stride, modifier_lo, modifier_hi: s64;
-                    modifier    := gbm_bo_get_modifier(buffer.gbm_buffer_object);
+                    modifier := gbm_bo_get_modifier(buffer.gbm_buffer_object);
                     plane_count := gbm_bo_get_plane_count(buffer.gbm_buffer_object);
                     assert(plane_count == 1, "expecting the buffer to have only one plane");
                     modifier_lo = xx (modifier & 0xFFFFFFFF);
                     modifier_hi = xx (modifier >> 32);
-                    fd          = xx gbm_bo_get_fd_for_plane(buffer.gbm_buffer_object, 0);
+                    fd = xx gbm_bo_get_fd_for_plane(buffer.gbm_buffer_object, 0);
                     defer close(xx fd);
-                    offset      = xx gbm_bo_get_offset(buffer.gbm_buffer_object, 0);
-                    stride      = xx gbm_bo_get_stride_for_plane(buffer.gbm_buffer_object, 0);
+                    offset = xx gbm_bo_get_offset(buffer.gbm_buffer_object, 0);
+                    stride = xx gbm_bo_get_stride_for_plane(buffer.gbm_buffer_object, 0);
 
                     attributes := EGLAttrib.[
-                        EGL_WIDTH,                          xx window.width,
-                        EGL_HEIGHT,                         xx window.height,
-                        EGL_LINUX_DRM_FOURCC_EXT,           GBM_FORMAT_ABGR8888,
-                        EGL_DMA_BUF_PLANE0_FD_EXT,          fd,
-                        EGL_DMA_BUF_PLANE0_OFFSET_EXT,      offset,
-                        EGL_DMA_BUF_PLANE0_PITCH_EXT,       stride,
+                        EGL_WIDTH, xx window.width,
+                        EGL_HEIGHT, xx window.height,
+                        EGL_LINUX_DRM_FOURCC_EXT, GBM_FORMAT_ABGR8888,
+                        EGL_DMA_BUF_PLANE0_FD_EXT, fd,
+                        EGL_DMA_BUF_PLANE0_OFFSET_EXT, offset,
+                        EGL_DMA_BUF_PLANE0_PITCH_EXT, stride,
                         EGL_DMA_BUF_PLANE0_MODIFIER_LO_EXT, modifier_lo,
                         EGL_DMA_BUF_PLANE0_MODIFIER_HI_EXT, modifier_hi,
                         EGL_NONE,
                     ];
-                    buffer.egl_image = eglCreateImage(backend.egl_display, null, EGL_LINUX_DMA_BUF_EXT, null, attributes.data);
+                    buffer.egl_image = eglCreateImage(
+                        backend.egl_display,
+                        null,
+                        EGL_LINUX_DMA_BUF_EXT,
+                        null,
+                        attributes.data
+                    );
                     if buffer.egl_image == null {
                         log_error("failed to create frame buffer: %\n", eglGetError());
                         exit(-1);
@@ -1950,53 +2221,98 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                     glBindTexture(GL_TEXTURE_2D, buffer.texture);
                     glEGLImageTargetTexture2DOES(GL_TEXTURE_2D, buffer.egl_image);
                     glBindFramebuffer(GL_FRAMEBUFFER, buffer.fbo);
-                    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, buffer.texture, 0);
+                    glFramebufferTexture2D(
+                        GL_FRAMEBUFFER,
+                        GL_COLOR_ATTACHMENT0,
+                        GL_TEXTURE_2D,
+                        buffer.texture,
+                        0
+                    );
                     assert(glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE);
-                    window.wl_buffer_params_id = new_wayland_client_object(*backend.connection, Interface_Id.ZWP_LINUX_BUFFER_PARAMS_V1);
+                    window.wl_buffer_params_id = new_wayland_client_object(
+                        *backend.connection,
+                        Interface_Id.ZWP_LINUX_BUFFER_PARAMS_V1
+                    );
 
-                    send_wayland_message(*backend.connection, backend.connection.zwp_dmabuf_id, Zwp_Linux_Dmabuf_V1_Request_Create_Params.{
-                        params_id = window.wl_buffer_params_id,
-                    });
-                    send_wayland_message(*backend.connection, window.wl_buffer_params_id, Zwp_Linux_Buffer_Params_V1_Request_Add.{
-                        fd          = xx fd,
-                        plane_idx   = 0,
-                        offset      = xx offset,
-                        stride      = xx stride,
-                        modifier_lo = xx modifier_lo,
-                        modifier_hi = xx modifier_hi,
-                    });
+                    send_wayland_message(
+                        *backend.connection,
+                        backend.connection.zwp_dmabuf_id,
+                        Zwp_Linux_Dmabuf_V1_Request_Create_Params.{
+                            params_id = window.wl_buffer_params_id,
+                        }
+                    );
+                    send_wayland_message(
+                        *backend.connection,
+                        window.wl_buffer_params_id,
+                        Zwp_Linux_Buffer_Params_V1_Request_Add.{
+                            fd = xx fd,
+                            plane_idx = 0,
+                            offset = xx offset,
+                            stride = xx stride,
+                            modifier_lo = xx modifier_lo,
+                            modifier_hi = xx modifier_hi,
+                        }
+                    );
 
                     previous_buffer_id := buffer.wl_buffer_id;
-                    buffer.wl_buffer_id = new_wayland_client_object(*backend.connection, Interface_Id.WL_BUFFER);
+                    buffer.wl_buffer_id = new_wayland_client_object(
+                        *backend.connection,
+                        Interface_Id.WL_BUFFER
+                    );
                     buffer.busy = false;
-                    send_wayland_message(*backend.connection, window.wl_buffer_params_id, Zwp_Linux_Buffer_Params_V1_Request_Create_Immed.{
-                        buffer_id = buffer.wl_buffer_id,
-                        width     = window.width,
-                        height    = window.height,
-                        format    = GBM_FORMAT_ABGR8888,
-                        flags     = 0,
-                    });
+                    send_wayland_message(
+                        *backend.connection,
+                        window.wl_buffer_params_id,
+                        Zwp_Linux_Buffer_Params_V1_Request_Create_Immed.{
+                            buffer_id = buffer.wl_buffer_id,
+                            width = window.width,
+                            height = window.height,
+                            format = GBM_FORMAT_ABGR8888,
+                            flags = 0,
+                        }
+                    );
 
-                    send_wayland_message(*backend.connection, window.wl_buffer_params_id, Zwp_Linux_Buffer_Params_V1_Request_Destroy.{ });
+                    send_wayland_message(
+                        *backend.connection,
+                        window.wl_buffer_params_id,
+                        Zwp_Linux_Buffer_Params_V1_Request_Destroy.{ }
+                    );
                     window.wl_buffer_params_id = 0;
 
 
                     if window.wp_viewport_id != 0 {
-                        send_wayland_message(*backend.connection, window.wp_viewport_id, Wp_Viewport_Request_Set_Destination.{ width = window.logical_width, height = window.logical_height });
+                        send_wayland_message(
+                            *backend.connection,
+                            window.wp_viewport_id,
+                            Wp_Viewport_Request_Set_Destination.{ width = window.logical_width, height = window.logical_height }
+                        );
                     } else {
-                        send_wayland_message(*backend.connection, window.wl_surface_id, Wl_Surface_Request_Set_Buffer_Scale.{ scale = xx window.scale });
+                        send_wayland_message(
+                            *backend.connection,
+                            window.wl_surface_id,
+                            Wl_Surface_Request_Set_Buffer_Scale.{ scale = xx window.scale }
+                        );
                     }
 
                     if previous_buffer_id != 0 {
-                        send_wayland_message(*backend.connection, previous_buffer_id, Wl_Buffer_Request_Destroy.{});
+                        send_wayland_message(
+                            *backend.connection,
+                            previous_buffer_id,
+                            Wl_Buffer_Request_Destroy.{}
+                        );
                     }
                 }
             }
         }
 
-        if event.object_id == window.xdg_surface_id && event.message.type == Xdg_Surface_Event_Configure {
+        if     event.object_id == window.xdg_surface_id
+            && event.message.type == Xdg_Surface_Event_Configure {
             configure := cast(*Xdg_Surface_Event_Configure) event.data;
-            send_wayland_message(*backend.connection, window.xdg_surface_id, Xdg_Surface_Request_Ack_Configure.{ serial = configure.serial });
+            send_wayland_message(
+                *backend.connection,
+                window.xdg_surface_id,
+                Xdg_Surface_Request_Ack_Configure.{ serial = configure.serial }
+            );
             probably_create_buffers(backend, window);
         } else if event.object_id == window.xdg_toplevel_id {
             if event.message.type == {
@@ -2020,14 +2336,17 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                 // this should only ever recreate a buffer, never create one
                 probably_create_buffers(backend, window);
             }
-        } else if event.object_id == window.wl_surface_id && event.message.type == Wl_Surface_Event_Preferred_Buffer_Scale && window.wp_fractional_scale_id == 0 {
+        } else if event.object_id == window.wl_surface_id
+               && event.message.type == Wl_Surface_Event_Preferred_Buffer_Scale
+               && window.wp_fractional_scale_id == 0 {
             preferred_scale := cast(*Wl_Surface_Event_Preferred_Buffer_Scale) event.data;
             window.scale = xx preferred_scale.factor;
             if window.buffers[0].gbm_buffer_object != null {
                 // this should only ever recreate a buffer, never create one
                 probably_create_buffers(backend, window);
             }
-        } else if event.object_id == window.wl_frame_callback_id && event.message.type == Wl_Callback_Event_Done {
+        } else if event.object_id == window.wl_frame_callback_id
+               && event.message.type == Wl_Callback_Event_Done {
             window.waiting_for_vblank = false;
             window.wl_frame_callback_id = 0;
             if EXIT_ON_FIRST_FRAME {
@@ -2056,7 +2375,7 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                             backend.connection.wp_cursor_shape_device_id,
                             Wp_Cursor_Shape_Device_V1_Request_Set_Shape.{
                                 serial = window.mouse_state.serial,
-                                shape  = CURSOR_SHAPES[window.mouse_state.cursor],
+                                shape = CURSOR_SHAPES[window.mouse_state.cursor],
                             }
                         );
                     }
@@ -2096,13 +2415,13 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                     } else if axis.axis == .VERTICAL_SCROLL {
                         scroll_delta.y += cast(float) axis.value / 256.0;
                     }
-                // TO-DO: handle all of the remaining pointer events:
-                // - wl_pointer::axis_relative_direction
-                // - wl_pointer::axis_value120
-                // - wl_pointer::axis_discrete
-                // - wl_pointer::axis_stop
-                // - wl_pointer::axis_source
-                // - wl_pointer::axis_frame
+                    // TO-DO: handle all of the remaining pointer events:
+                    // - wl_pointer::axis_relative_direction
+                    // - wl_pointer::axis_value120
+                    // - wl_pointer::axis_discrete
+                    // - wl_pointer::axis_stop
+                    // - wl_pointer::axis_source
+                    // - wl_pointer::axis_frame
             }
         } else if event.object_id == backend.connection.wl_keyboard_id {
             using window.keyboard_state;
@@ -2118,7 +2437,10 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                         keys.count = enter.keys.count / size_of(u32);
                         for code: keys {
                             xkb_key_code := code + 8;
-                            symbol := xkb_state_key_get_one_sym(backend.connection.key_state, xkb_key_code);
+                            symbol := xkb_state_key_get_one_sym(
+                                backend.connection.key_state,
+                                xkb_key_code
+                            );
                             if symbol > 0 {
                                 key := key_from_keysym(symbol);
                                 held[xkb_key_code] = key;
@@ -2153,7 +2475,10 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                             }
                         }
                     } else if key_event.state == .PRESSED {
-                        symbol := xkb_state_key_get_one_sym(backend.connection.key_state, xkb_key_code);
+                        symbol := xkb_state_key_get_one_sym(
+                            backend.connection.key_state,
+                            xkb_key_code
+                        );
                         if symbol > 0 {
                             key := key_from_keysym(symbol);
                             if key != 0 {
@@ -2165,13 +2490,24 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                             compose_handled := false;
                             compose := backend.connection.compose_state;
                             if compose {
-                                if xkb_compose_state_feed(compose, symbol) == .XKB_COMPOSE_FEED_ACCEPTED {
+                                if xkb_compose_state_feed(
+                                    compose,
+                                    symbol
+                                ) == .XKB_COMPOSE_FEED_ACCEPTED {
                                     status := xkb_compose_state_get_status(compose);
                                     if status == .XKB_COMPOSE_COMPOSING {
                                         compose_handled = true;
                                     } else if status == .XKB_COMPOSE_COMPOSED {
-                                        length := xkb_compose_state_get_utf8(compose, utf8.data, utf8.count);
-                                        append_text(to_string(utf8.data, length), *window.text, window.text_buffer);
+                                        length := xkb_compose_state_get_utf8(
+                                            compose,
+                                            utf8.data,
+                                            utf8.count
+                                        );
+                                        append_text(
+                                            to_string(utf8.data, length),
+                                            *window.text,
+                                            window.text_buffer
+                                        );
                                         xkb_compose_state_reset(compose);
                                         compose_handled = true;
                                     } else if status == .XKB_COMPOSE_CANCELLED {
@@ -2181,14 +2517,19 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                                 }
                             }
                             if !compose_handled {
-                                append_text(key_text(backend.connection.key_state, xkb_key_code, utf8), *window.text, window.text_buffer);
+                                append_text(
+                                    key_text(backend.connection.key_state, xkb_key_code, utf8),
+                                    *window.text,
+                                    window.text_buffer
+                                );
                             }
                             if     key != 0
                                 && repeat_rate > 0
                                 && xkb_keymap_key_repeats(backend.connection.keymap, xkb_key_code) {
                                 repeating_key = key;
                                 repeating_key_code = xkb_key_code;
-                                next_repeat = seconds_since_init() + (cast(float)repeat_delay) / 1000.0;
+                                next_repeat = seconds_since_init()
+                                            + (cast(float)repeat_delay) / 1000.0;
                             }
                         }
                     } else if key_event.state == .REPEATED {
@@ -2196,14 +2537,19 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                         if key != 0 {
                             add_key_event(*events, .REPEATED, key);
                             utf8: [64]u8;
-                            append_text(key_text(backend.connection.key_state, xkb_key_code, utf8), *window.text, window.text_buffer);
+                            append_text(
+                                key_text(backend.connection.key_state, xkb_key_code, utf8),
+                                *window.text,
+                                window.text_buffer
+                            );
                         }
                     }
             }
         }
 
         for *buffer: window.buffers {
-            if event.object_id == buffer.wl_buffer_id && event.message.type == Wl_Buffer_Event_Release {
+            if     event.object_id == buffer.wl_buffer_id
+                && event.message.type == Wl_Buffer_Event_Release {
                 buffer.busy = false;
             }
         }
@@ -2221,11 +2567,11 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         dri_fd: s32;
         device: *gbm_device;
 
-        clipboard_selection_serial:  u32;
-        clipboard_text_buffer:       string;
-        clipboard_mime_is_text:      bool;
+        clipboard_selection_serial: u32;
+        clipboard_text_buffer: string;
+        clipboard_mime_is_text: bool;
         clipboard_wl_data_source_id: u32;
-        clipboard_text:              string;
+        clipboard_text: string;
 
         dmabuf_modifiers: [..]u64;
 
@@ -2268,7 +2614,12 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
             EGL_CONTEXT_OPENGL_PROFILE_MASK, EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT,
             EGL_NONE
         ];
-        backend.egl_context = eglCreateContext(backend.egl_display, null, null, egl_context_attributes.data);
+        backend.egl_context = eglCreateContext(
+            backend.egl_display,
+            null,
+            null,
+            egl_context_attributes.data
+        );
         eglMakeCurrent(backend.egl_display, null, null, backend.egl_context);
         gl_load(*gl, xx eglGetProcAddress);
 
@@ -2284,7 +2635,11 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         }
 
         sync_id := new_wayland_client_object(*backend.connection, .WL_CALLBACK);
-        send_wayland_message(*backend.connection, backend.connection.wl_display_id, Wl_Display_Request_Sync.{ callback = sync_id });
+        send_wayland_message(
+            *backend.connection,
+            backend.connection.wl_display_id,
+            Wl_Display_Request_Sync.{ callback = sync_id }
+        );
         synced := false;
         while !synced {
             event := next_event(*backend.connection);
@@ -2298,8 +2653,8 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                 case Zwp_Linux_Dmabuf_V1_Event_Modifier;
                     m := cast(*Zwp_Linux_Dmabuf_V1_Event_Modifier) event.data;
                     modifier := ((cast(u64) m.modifier_hi) << 32) | m.modifier_lo;
-                    if m.format == GBM_FORMAT_ABGR8888 &&
-                    gbm_device_get_format_modifier_plane_count(backend.device, GBM_FORMAT_ABGR8888, modifier) == 1 {
+                    if     m.format == GBM_FORMAT_ABGR8888
+                        && gbm_device_get_format_modifier_plane_count(backend.device, GBM_FORMAT_ABGR8888, modifier) == 1 {
                         array_add(*backend.dmabuf_modifiers, modifier);
                     }
                 case Wl_Callback_Event_Done;
@@ -2323,7 +2678,7 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                 backend.clipboard_mime_is_text = true;
             }
         } else if event.object_id == backend.connection.wl_data_device_id
-               &&  event.message.type == Wl_Data_Device_Event_Data_Offer {
+               && event.message.type == Wl_Data_Device_Event_Data_Offer {
             offer := cast(*Wl_Data_Device_Event_Data_Offer) event.data;
             track_wayland_server_object(*backend.connection, .WL_DATA_OFFER, offer.id);
             backend.clipboard_mime_is_text = false;
@@ -2342,7 +2697,7 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                                 selection.id,
                                 Wl_Data_Offer_Request_Receive.{
                                     mime_type = "text/plain;charset=utf-8",
-                                    fd        = cast(Fd) fds[1]
+                                    fd = cast(Fd) fds[1]
                                 }
                             );
                             close(fds[1]);
@@ -2380,11 +2735,15 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                && event.message.type == Wl_Data_Device_Event_Enter {
             enter := cast(*Wl_Data_Device_Event_Enter) event.data;
             if enter.id != 0 {
-                send_wayland_message(*backend.connection, enter.id, Wl_Data_Offer_Request_Destroy.{});
+                send_wayland_message(
+                    *backend.connection,
+                    enter.id,
+                    Wl_Data_Offer_Request_Destroy.{}
+                );
             }
         } else if event.message.type == Wl_Data_Source_Event_Send {
             send := cast(*Wl_Data_Source_Event_Send) event.data;
-            fd   := cast(s32) send.fd;
+            fd := cast(s32) send.fd;
             if event.object_id == backend.clipboard_wl_data_source_id {
                 written := 0;
                 while written < backend.clipboard_text.count {
@@ -2420,10 +2779,10 @@ Direction :: enum u8 { HORIZONTAL; VERTICAL; };
 DIRECTIONS :: Direction.[.HORIZONTAL, .VERTICAL];
 opposite :: (direction: Direction) -> Direction {
     if #complete direction == {
-    case .HORIZONTAL;
-        return .VERTICAL;
-    case .VERTICAL;
-        return .HORIZONTAL;
+        case .HORIZONTAL;
+            return .VERTICAL;
+        case .VERTICAL;
+            return .HORIZONTAL;
     }
 }
 
@@ -2610,695 +2969,695 @@ Cursor :: enum u8 {
 Border_Style :: enum u32 { SOLID; DASHED; };
 
 Text_Direction :: enum u32 {
-    DONT_KNOW     :: kbts_direction_enum.KBTS_DIRECTION_DONT_KNOW;
+    DONT_KNOW :: kbts_direction_enum.KBTS_DIRECTION_DONT_KNOW;
     LEFT_TO_RIGHT :: kbts_direction_enum.KBTS_DIRECTION_LTR;
     RIGHT_TO_LEFT :: kbts_direction_enum.KBTS_DIRECTION_RTL;
 }
 Language :: enum u32 {
-    DONT_KNOW            :: kbts_language_enum.KBTS_LANGUAGE_DONT_KNOW;
-    A_HMAO               :: kbts_language_enum.KBTS_LANGUAGE_A_HMAO;
-    AARI                 :: kbts_language_enum.KBTS_LANGUAGE_AARI;
-    ABAZA                :: kbts_language_enum.KBTS_LANGUAGE_ABAZA;
-    ABKHAZIAN            :: kbts_language_enum.KBTS_LANGUAGE_ABKHAZIAN;
-    ACHI                 :: kbts_language_enum.KBTS_LANGUAGE_ACHI;
-    ACHOLI               :: kbts_language_enum.KBTS_LANGUAGE_ACHOLI;
-    ADYGHE               :: kbts_language_enum.KBTS_LANGUAGE_ADYGHE;
-    AFAR                 :: kbts_language_enum.KBTS_LANGUAGE_AFAR;
-    AFRIKAANS            :: kbts_language_enum.KBTS_LANGUAGE_AFRIKAANS;
-    AGAW                 :: kbts_language_enum.KBTS_LANGUAGE_AGAW;
-    AITON                :: kbts_language_enum.KBTS_LANGUAGE_AITON;
-    AKAN                 :: kbts_language_enum.KBTS_LANGUAGE_AKAN;
-    ALBANIAN             :: kbts_language_enum.KBTS_LANGUAGE_ALBANIAN;
-    ALSATIAN             :: kbts_language_enum.KBTS_LANGUAGE_ALSATIAN;
-    ALTAI                :: kbts_language_enum.KBTS_LANGUAGE_ALTAI;
-    ALUO                 :: kbts_language_enum.KBTS_LANGUAGE_ALUO;
-    AMERICAN_PHONETIC    :: kbts_language_enum.KBTS_LANGUAGE_AMERICAN_PHONETIC;
-    AMHARIC              :: kbts_language_enum.KBTS_LANGUAGE_AMHARIC;
-    ANGLO_SAXON          :: kbts_language_enum.KBTS_LANGUAGE_ANGLO_SAXON;
-    ARABIC               :: kbts_language_enum.KBTS_LANGUAGE_ARABIC;
-    ARAGONESE            :: kbts_language_enum.KBTS_LANGUAGE_ARAGONESE;
-    ARAKANESE            :: kbts_language_enum.KBTS_LANGUAGE_ARAKANESE;
-    ARAKWAL              :: kbts_language_enum.KBTS_LANGUAGE_ARAKWAL;
-    ARMENIAN             :: kbts_language_enum.KBTS_LANGUAGE_ARMENIAN;
-    ARMENIAN_EAST        :: kbts_language_enum.KBTS_LANGUAGE_ARMENIAN_EAST;
-    AROMANIAN            :: kbts_language_enum.KBTS_LANGUAGE_AROMANIAN;
-    ARPITAN              :: kbts_language_enum.KBTS_LANGUAGE_ARPITAN;
-    ASSAMESE             :: kbts_language_enum.KBTS_LANGUAGE_ASSAMESE;
-    ASTURIAN             :: kbts_language_enum.KBTS_LANGUAGE_ASTURIAN;
-    ATHAPASKAN           :: kbts_language_enum.KBTS_LANGUAGE_ATHAPASKAN;
-    ATSINA               :: kbts_language_enum.KBTS_LANGUAGE_ATSINA;
-    AVAR                 :: kbts_language_enum.KBTS_LANGUAGE_AVAR;
-    AVATIME              :: kbts_language_enum.KBTS_LANGUAGE_AVATIME;
-    AWADHI               :: kbts_language_enum.KBTS_LANGUAGE_AWADHI;
-    AYMARA               :: kbts_language_enum.KBTS_LANGUAGE_AYMARA;
-    AZERBAIJANI          :: kbts_language_enum.KBTS_LANGUAGE_AZERBAIJANI;
-    BADAGA               :: kbts_language_enum.KBTS_LANGUAGE_BADAGA;
-    BAGHELKHANDI         :: kbts_language_enum.KBTS_LANGUAGE_BAGHELKHANDI;
-    BAGRI                :: kbts_language_enum.KBTS_LANGUAGE_BAGRI;
-    BALANTE              :: kbts_language_enum.KBTS_LANGUAGE_BALANTE;
-    BALINESE             :: kbts_language_enum.KBTS_LANGUAGE_BALINESE;
-    BALKAR               :: kbts_language_enum.KBTS_LANGUAGE_BALKAR;
-    BALTI                :: kbts_language_enum.KBTS_LANGUAGE_BALTI;
-    BALUCHI              :: kbts_language_enum.KBTS_LANGUAGE_BALUCHI;
-    BAMBARA              :: kbts_language_enum.KBTS_LANGUAGE_BAMBARA;
-    BAMILEKE             :: kbts_language_enum.KBTS_LANGUAGE_BAMILEKE;
-    BANDA                :: kbts_language_enum.KBTS_LANGUAGE_BANDA;
-    BANDJALANG           :: kbts_language_enum.KBTS_LANGUAGE_BANDJALANG;
-    BANGLA               :: kbts_language_enum.KBTS_LANGUAGE_BANGLA;
-    BASHKIR              :: kbts_language_enum.KBTS_LANGUAGE_BASHKIR;
-    BASQUE               :: kbts_language_enum.KBTS_LANGUAGE_BASQUE;
-    BATAK                :: kbts_language_enum.KBTS_LANGUAGE_BATAK;
-    BATAK_ALAS_KLUET     :: kbts_language_enum.KBTS_LANGUAGE_BATAK_ALAS_KLUET;
-    BATAK_ANGKOLA        :: kbts_language_enum.KBTS_LANGUAGE_BATAK_ANGKOLA;
-    BATAK_DAIRI          :: kbts_language_enum.KBTS_LANGUAGE_BATAK_DAIRI;
-    BATAK_KARO           :: kbts_language_enum.KBTS_LANGUAGE_BATAK_KARO;
-    BATAK_MANDAILING     :: kbts_language_enum.KBTS_LANGUAGE_BATAK_MANDAILING;
-    BATAK_SIMALUNGUN     :: kbts_language_enum.KBTS_LANGUAGE_BATAK_SIMALUNGUN;
-    BATAK_TOBA           :: kbts_language_enum.KBTS_LANGUAGE_BATAK_TOBA;
-    BAULE                :: kbts_language_enum.KBTS_LANGUAGE_BAULE;
-    BAVARIAN             :: kbts_language_enum.KBTS_LANGUAGE_BAVARIAN;
-    BELARUSIAN           :: kbts_language_enum.KBTS_LANGUAGE_BELARUSIAN;
-    BEMBA                :: kbts_language_enum.KBTS_LANGUAGE_BEMBA;
-    BENCH                :: kbts_language_enum.KBTS_LANGUAGE_BENCH;
-    BERBER               :: kbts_language_enum.KBTS_LANGUAGE_BERBER;
-    BETI                 :: kbts_language_enum.KBTS_LANGUAGE_BETI;
-    BETTE_KURUMA         :: kbts_language_enum.KBTS_LANGUAGE_BETTE_KURUMA;
-    BHILI                :: kbts_language_enum.KBTS_LANGUAGE_BHILI;
-    BHOJPURI             :: kbts_language_enum.KBTS_LANGUAGE_BHOJPURI;
-    BHUTANESE            :: kbts_language_enum.KBTS_LANGUAGE_BHUTANESE;
-    BIBLE_CREE           :: kbts_language_enum.KBTS_LANGUAGE_BIBLE_CREE;
-    BIKOL                :: kbts_language_enum.KBTS_LANGUAGE_BIKOL;
-    BILEN                :: kbts_language_enum.KBTS_LANGUAGE_BILEN;
+    DONT_KNOW :: kbts_language_enum.KBTS_LANGUAGE_DONT_KNOW;
+    A_HMAO :: kbts_language_enum.KBTS_LANGUAGE_A_HMAO;
+    AARI :: kbts_language_enum.KBTS_LANGUAGE_AARI;
+    ABAZA :: kbts_language_enum.KBTS_LANGUAGE_ABAZA;
+    ABKHAZIAN :: kbts_language_enum.KBTS_LANGUAGE_ABKHAZIAN;
+    ACHI :: kbts_language_enum.KBTS_LANGUAGE_ACHI;
+    ACHOLI :: kbts_language_enum.KBTS_LANGUAGE_ACHOLI;
+    ADYGHE :: kbts_language_enum.KBTS_LANGUAGE_ADYGHE;
+    AFAR :: kbts_language_enum.KBTS_LANGUAGE_AFAR;
+    AFRIKAANS :: kbts_language_enum.KBTS_LANGUAGE_AFRIKAANS;
+    AGAW :: kbts_language_enum.KBTS_LANGUAGE_AGAW;
+    AITON :: kbts_language_enum.KBTS_LANGUAGE_AITON;
+    AKAN :: kbts_language_enum.KBTS_LANGUAGE_AKAN;
+    ALBANIAN :: kbts_language_enum.KBTS_LANGUAGE_ALBANIAN;
+    ALSATIAN :: kbts_language_enum.KBTS_LANGUAGE_ALSATIAN;
+    ALTAI :: kbts_language_enum.KBTS_LANGUAGE_ALTAI;
+    ALUO :: kbts_language_enum.KBTS_LANGUAGE_ALUO;
+    AMERICAN_PHONETIC :: kbts_language_enum.KBTS_LANGUAGE_AMERICAN_PHONETIC;
+    AMHARIC :: kbts_language_enum.KBTS_LANGUAGE_AMHARIC;
+    ANGLO_SAXON :: kbts_language_enum.KBTS_LANGUAGE_ANGLO_SAXON;
+    ARABIC :: kbts_language_enum.KBTS_LANGUAGE_ARABIC;
+    ARAGONESE :: kbts_language_enum.KBTS_LANGUAGE_ARAGONESE;
+    ARAKANESE :: kbts_language_enum.KBTS_LANGUAGE_ARAKANESE;
+    ARAKWAL :: kbts_language_enum.KBTS_LANGUAGE_ARAKWAL;
+    ARMENIAN :: kbts_language_enum.KBTS_LANGUAGE_ARMENIAN;
+    ARMENIAN_EAST :: kbts_language_enum.KBTS_LANGUAGE_ARMENIAN_EAST;
+    AROMANIAN :: kbts_language_enum.KBTS_LANGUAGE_AROMANIAN;
+    ARPITAN :: kbts_language_enum.KBTS_LANGUAGE_ARPITAN;
+    ASSAMESE :: kbts_language_enum.KBTS_LANGUAGE_ASSAMESE;
+    ASTURIAN :: kbts_language_enum.KBTS_LANGUAGE_ASTURIAN;
+    ATHAPASKAN :: kbts_language_enum.KBTS_LANGUAGE_ATHAPASKAN;
+    ATSINA :: kbts_language_enum.KBTS_LANGUAGE_ATSINA;
+    AVAR :: kbts_language_enum.KBTS_LANGUAGE_AVAR;
+    AVATIME :: kbts_language_enum.KBTS_LANGUAGE_AVATIME;
+    AWADHI :: kbts_language_enum.KBTS_LANGUAGE_AWADHI;
+    AYMARA :: kbts_language_enum.KBTS_LANGUAGE_AYMARA;
+    AZERBAIJANI :: kbts_language_enum.KBTS_LANGUAGE_AZERBAIJANI;
+    BADAGA :: kbts_language_enum.KBTS_LANGUAGE_BADAGA;
+    BAGHELKHANDI :: kbts_language_enum.KBTS_LANGUAGE_BAGHELKHANDI;
+    BAGRI :: kbts_language_enum.KBTS_LANGUAGE_BAGRI;
+    BALANTE :: kbts_language_enum.KBTS_LANGUAGE_BALANTE;
+    BALINESE :: kbts_language_enum.KBTS_LANGUAGE_BALINESE;
+    BALKAR :: kbts_language_enum.KBTS_LANGUAGE_BALKAR;
+    BALTI :: kbts_language_enum.KBTS_LANGUAGE_BALTI;
+    BALUCHI :: kbts_language_enum.KBTS_LANGUAGE_BALUCHI;
+    BAMBARA :: kbts_language_enum.KBTS_LANGUAGE_BAMBARA;
+    BAMILEKE :: kbts_language_enum.KBTS_LANGUAGE_BAMILEKE;
+    BANDA :: kbts_language_enum.KBTS_LANGUAGE_BANDA;
+    BANDJALANG :: kbts_language_enum.KBTS_LANGUAGE_BANDJALANG;
+    BANGLA :: kbts_language_enum.KBTS_LANGUAGE_BANGLA;
+    BASHKIR :: kbts_language_enum.KBTS_LANGUAGE_BASHKIR;
+    BASQUE :: kbts_language_enum.KBTS_LANGUAGE_BASQUE;
+    BATAK :: kbts_language_enum.KBTS_LANGUAGE_BATAK;
+    BATAK_ALAS_KLUET :: kbts_language_enum.KBTS_LANGUAGE_BATAK_ALAS_KLUET;
+    BATAK_ANGKOLA :: kbts_language_enum.KBTS_LANGUAGE_BATAK_ANGKOLA;
+    BATAK_DAIRI :: kbts_language_enum.KBTS_LANGUAGE_BATAK_DAIRI;
+    BATAK_KARO :: kbts_language_enum.KBTS_LANGUAGE_BATAK_KARO;
+    BATAK_MANDAILING :: kbts_language_enum.KBTS_LANGUAGE_BATAK_MANDAILING;
+    BATAK_SIMALUNGUN :: kbts_language_enum.KBTS_LANGUAGE_BATAK_SIMALUNGUN;
+    BATAK_TOBA :: kbts_language_enum.KBTS_LANGUAGE_BATAK_TOBA;
+    BAULE :: kbts_language_enum.KBTS_LANGUAGE_BAULE;
+    BAVARIAN :: kbts_language_enum.KBTS_LANGUAGE_BAVARIAN;
+    BELARUSIAN :: kbts_language_enum.KBTS_LANGUAGE_BELARUSIAN;
+    BEMBA :: kbts_language_enum.KBTS_LANGUAGE_BEMBA;
+    BENCH :: kbts_language_enum.KBTS_LANGUAGE_BENCH;
+    BERBER :: kbts_language_enum.KBTS_LANGUAGE_BERBER;
+    BETI :: kbts_language_enum.KBTS_LANGUAGE_BETI;
+    BETTE_KURUMA :: kbts_language_enum.KBTS_LANGUAGE_BETTE_KURUMA;
+    BHILI :: kbts_language_enum.KBTS_LANGUAGE_BHILI;
+    BHOJPURI :: kbts_language_enum.KBTS_LANGUAGE_BHOJPURI;
+    BHUTANESE :: kbts_language_enum.KBTS_LANGUAGE_BHUTANESE;
+    BIBLE_CREE :: kbts_language_enum.KBTS_LANGUAGE_BIBLE_CREE;
+    BIKOL :: kbts_language_enum.KBTS_LANGUAGE_BIKOL;
+    BILEN :: kbts_language_enum.KBTS_LANGUAGE_BILEN;
     BISHNUPRIYA_MANIPURI :: kbts_language_enum.KBTS_LANGUAGE_BISHNUPRIYA_MANIPURI;
-    BISLAMA              :: kbts_language_enum.KBTS_LANGUAGE_BISLAMA;
-    BLACKFOOT            :: kbts_language_enum.KBTS_LANGUAGE_BLACKFOOT;
-    BODO                 :: kbts_language_enum.KBTS_LANGUAGE_BODO;
-    BOSNIAN              :: kbts_language_enum.KBTS_LANGUAGE_BOSNIAN;
-    BOUYEI               :: kbts_language_enum.KBTS_LANGUAGE_BOUYEI;
-    BRAHUI               :: kbts_language_enum.KBTS_LANGUAGE_BRAHUI;
-    BRAJ_BHASHA          :: kbts_language_enum.KBTS_LANGUAGE_BRAJ_BHASHA;
-    BRETON               :: kbts_language_enum.KBTS_LANGUAGE_BRETON;
-    BUGIS                :: kbts_language_enum.KBTS_LANGUAGE_BUGIS;
-    BULGARIAN            :: kbts_language_enum.KBTS_LANGUAGE_BULGARIAN;
-    BUMTHANGKHA          :: kbts_language_enum.KBTS_LANGUAGE_BUMTHANGKHA;
-    BURMESE              :: kbts_language_enum.KBTS_LANGUAGE_BURMESE;
-    BURUSHASKI           :: kbts_language_enum.KBTS_LANGUAGE_BURUSHASKI;
-    CAJUN_FRENCH         :: kbts_language_enum.KBTS_LANGUAGE_CAJUN_FRENCH;
-    CARRIER              :: kbts_language_enum.KBTS_LANGUAGE_CARRIER;
-    CATALAN              :: kbts_language_enum.KBTS_LANGUAGE_CATALAN;
-    CAYUGA               :: kbts_language_enum.KBTS_LANGUAGE_CAYUGA;
-    CEBUANO              :: kbts_language_enum.KBTS_LANGUAGE_CEBUANO;
-    CENTRAL_YUPIK        :: kbts_language_enum.KBTS_LANGUAGE_CENTRAL_YUPIK;
-    CHAHA_GURAGE         :: kbts_language_enum.KBTS_LANGUAGE_CHAHA_GURAGE;
-    CHAMORRO             :: kbts_language_enum.KBTS_LANGUAGE_CHAMORRO;
-    CHATTISGARHI         :: kbts_language_enum.KBTS_LANGUAGE_CHATTISGARHI;
-    CHECHEN              :: kbts_language_enum.KBTS_LANGUAGE_CHECHEN;
-    CHEROKEE             :: kbts_language_enum.KBTS_LANGUAGE_CHEROKEE;
-    CHEYENNE             :: kbts_language_enum.KBTS_LANGUAGE_CHEYENNE;
-    CHICHEWA             :: kbts_language_enum.KBTS_LANGUAGE_CHICHEWA;
-    CHIGA                :: kbts_language_enum.KBTS_LANGUAGE_CHIGA;
-    CHIMILA              :: kbts_language_enum.KBTS_LANGUAGE_CHIMILA;
-    CHIN                 :: kbts_language_enum.KBTS_LANGUAGE_CHIN;
-    CHINANTEC            :: kbts_language_enum.KBTS_LANGUAGE_CHINANTEC;
-    CHINESE_PHONETIC     :: kbts_language_enum.KBTS_LANGUAGE_CHINESE_PHONETIC;
-    CHINESE_SIMPLIFIED   :: kbts_language_enum.KBTS_LANGUAGE_CHINESE_SIMPLIFIED;
-    CHINESE_TRADITIONAL  :: kbts_language_enum.KBTS_LANGUAGE_CHINESE_TRADITIONAL;
+    BISLAMA :: kbts_language_enum.KBTS_LANGUAGE_BISLAMA;
+    BLACKFOOT :: kbts_language_enum.KBTS_LANGUAGE_BLACKFOOT;
+    BODO :: kbts_language_enum.KBTS_LANGUAGE_BODO;
+    BOSNIAN :: kbts_language_enum.KBTS_LANGUAGE_BOSNIAN;
+    BOUYEI :: kbts_language_enum.KBTS_LANGUAGE_BOUYEI;
+    BRAHUI :: kbts_language_enum.KBTS_LANGUAGE_BRAHUI;
+    BRAJ_BHASHA :: kbts_language_enum.KBTS_LANGUAGE_BRAJ_BHASHA;
+    BRETON :: kbts_language_enum.KBTS_LANGUAGE_BRETON;
+    BUGIS :: kbts_language_enum.KBTS_LANGUAGE_BUGIS;
+    BULGARIAN :: kbts_language_enum.KBTS_LANGUAGE_BULGARIAN;
+    BUMTHANGKHA :: kbts_language_enum.KBTS_LANGUAGE_BUMTHANGKHA;
+    BURMESE :: kbts_language_enum.KBTS_LANGUAGE_BURMESE;
+    BURUSHASKI :: kbts_language_enum.KBTS_LANGUAGE_BURUSHASKI;
+    CAJUN_FRENCH :: kbts_language_enum.KBTS_LANGUAGE_CAJUN_FRENCH;
+    CARRIER :: kbts_language_enum.KBTS_LANGUAGE_CARRIER;
+    CATALAN :: kbts_language_enum.KBTS_LANGUAGE_CATALAN;
+    CAYUGA :: kbts_language_enum.KBTS_LANGUAGE_CAYUGA;
+    CEBUANO :: kbts_language_enum.KBTS_LANGUAGE_CEBUANO;
+    CENTRAL_YUPIK :: kbts_language_enum.KBTS_LANGUAGE_CENTRAL_YUPIK;
+    CHAHA_GURAGE :: kbts_language_enum.KBTS_LANGUAGE_CHAHA_GURAGE;
+    CHAMORRO :: kbts_language_enum.KBTS_LANGUAGE_CHAMORRO;
+    CHATTISGARHI :: kbts_language_enum.KBTS_LANGUAGE_CHATTISGARHI;
+    CHECHEN :: kbts_language_enum.KBTS_LANGUAGE_CHECHEN;
+    CHEROKEE :: kbts_language_enum.KBTS_LANGUAGE_CHEROKEE;
+    CHEYENNE :: kbts_language_enum.KBTS_LANGUAGE_CHEYENNE;
+    CHICHEWA :: kbts_language_enum.KBTS_LANGUAGE_CHICHEWA;
+    CHIGA :: kbts_language_enum.KBTS_LANGUAGE_CHIGA;
+    CHIMILA :: kbts_language_enum.KBTS_LANGUAGE_CHIMILA;
+    CHIN :: kbts_language_enum.KBTS_LANGUAGE_CHIN;
+    CHINANTEC :: kbts_language_enum.KBTS_LANGUAGE_CHINANTEC;
+    CHINESE_PHONETIC :: kbts_language_enum.KBTS_LANGUAGE_CHINESE_PHONETIC;
+    CHINESE_SIMPLIFIED :: kbts_language_enum.KBTS_LANGUAGE_CHINESE_SIMPLIFIED;
+    CHINESE_TRADITIONAL :: kbts_language_enum.KBTS_LANGUAGE_CHINESE_TRADITIONAL;
     CHINESE_TRADITIONAL_HONG_KONG :: kbts_language_enum.KBTS_LANGUAGE_CHINESE_TRADITIONAL_HONG_KONG;
-    CHINESE_TRADITIONAL_MACAO     :: kbts_language_enum.KBTS_LANGUAGE_CHINESE_TRADITIONAL_MACAO;
-    CHIPEWYAN                     :: kbts_language_enum.KBTS_LANGUAGE_CHIPEWYAN;
-    CHITTAGONIAN                  :: kbts_language_enum.KBTS_LANGUAGE_CHITTAGONIAN;
-    CHOCTAW                       :: kbts_language_enum.KBTS_LANGUAGE_CHOCTAW;
-    CHUKCHI                       :: kbts_language_enum.KBTS_LANGUAGE_CHUKCHI;
-    CHURCH_SLAVONIC               :: kbts_language_enum.KBTS_LANGUAGE_CHURCH_SLAVONIC;
-    CHUUKESE                      :: kbts_language_enum.KBTS_LANGUAGE_CHUUKESE;
-    CHUVASH                       :: kbts_language_enum.KBTS_LANGUAGE_CHUVASH;
-    COMORIAN                      :: kbts_language_enum.KBTS_LANGUAGE_COMORIAN;
-    COMOX                         :: kbts_language_enum.KBTS_LANGUAGE_COMOX;
-    COPTIC                        :: kbts_language_enum.KBTS_LANGUAGE_COPTIC;
-    CORNISH                       :: kbts_language_enum.KBTS_LANGUAGE_CORNISH;
-    CORSICAN                      :: kbts_language_enum.KBTS_LANGUAGE_CORSICAN;
-    CREE                          :: kbts_language_enum.KBTS_LANGUAGE_CREE;
-    CREOLES                       :: kbts_language_enum.KBTS_LANGUAGE_CREOLES;
-    CRIMEAN_TATAR                 :: kbts_language_enum.KBTS_LANGUAGE_CRIMEAN_TATAR;
-    CRIOULO                       :: kbts_language_enum.KBTS_LANGUAGE_CRIOULO;
-    CROATIAN                      :: kbts_language_enum.KBTS_LANGUAGE_CROATIAN;
-    CYPRIOT_ARABIC                :: kbts_language_enum.KBTS_LANGUAGE_CYPRIOT_ARABIC;
-    CZECH                         :: kbts_language_enum.KBTS_LANGUAGE_CZECH;
-    DAGBANI                       :: kbts_language_enum.KBTS_LANGUAGE_DAGBANI;
-    DAN                           :: kbts_language_enum.KBTS_LANGUAGE_DAN;
-    DANGME                        :: kbts_language_enum.KBTS_LANGUAGE_DANGME;
-    DANISH                        :: kbts_language_enum.KBTS_LANGUAGE_DANISH;
-    DARGWA                        :: kbts_language_enum.KBTS_LANGUAGE_DARGWA;
-    DARI                          :: kbts_language_enum.KBTS_LANGUAGE_DARI;
-    DAYI                          :: kbts_language_enum.KBTS_LANGUAGE_DAYI;
-    DEFAULT                       :: kbts_language_enum.KBTS_LANGUAGE_DEFAULT;
-    DEHONG_DAI                    :: kbts_language_enum.KBTS_LANGUAGE_DEHONG_DAI;
-    DHANGU                        :: kbts_language_enum.KBTS_LANGUAGE_DHANGU;
-    DHIVEHI                       :: kbts_language_enum.KBTS_LANGUAGE_DHIVEHI;
-    DHUWAL                        :: kbts_language_enum.KBTS_LANGUAGE_DHUWAL;
-    DIMLI                         :: kbts_language_enum.KBTS_LANGUAGE_DIMLI;
-    DINKA                         :: kbts_language_enum.KBTS_LANGUAGE_DINKA;
-    DIVEHI                        :: kbts_language_enum.KBTS_LANGUAGE_DIVEHI;
-    DJAMBARRPUYNGU                :: kbts_language_enum.KBTS_LANGUAGE_DJAMBARRPUYNGU;
-    DOGRI                         :: kbts_language_enum.KBTS_LANGUAGE_DOGRI;
-    DOGRI_MACROLANGUAGE           :: kbts_language_enum.KBTS_LANGUAGE_DOGRI_MACROLANGUAGE;
-    DUNGAN                        :: kbts_language_enum.KBTS_LANGUAGE_DUNGAN;
-    DUTCH                         :: kbts_language_enum.KBTS_LANGUAGE_DUTCH;
-    DZONGKHA                      :: kbts_language_enum.KBTS_LANGUAGE_DZONGKHA;
-    EASTERN_ABENAKI               :: kbts_language_enum.KBTS_LANGUAGE_EASTERN_ABENAKI;
-    EASTERN_CHAM                  :: kbts_language_enum.KBTS_LANGUAGE_EASTERN_CHAM;
-    EASTERN_CREE                  :: kbts_language_enum.KBTS_LANGUAGE_EASTERN_CREE;
-    EASTERN_MANINKAKAN            :: kbts_language_enum.KBTS_LANGUAGE_EASTERN_MANINKAKAN;
-    EASTERN_PWO_KAREN             :: kbts_language_enum.KBTS_LANGUAGE_EASTERN_PWO_KAREN;
-    EBIRA                         :: kbts_language_enum.KBTS_LANGUAGE_EBIRA;
-    EDO                           :: kbts_language_enum.KBTS_LANGUAGE_EDO;
-    EFIK                          :: kbts_language_enum.KBTS_LANGUAGE_EFIK;
-    EMBERA_BAUDO                  :: kbts_language_enum.KBTS_LANGUAGE_EMBERA_BAUDO;
-    EMBERA_CATIO                  :: kbts_language_enum.KBTS_LANGUAGE_EMBERA_CATIO;
-    EMBERA_CHAMI                  :: kbts_language_enum.KBTS_LANGUAGE_EMBERA_CHAMI;
-    EMBERA_TADO                   :: kbts_language_enum.KBTS_LANGUAGE_EMBERA_TADO;
-    ENGLISH                       :: kbts_language_enum.KBTS_LANGUAGE_ENGLISH;
-    EPENA                         :: kbts_language_enum.KBTS_LANGUAGE_EPENA;
-    ERZYA                         :: kbts_language_enum.KBTS_LANGUAGE_ERZYA;
-    ESPERANTO                     :: kbts_language_enum.KBTS_LANGUAGE_ESPERANTO;
-    ESTONIAN                      :: kbts_language_enum.KBTS_LANGUAGE_ESTONIAN;
-    EVEN                          :: kbts_language_enum.KBTS_LANGUAGE_EVEN;
-    EVENKI                        :: kbts_language_enum.KBTS_LANGUAGE_EVENKI;
-    EWE                           :: kbts_language_enum.KBTS_LANGUAGE_EWE;
-    FALAM_CHIN                    :: kbts_language_enum.KBTS_LANGUAGE_FALAM_CHIN;
-    FANG                          :: kbts_language_enum.KBTS_LANGUAGE_FANG;
-    FANTI                         :: kbts_language_enum.KBTS_LANGUAGE_FANTI;
-    FAROESE                       :: kbts_language_enum.KBTS_LANGUAGE_FAROESE;
-    FEFE                          :: kbts_language_enum.KBTS_LANGUAGE_FEFE;
-    FIJIAN                        :: kbts_language_enum.KBTS_LANGUAGE_FIJIAN;
-    FILIPINO                      :: kbts_language_enum.KBTS_LANGUAGE_FILIPINO;
-    FINNISH                       :: kbts_language_enum.KBTS_LANGUAGE_FINNISH;
-    FLEMISH                       :: kbts_language_enum.KBTS_LANGUAGE_FLEMISH;
-    FON                           :: kbts_language_enum.KBTS_LANGUAGE_FON;
-    FOREST_ENETS                  :: kbts_language_enum.KBTS_LANGUAGE_FOREST_ENETS;
-    FRENCH                        :: kbts_language_enum.KBTS_LANGUAGE_FRENCH;
-    FRENCH_ANTILLEAN              :: kbts_language_enum.KBTS_LANGUAGE_FRENCH_ANTILLEAN;
-    FRISIAN                       :: kbts_language_enum.KBTS_LANGUAGE_FRISIAN;
-    FRIULIAN                      :: kbts_language_enum.KBTS_LANGUAGE_FRIULIAN;
-    FULAH                         :: kbts_language_enum.KBTS_LANGUAGE_FULAH;
-    FUTA                          :: kbts_language_enum.KBTS_LANGUAGE_FUTA;
-    GA                            :: kbts_language_enum.KBTS_LANGUAGE_GA;
-    GAGAUZ                        :: kbts_language_enum.KBTS_LANGUAGE_GAGAUZ;
-    GALICIAN                      :: kbts_language_enum.KBTS_LANGUAGE_GALICIAN;
-    GANDA                         :: kbts_language_enum.KBTS_LANGUAGE_GANDA;
-    GARHWALI                      :: kbts_language_enum.KBTS_LANGUAGE_GARHWALI;
-    GARO                          :: kbts_language_enum.KBTS_LANGUAGE_GARO;
-    GARSHUNI                      :: kbts_language_enum.KBTS_LANGUAGE_GARSHUNI;
-    GEBA_KAREN                    :: kbts_language_enum.KBTS_LANGUAGE_GEBA_KAREN;
-    GEEZ                          :: kbts_language_enum.KBTS_LANGUAGE_GEEZ;
-    GEORGIAN                      :: kbts_language_enum.KBTS_LANGUAGE_GEORGIAN;
-    GEPO                          :: kbts_language_enum.KBTS_LANGUAGE_GEPO;
-    GERMAN                        :: kbts_language_enum.KBTS_LANGUAGE_GERMAN;
-    GIKUYU                        :: kbts_language_enum.KBTS_LANGUAGE_GIKUYU;
-    GILAKI                        :: kbts_language_enum.KBTS_LANGUAGE_GILAKI;
-    GILBERTESE                    :: kbts_language_enum.KBTS_LANGUAGE_GILBERTESE;
-    GILYAK                        :: kbts_language_enum.KBTS_LANGUAGE_GILYAK;
-    GITHABUL                      :: kbts_language_enum.KBTS_LANGUAGE_GITHABUL;
-    GOGO                          :: kbts_language_enum.KBTS_LANGUAGE_GOGO;
-    GONDI                         :: kbts_language_enum.KBTS_LANGUAGE_GONDI;
-    GREEK                         :: kbts_language_enum.KBTS_LANGUAGE_GREEK;
-    GREENLANDIC                   :: kbts_language_enum.KBTS_LANGUAGE_GREENLANDIC;
-    GUARANI                       :: kbts_language_enum.KBTS_LANGUAGE_GUARANI;
-    GUINEA                        :: kbts_language_enum.KBTS_LANGUAGE_GUINEA;
-    GUJARATI                      :: kbts_language_enum.KBTS_LANGUAGE_GUJARATI;
-    GUMATJ                        :: kbts_language_enum.KBTS_LANGUAGE_GUMATJ;
-    GUMUZ                         :: kbts_language_enum.KBTS_LANGUAGE_GUMUZ;
-    GUPAPUYNGU                    :: kbts_language_enum.KBTS_LANGUAGE_GUPAPUYNGU;
-    GUSII                         :: kbts_language_enum.KBTS_LANGUAGE_GUSII;
-    HAIDA                         :: kbts_language_enum.KBTS_LANGUAGE_HAIDA;
-    HAITIAN_CREOLE                :: kbts_language_enum.KBTS_LANGUAGE_HAITIAN_CREOLE;
-    HALKOMELEM                    :: kbts_language_enum.KBTS_LANGUAGE_HALKOMELEM;
-    HAMMER_BANNA                  :: kbts_language_enum.KBTS_LANGUAGE_HAMMER_BANNA;
-    HARARI                        :: kbts_language_enum.KBTS_LANGUAGE_HARARI;
-    HARAUTI                       :: kbts_language_enum.KBTS_LANGUAGE_HARAUTI;
-    HARYANVI                      :: kbts_language_enum.KBTS_LANGUAGE_HARYANVI;
-    HAUSA                         :: kbts_language_enum.KBTS_LANGUAGE_HAUSA;
-    HAVASUPAI_WALAPAI_YAVAPAI     :: kbts_language_enum.KBTS_LANGUAGE_HAVASUPAI_WALAPAI_YAVAPAI;
-    HAWAIIAN                      :: kbts_language_enum.KBTS_LANGUAGE_HAWAIIAN;
-    HAYA                          :: kbts_language_enum.KBTS_LANGUAGE_HAYA;
-    HAZARAGI                      :: kbts_language_enum.KBTS_LANGUAGE_HAZARAGI;
-    HEBREW                        :: kbts_language_enum.KBTS_LANGUAGE_HEBREW;
-    HEILTSUK                      :: kbts_language_enum.KBTS_LANGUAGE_HEILTSUK;
-    HERERO                        :: kbts_language_enum.KBTS_LANGUAGE_HERERO;
-    HIGH_MARI                     :: kbts_language_enum.KBTS_LANGUAGE_HIGH_MARI;
-    HILIGAYNON                    :: kbts_language_enum.KBTS_LANGUAGE_HILIGAYNON;
-    HINDI                         :: kbts_language_enum.KBTS_LANGUAGE_HINDI;
-    HINDKO                        :: kbts_language_enum.KBTS_LANGUAGE_HINDKO;
-    HIRI_MOTU                     :: kbts_language_enum.KBTS_LANGUAGE_HIRI_MOTU;
-    HMONG                         :: kbts_language_enum.KBTS_LANGUAGE_HMONG;
-    HMONG_DAW                     :: kbts_language_enum.KBTS_LANGUAGE_HMONG_DAW;
-    HMONG_SHUAT                   :: kbts_language_enum.KBTS_LANGUAGE_HMONG_SHUAT;
-    HO                            :: kbts_language_enum.KBTS_LANGUAGE_HO;
-    HUNGARIAN                     :: kbts_language_enum.KBTS_LANGUAGE_HUNGARIAN;
-    IBAN                          :: kbts_language_enum.KBTS_LANGUAGE_IBAN;
-    IBIBIO                        :: kbts_language_enum.KBTS_LANGUAGE_IBIBIO;
-    ICELANDIC                     :: kbts_language_enum.KBTS_LANGUAGE_ICELANDIC;
-    IDO                           :: kbts_language_enum.KBTS_LANGUAGE_IDO;
-    IGBO                          :: kbts_language_enum.KBTS_LANGUAGE_IGBO;
-    IJO                           :: kbts_language_enum.KBTS_LANGUAGE_IJO;
-    ILOKANO                       :: kbts_language_enum.KBTS_LANGUAGE_ILOKANO;
-    INARI_SAMI                    :: kbts_language_enum.KBTS_LANGUAGE_INARI_SAMI;
-    INDONESIAN                    :: kbts_language_enum.KBTS_LANGUAGE_INDONESIAN;
-    INGUSH                        :: kbts_language_enum.KBTS_LANGUAGE_INGUSH;
-    INTERLINGUA                   :: kbts_language_enum.KBTS_LANGUAGE_INTERLINGUA;
-    INTERLINGUE                   :: kbts_language_enum.KBTS_LANGUAGE_INTERLINGUE;
-    INUKTITUT                     :: kbts_language_enum.KBTS_LANGUAGE_INUKTITUT;
-    INUPIAT                       :: kbts_language_enum.KBTS_LANGUAGE_INUPIAT;
-    IPA_PHONETIC                  :: kbts_language_enum.KBTS_LANGUAGE_IPA_PHONETIC;
-    IRISH                         :: kbts_language_enum.KBTS_LANGUAGE_IRISH;
-    IRISH_TRADITIONAL             :: kbts_language_enum.KBTS_LANGUAGE_IRISH_TRADITIONAL;
-    IRULA                         :: kbts_language_enum.KBTS_LANGUAGE_IRULA;
-    ITALIAN                       :: kbts_language_enum.KBTS_LANGUAGE_ITALIAN;
-    JAMAICAN_CREOLE               :: kbts_language_enum.KBTS_LANGUAGE_JAMAICAN_CREOLE;
-    JAPANESE                      :: kbts_language_enum.KBTS_LANGUAGE_JAPANESE;
-    JAVANESE                      :: kbts_language_enum.KBTS_LANGUAGE_JAVANESE;
-    JENNU_KURUMA                  :: kbts_language_enum.KBTS_LANGUAGE_JENNU_KURUMA;
-    JUDEO_TAT                     :: kbts_language_enum.KBTS_LANGUAGE_JUDEO_TAT;
-    JULA                          :: kbts_language_enum.KBTS_LANGUAGE_JULA;
-    KABARDIAN                     :: kbts_language_enum.KBTS_LANGUAGE_KABARDIAN;
-    KABYLE                        :: kbts_language_enum.KBTS_LANGUAGE_KABYLE;
-    KACHCHI                       :: kbts_language_enum.KBTS_LANGUAGE_KACHCHI;
-    KADIWEU                       :: kbts_language_enum.KBTS_LANGUAGE_KADIWEU;
-    KALENJIN                      :: kbts_language_enum.KBTS_LANGUAGE_KALENJIN;
-    KALMYK                        :: kbts_language_enum.KBTS_LANGUAGE_KALMYK;
-    KAMBA                         :: kbts_language_enum.KBTS_LANGUAGE_KAMBA;
-    KANAUJI                       :: kbts_language_enum.KBTS_LANGUAGE_KANAUJI;
-    KANNADA                       :: kbts_language_enum.KBTS_LANGUAGE_KANNADA;
-    KANURI                        :: kbts_language_enum.KBTS_LANGUAGE_KANURI;
-    KAQCHIKEL                     :: kbts_language_enum.KBTS_LANGUAGE_KAQCHIKEL;
-    KARACHAY                      :: kbts_language_enum.KBTS_LANGUAGE_KARACHAY;
-    KARAIM                        :: kbts_language_enum.KBTS_LANGUAGE_KARAIM;
-    KARAKALPAK                    :: kbts_language_enum.KBTS_LANGUAGE_KARAKALPAK;
-    KARELIAN                      :: kbts_language_enum.KBTS_LANGUAGE_KARELIAN;
-    KAREN                         :: kbts_language_enum.KBTS_LANGUAGE_KAREN;
-    KASHMIRI                      :: kbts_language_enum.KBTS_LANGUAGE_KASHMIRI;
-    KASHUBIAN                     :: kbts_language_enum.KBTS_LANGUAGE_KASHUBIAN;
-    KATE                          :: kbts_language_enum.KBTS_LANGUAGE_KATE;
-    KAZAKH                        :: kbts_language_enum.KBTS_LANGUAGE_KAZAKH;
-    KEBENA                        :: kbts_language_enum.KBTS_LANGUAGE_KEBENA;
-    KEKCHI                        :: kbts_language_enum.KBTS_LANGUAGE_KEKCHI;
-    KHAKASS                       :: kbts_language_enum.KBTS_LANGUAGE_KHAKASS;
-    KHAMTI_SHAN                   :: kbts_language_enum.KBTS_LANGUAGE_KHAMTI_SHAN;
-    KHAMYANG                      :: kbts_language_enum.KBTS_LANGUAGE_KHAMYANG;
-    KHANTY_KAZIM                  :: kbts_language_enum.KBTS_LANGUAGE_KHANTY_KAZIM;
-    KHANTY_SHURISHKAR             :: kbts_language_enum.KBTS_LANGUAGE_KHANTY_SHURISHKAR;
-    KHANTY_VAKHI                  :: kbts_language_enum.KBTS_LANGUAGE_KHANTY_VAKHI;
-    KHASI                         :: kbts_language_enum.KBTS_LANGUAGE_KHASI;
-    KHENGKHA                      :: kbts_language_enum.KBTS_LANGUAGE_KHENGKHA;
-    KHINALUG                      :: kbts_language_enum.KBTS_LANGUAGE_KHINALUG;
-    KHMER                         :: kbts_language_enum.KBTS_LANGUAGE_KHMER;
-    KHORASANI_TURKIC              :: kbts_language_enum.KBTS_LANGUAGE_KHORASANI_TURKIC;
-    KHOWAR                        :: kbts_language_enum.KBTS_LANGUAGE_KHOWAR;
-    KHUTSURI_GEORGIAN             :: kbts_language_enum.KBTS_LANGUAGE_KHUTSURI_GEORGIAN;
-    KICHE                         :: kbts_language_enum.KBTS_LANGUAGE_KICHE;
-    KIKONGO                       :: kbts_language_enum.KBTS_LANGUAGE_KIKONGO;
-    KILDIN_SAMI                   :: kbts_language_enum.KBTS_LANGUAGE_KILDIN_SAMI;
-    KINYARWANDA                   :: kbts_language_enum.KBTS_LANGUAGE_KINYARWANDA;
-    KIRMANJKI                     :: kbts_language_enum.KBTS_LANGUAGE_KIRMANJKI;
-    KISII                         :: kbts_language_enum.KBTS_LANGUAGE_KISII;
-    KITUBA                        :: kbts_language_enum.KBTS_LANGUAGE_KITUBA;
-    KODAGU                        :: kbts_language_enum.KBTS_LANGUAGE_KODAGU;
-    KOKNI                         :: kbts_language_enum.KBTS_LANGUAGE_KOKNI;
-    KOMI                          :: kbts_language_enum.KBTS_LANGUAGE_KOMI;
-    KOMI_PERMYAK                  :: kbts_language_enum.KBTS_LANGUAGE_KOMI_PERMYAK;
-    KOMI_ZYRIAN                   :: kbts_language_enum.KBTS_LANGUAGE_KOMI_ZYRIAN;
-    KOMO                          :: kbts_language_enum.KBTS_LANGUAGE_KOMO;
-    KOMSO                         :: kbts_language_enum.KBTS_LANGUAGE_KOMSO;
-    KONGO                         :: kbts_language_enum.KBTS_LANGUAGE_KONGO;
-    KONKANI                       :: kbts_language_enum.KBTS_LANGUAGE_KONKANI;
-    KOORETE                       :: kbts_language_enum.KBTS_LANGUAGE_KOORETE;
-    KOREAN                        :: kbts_language_enum.KBTS_LANGUAGE_KOREAN;
-    KOREAN_OLD_HANGUL             :: kbts_language_enum.KBTS_LANGUAGE_KOREAN_OLD_HANGUL;
-    KORYAK                        :: kbts_language_enum.KBTS_LANGUAGE_KORYAK;
-    KOSRAEAN                      :: kbts_language_enum.KBTS_LANGUAGE_KOSRAEAN;
-    KPELLE                        :: kbts_language_enum.KBTS_LANGUAGE_KPELLE;
-    KPELLE_LIBERIA                :: kbts_language_enum.KBTS_LANGUAGE_KPELLE_LIBERIA;
-    KRIO                          :: kbts_language_enum.KBTS_LANGUAGE_KRIO;
-    KRYMCHAK                      :: kbts_language_enum.KBTS_LANGUAGE_KRYMCHAK;
-    KUANYAMA                      :: kbts_language_enum.KBTS_LANGUAGE_KUANYAMA;
-    KUBE                          :: kbts_language_enum.KBTS_LANGUAGE_KUBE;
-    KUI                           :: kbts_language_enum.KBTS_LANGUAGE_KUI;
-    KULVI                         :: kbts_language_enum.KBTS_LANGUAGE_KULVI;
-    KUMAONI                       :: kbts_language_enum.KBTS_LANGUAGE_KUMAONI;
-    KUMYK                         :: kbts_language_enum.KBTS_LANGUAGE_KUMYK;
-    KURDISH                       :: kbts_language_enum.KBTS_LANGUAGE_KURDISH;
-    KURUKH                        :: kbts_language_enum.KBTS_LANGUAGE_KURUKH;
-    KUY                           :: kbts_language_enum.KBTS_LANGUAGE_KUY;
-    KWAKWALA                      :: kbts_language_enum.KBTS_LANGUAGE_KWAKWALA;
-    KYRGYZ                        :: kbts_language_enum.KBTS_LANGUAGE_KYRGYZ;
-    L_CREE                        :: kbts_language_enum.KBTS_LANGUAGE_L_CREE;
-    LADAKHI                       :: kbts_language_enum.KBTS_LANGUAGE_LADAKHI;
-    LADIN                         :: kbts_language_enum.KBTS_LANGUAGE_LADIN;
-    LADINO                        :: kbts_language_enum.KBTS_LANGUAGE_LADINO;
-    LAHULI                        :: kbts_language_enum.KBTS_LANGUAGE_LAHULI;
-    LAK                           :: kbts_language_enum.KBTS_LANGUAGE_LAK;
-    LAKI                          :: kbts_language_enum.KBTS_LANGUAGE_LAKI;
-    LAMBANI                       :: kbts_language_enum.KBTS_LANGUAGE_LAMBANI;
-    LAMPUNG                       :: kbts_language_enum.KBTS_LANGUAGE_LAMPUNG;
-    LAO                           :: kbts_language_enum.KBTS_LANGUAGE_LAO;
-    LATIN                         :: kbts_language_enum.KBTS_LANGUAGE_LATIN;
-    LATVIAN                       :: kbts_language_enum.KBTS_LANGUAGE_LATVIAN;
-    LAZ                           :: kbts_language_enum.KBTS_LANGUAGE_LAZ;
-    LELEMI                        :: kbts_language_enum.KBTS_LANGUAGE_LELEMI;
-    LEZGI                         :: kbts_language_enum.KBTS_LANGUAGE_LEZGI;
-    LIGURIAN                      :: kbts_language_enum.KBTS_LANGUAGE_LIGURIAN;
-    LIMBU                         :: kbts_language_enum.KBTS_LANGUAGE_LIMBU;
-    LIMBURGISH                    :: kbts_language_enum.KBTS_LANGUAGE_LIMBURGISH;
-    LINGALA                       :: kbts_language_enum.KBTS_LANGUAGE_LINGALA;
-    LIPO                          :: kbts_language_enum.KBTS_LANGUAGE_LIPO;
-    LISU                          :: kbts_language_enum.KBTS_LANGUAGE_LISU;
-    LITHUANIAN                    :: kbts_language_enum.KBTS_LANGUAGE_LITHUANIAN;
-    LIV                           :: kbts_language_enum.KBTS_LANGUAGE_LIV;
-    LOJBAN                        :: kbts_language_enum.KBTS_LANGUAGE_LOJBAN;
-    LOMA                          :: kbts_language_enum.KBTS_LANGUAGE_LOMA;
-    LOMBARD                       :: kbts_language_enum.KBTS_LANGUAGE_LOMBARD;
-    LOMWE                         :: kbts_language_enum.KBTS_LANGUAGE_LOMWE;
-    LOW_MARI                      :: kbts_language_enum.KBTS_LANGUAGE_LOW_MARI;
-    LOW_SAXON                     :: kbts_language_enum.KBTS_LANGUAGE_LOW_SAXON;
-    LOWER_SORBIAN                 :: kbts_language_enum.KBTS_LANGUAGE_LOWER_SORBIAN;
-    LU                            :: kbts_language_enum.KBTS_LANGUAGE_LU;
-    LUBA_KATANGA                  :: kbts_language_enum.KBTS_LANGUAGE_LUBA_KATANGA;
-    LUBA_LULUA                    :: kbts_language_enum.KBTS_LANGUAGE_LUBA_LULUA;
-    LULE_SAMI                     :: kbts_language_enum.KBTS_LANGUAGE_LULE_SAMI;
-    LUO                           :: kbts_language_enum.KBTS_LANGUAGE_LUO;
-    LURI                          :: kbts_language_enum.KBTS_LANGUAGE_LURI;
-    LUSHOOTSEED                   :: kbts_language_enum.KBTS_LANGUAGE_LUSHOOTSEED;
-    LUXEMBOURGISH                 :: kbts_language_enum.KBTS_LANGUAGE_LUXEMBOURGISH;
-    LUYIA                         :: kbts_language_enum.KBTS_LANGUAGE_LUYIA;
-    MACEDONIAN                    :: kbts_language_enum.KBTS_LANGUAGE_MACEDONIAN;
-    MADURA                        :: kbts_language_enum.KBTS_LANGUAGE_MADURA;
-    MAGAHI                        :: kbts_language_enum.KBTS_LANGUAGE_MAGAHI;
-    MAITHILI                      :: kbts_language_enum.KBTS_LANGUAGE_MAITHILI;
-    MAJANG                        :: kbts_language_enum.KBTS_LANGUAGE_MAJANG;
-    MAKASAR                       :: kbts_language_enum.KBTS_LANGUAGE_MAKASAR;
-    MAKHUWA                       :: kbts_language_enum.KBTS_LANGUAGE_MAKHUWA;
-    MAKONDE                       :: kbts_language_enum.KBTS_LANGUAGE_MAKONDE;
-    MALAGASY                      :: kbts_language_enum.KBTS_LANGUAGE_MALAGASY;
-    MALAY                         :: kbts_language_enum.KBTS_LANGUAGE_MALAY;
-    MALAYALAM                     :: kbts_language_enum.KBTS_LANGUAGE_MALAYALAM;
-    MALAYALAM_REFORMED            :: kbts_language_enum.KBTS_LANGUAGE_MALAYALAM_REFORMED;
-    MALE                          :: kbts_language_enum.KBTS_LANGUAGE_MALE;
-    MALINKE                       :: kbts_language_enum.KBTS_LANGUAGE_MALINKE;
-    MALTESE                       :: kbts_language_enum.KBTS_LANGUAGE_MALTESE;
-    MAM                           :: kbts_language_enum.KBTS_LANGUAGE_MAM;
-    MANCHU                        :: kbts_language_enum.KBTS_LANGUAGE_MANCHU;
-    MANDAR                        :: kbts_language_enum.KBTS_LANGUAGE_MANDAR;
-    MANDINKA                      :: kbts_language_enum.KBTS_LANGUAGE_MANDINKA;
-    MANINKA                       :: kbts_language_enum.KBTS_LANGUAGE_MANINKA;
-    MANIPURI                      :: kbts_language_enum.KBTS_LANGUAGE_MANIPURI;
-    MANO                          :: kbts_language_enum.KBTS_LANGUAGE_MANO;
-    MANSI                         :: kbts_language_enum.KBTS_LANGUAGE_MANSI;
-    MANX                          :: kbts_language_enum.KBTS_LANGUAGE_MANX;
-    MAORI                         :: kbts_language_enum.KBTS_LANGUAGE_MAORI;
-    MAPUDUNGUN                    :: kbts_language_enum.KBTS_LANGUAGE_MAPUDUNGUN;
-    MARATHI                       :: kbts_language_enum.KBTS_LANGUAGE_MARATHI;
-    MARSHALLESE                   :: kbts_language_enum.KBTS_LANGUAGE_MARSHALLESE;
-    MARWARI                       :: kbts_language_enum.KBTS_LANGUAGE_MARWARI;
-    MAYAN                         :: kbts_language_enum.KBTS_LANGUAGE_MAYAN;
-    MAZANDERANI                   :: kbts_language_enum.KBTS_LANGUAGE_MAZANDERANI;
-    MBEMBE_TIGON                  :: kbts_language_enum.KBTS_LANGUAGE_MBEMBE_TIGON;
-    MBO                           :: kbts_language_enum.KBTS_LANGUAGE_MBO;
-    MBUNDU                        :: kbts_language_enum.KBTS_LANGUAGE_MBUNDU;
-    MEDUMBA                       :: kbts_language_enum.KBTS_LANGUAGE_MEDUMBA;
-    MEEN                          :: kbts_language_enum.KBTS_LANGUAGE_MEEN;
-    MENDE                         :: kbts_language_enum.KBTS_LANGUAGE_MENDE;
-    MERU                          :: kbts_language_enum.KBTS_LANGUAGE_MERU;
-    MEWATI                        :: kbts_language_enum.KBTS_LANGUAGE_MEWATI;
-    MINANGKABAU                   :: kbts_language_enum.KBTS_LANGUAGE_MINANGKABAU;
-    MINJANGBAL                    :: kbts_language_enum.KBTS_LANGUAGE_MINJANGBAL;
-    MIRANDESE                     :: kbts_language_enum.KBTS_LANGUAGE_MIRANDESE;
-    MIZO                          :: kbts_language_enum.KBTS_LANGUAGE_MIZO;
-    MOHAWK                        :: kbts_language_enum.KBTS_LANGUAGE_MOHAWK;
-    MOKSHA                        :: kbts_language_enum.KBTS_LANGUAGE_MOKSHA;
-    MOLDAVIAN                     :: kbts_language_enum.KBTS_LANGUAGE_MOLDAVIAN;
-    MON                           :: kbts_language_enum.KBTS_LANGUAGE_MON;
-    MONGOLIAN                     :: kbts_language_enum.KBTS_LANGUAGE_MONGOLIAN;
-    MOOSE_CREE                    :: kbts_language_enum.KBTS_LANGUAGE_MOOSE_CREE;
-    MORISYEN                      :: kbts_language_enum.KBTS_LANGUAGE_MORISYEN;
-    MOROCCAN                      :: kbts_language_enum.KBTS_LANGUAGE_MOROCCAN;
-    MOSSI                         :: kbts_language_enum.KBTS_LANGUAGE_MOSSI;
-    MUNDARI                       :: kbts_language_enum.KBTS_LANGUAGE_MUNDARI;
-    MUSCOGEE                      :: kbts_language_enum.KBTS_LANGUAGE_MUSCOGEE;
-    N_CREE                        :: kbts_language_enum.KBTS_LANGUAGE_N_CREE;
-    NAGA_ASSAMESE                 :: kbts_language_enum.KBTS_LANGUAGE_NAGA_ASSAMESE;
-    NAGARI                        :: kbts_language_enum.KBTS_LANGUAGE_NAGARI;
-    NAHUATL                       :: kbts_language_enum.KBTS_LANGUAGE_NAHUATL;
-    NANAI                         :: kbts_language_enum.KBTS_LANGUAGE_NANAI;
-    NASKAPI                       :: kbts_language_enum.KBTS_LANGUAGE_NASKAPI;
-    NAURUAN                       :: kbts_language_enum.KBTS_LANGUAGE_NAURUAN;
-    NAVAJO                        :: kbts_language_enum.KBTS_LANGUAGE_NAVAJO;
-    NDAU                          :: kbts_language_enum.KBTS_LANGUAGE_NDAU;
-    NDEBELE                       :: kbts_language_enum.KBTS_LANGUAGE_NDEBELE;
-    NDONGA                        :: kbts_language_enum.KBTS_LANGUAGE_NDONGA;
-    NEAPOLITAN                    :: kbts_language_enum.KBTS_LANGUAGE_NEAPOLITAN;
-    NEPALI                        :: kbts_language_enum.KBTS_LANGUAGE_NEPALI;
-    NEWARI                        :: kbts_language_enum.KBTS_LANGUAGE_NEWARI;
-    NGBAKA                        :: kbts_language_enum.KBTS_LANGUAGE_NGBAKA;
-    NIGERIAN_FULFULDE             :: kbts_language_enum.KBTS_LANGUAGE_NIGERIAN_FULFULDE;
-    NIMADI                        :: kbts_language_enum.KBTS_LANGUAGE_NIMADI;
-    NISI                          :: kbts_language_enum.KBTS_LANGUAGE_NISI;
-    NIUEAN                        :: kbts_language_enum.KBTS_LANGUAGE_NIUEAN;
-    NKO                           :: kbts_language_enum.KBTS_LANGUAGE_NKO;
-    NOGAI                         :: kbts_language_enum.KBTS_LANGUAGE_NOGAI;
-    NORFOLK                       :: kbts_language_enum.KBTS_LANGUAGE_NORFOLK;
-    NORTH_SLAVEY                  :: kbts_language_enum.KBTS_LANGUAGE_NORTH_SLAVEY;
-    NORTHERN_EMBERA               :: kbts_language_enum.KBTS_LANGUAGE_NORTHERN_EMBERA;
-    NORTHERN_SAMI                 :: kbts_language_enum.KBTS_LANGUAGE_NORTHERN_SAMI;
-    NORTHERN_SOTHO                :: kbts_language_enum.KBTS_LANGUAGE_NORTHERN_SOTHO;
-    NORTHERN_TAI                  :: kbts_language_enum.KBTS_LANGUAGE_NORTHERN_TAI;
-    NORWAY_HOUSE_CREE             :: kbts_language_enum.KBTS_LANGUAGE_NORWAY_HOUSE_CREE;
-    NORWEGIAN                     :: kbts_language_enum.KBTS_LANGUAGE_NORWEGIAN;
-    NORWEGIAN_NYNORSK             :: kbts_language_enum.KBTS_LANGUAGE_NORWEGIAN_NYNORSK;
-    NOVIAL                        :: kbts_language_enum.KBTS_LANGUAGE_NOVIAL;
-    NUMANGGANG                    :: kbts_language_enum.KBTS_LANGUAGE_NUMANGGANG;
-    NUNAVIK_INUKTITUT             :: kbts_language_enum.KBTS_LANGUAGE_NUNAVIK_INUKTITUT;
-    NUU_CHAH_NULTH                :: kbts_language_enum.KBTS_LANGUAGE_NUU_CHAH_NULTH;
-    NYAMWEZI                      :: kbts_language_enum.KBTS_LANGUAGE_NYAMWEZI;
-    NYANKOLE                      :: kbts_language_enum.KBTS_LANGUAGE_NYANKOLE;
-    OCCITAN                       :: kbts_language_enum.KBTS_LANGUAGE_OCCITAN;
-    ODIA                          :: kbts_language_enum.KBTS_LANGUAGE_ODIA;
-    OJI_CREE                      :: kbts_language_enum.KBTS_LANGUAGE_OJI_CREE;
-    OJIBWAY                       :: kbts_language_enum.KBTS_LANGUAGE_OJIBWAY;
-    OLD_IRISH                     :: kbts_language_enum.KBTS_LANGUAGE_OLD_IRISH;
-    OLD_JAVANESE                  :: kbts_language_enum.KBTS_LANGUAGE_OLD_JAVANESE;
-    ONEIDA                        :: kbts_language_enum.KBTS_LANGUAGE_ONEIDA;
-    ONONDAGA                      :: kbts_language_enum.KBTS_LANGUAGE_ONONDAGA;
-    OROMO                         :: kbts_language_enum.KBTS_LANGUAGE_OROMO;
-    OSSETIAN                      :: kbts_language_enum.KBTS_LANGUAGE_OSSETIAN;
-    PA_O_KAREN                    :: kbts_language_enum.KBTS_LANGUAGE_PA_O_KAREN;
-    PALAUAN                       :: kbts_language_enum.KBTS_LANGUAGE_PALAUAN;
-    PALAUNG                       :: kbts_language_enum.KBTS_LANGUAGE_PALAUNG;
-    PALESTINIAN_ARAMAIC           :: kbts_language_enum.KBTS_LANGUAGE_PALESTINIAN_ARAMAIC;
-    PALI                          :: kbts_language_enum.KBTS_LANGUAGE_PALI;
-    PALPA                         :: kbts_language_enum.KBTS_LANGUAGE_PALPA;
-    PAMPANGAN                     :: kbts_language_enum.KBTS_LANGUAGE_PAMPANGAN;
-    PANGASINAN                    :: kbts_language_enum.KBTS_LANGUAGE_PANGASINAN;
-    PAPIAMENTU                    :: kbts_language_enum.KBTS_LANGUAGE_PAPIAMENTU;
-    PASHTO                        :: kbts_language_enum.KBTS_LANGUAGE_PASHTO;
-    PATTANI_MALAY                 :: kbts_language_enum.KBTS_LANGUAGE_PATTANI_MALAY;
-    PENNSYLVANIA_GERMAN           :: kbts_language_enum.KBTS_LANGUAGE_PENNSYLVANIA_GERMAN;
-    PERSIAN                       :: kbts_language_enum.KBTS_LANGUAGE_PERSIAN;
-    PHAKE                         :: kbts_language_enum.KBTS_LANGUAGE_PHAKE;
-    PICARD                        :: kbts_language_enum.KBTS_LANGUAGE_PICARD;
-    PIEMONTESE                    :: kbts_language_enum.KBTS_LANGUAGE_PIEMONTESE;
-    PILAGA                        :: kbts_language_enum.KBTS_LANGUAGE_PILAGA;
-    PITE_SAMI                     :: kbts_language_enum.KBTS_LANGUAGE_PITE_SAMI;
-    POCOMCHI                      :: kbts_language_enum.KBTS_LANGUAGE_POCOMCHI;
-    POHNPEIAN                     :: kbts_language_enum.KBTS_LANGUAGE_POHNPEIAN;
-    POLISH                        :: kbts_language_enum.KBTS_LANGUAGE_POLISH;
-    POLYTONIC_GREEK               :: kbts_language_enum.KBTS_LANGUAGE_POLYTONIC_GREEK;
-    PORTUGUESE                    :: kbts_language_enum.KBTS_LANGUAGE_PORTUGUESE;
-    PROVENCAL                     :: kbts_language_enum.KBTS_LANGUAGE_PROVENCAL;
-    PUNJABI                       :: kbts_language_enum.KBTS_LANGUAGE_PUNJABI;
-    QUECHUA                       :: kbts_language_enum.KBTS_LANGUAGE_QUECHUA;
-    QUECHUA_BOLIVIA               :: kbts_language_enum.KBTS_LANGUAGE_QUECHUA_BOLIVIA;
-    QUECHUA_ECUADOR               :: kbts_language_enum.KBTS_LANGUAGE_QUECHUA_ECUADOR;
-    QUECHUA_PERU                  :: kbts_language_enum.KBTS_LANGUAGE_QUECHUA_PERU;
-    R_CREE                        :: kbts_language_enum.KBTS_LANGUAGE_R_CREE;
-    RAJASTHANI                    :: kbts_language_enum.KBTS_LANGUAGE_RAJASTHANI;
-    RAKHINE                       :: kbts_language_enum.KBTS_LANGUAGE_RAKHINE;
-    RAROTONGAN                    :: kbts_language_enum.KBTS_LANGUAGE_RAROTONGAN;
-    REJANG                        :: kbts_language_enum.KBTS_LANGUAGE_REJANG;
-    RIANG                         :: kbts_language_enum.KBTS_LANGUAGE_RIANG;
-    RIPUARIAN                     :: kbts_language_enum.KBTS_LANGUAGE_RIPUARIAN;
-    RITARUNGO                     :: kbts_language_enum.KBTS_LANGUAGE_RITARUNGO;
-    ROHINGYA                      :: kbts_language_enum.KBTS_LANGUAGE_ROHINGYA;
-    ROMANIAN                      :: kbts_language_enum.KBTS_LANGUAGE_ROMANIAN;
-    ROMANSH                       :: kbts_language_enum.KBTS_LANGUAGE_ROMANSH;
-    ROMANY                        :: kbts_language_enum.KBTS_LANGUAGE_ROMANY;
-    ROTUMAN                       :: kbts_language_enum.KBTS_LANGUAGE_ROTUMAN;
-    RUNDI                         :: kbts_language_enum.KBTS_LANGUAGE_RUNDI;
-    RUSSIAN                       :: kbts_language_enum.KBTS_LANGUAGE_RUSSIAN;
-    RUSSIAN_BURIAT                :: kbts_language_enum.KBTS_LANGUAGE_RUSSIAN_BURIAT;
-    RUSYN                         :: kbts_language_enum.KBTS_LANGUAGE_RUSYN;
-    SADRI                         :: kbts_language_enum.KBTS_LANGUAGE_SADRI;
-    SAKHA                         :: kbts_language_enum.KBTS_LANGUAGE_SAKHA;
-    SAMOAN                        :: kbts_language_enum.KBTS_LANGUAGE_SAMOAN;
-    SAMOGITIAN                    :: kbts_language_enum.KBTS_LANGUAGE_SAMOGITIAN;
-    SAN_BLAS_KUNA                 :: kbts_language_enum.KBTS_LANGUAGE_SAN_BLAS_KUNA;
-    SANGO                         :: kbts_language_enum.KBTS_LANGUAGE_SANGO;
-    SANSKRIT                      :: kbts_language_enum.KBTS_LANGUAGE_SANSKRIT;
-    SANTALI                       :: kbts_language_enum.KBTS_LANGUAGE_SANTALI;
-    SARAIKI                       :: kbts_language_enum.KBTS_LANGUAGE_SARAIKI;
-    SARDINIAN                     :: kbts_language_enum.KBTS_LANGUAGE_SARDINIAN;
-    SASAK                         :: kbts_language_enum.KBTS_LANGUAGE_SASAK;
-    SATERLAND_FRISIAN             :: kbts_language_enum.KBTS_LANGUAGE_SATERLAND_FRISIAN;
-    SAYISI                        :: kbts_language_enum.KBTS_LANGUAGE_SAYISI;
-    SCOTS                         :: kbts_language_enum.KBTS_LANGUAGE_SCOTS;
-    SCOTTISH_GAELIC               :: kbts_language_enum.KBTS_LANGUAGE_SCOTTISH_GAELIC;
-    SEKOTA                        :: kbts_language_enum.KBTS_LANGUAGE_SEKOTA;
-    SELKUP                        :: kbts_language_enum.KBTS_LANGUAGE_SELKUP;
-    SENA                          :: kbts_language_enum.KBTS_LANGUAGE_SENA;
-    SENECA                        :: kbts_language_enum.KBTS_LANGUAGE_SENECA;
-    SERBIAN                       :: kbts_language_enum.KBTS_LANGUAGE_SERBIAN;
-    SERER                         :: kbts_language_enum.KBTS_LANGUAGE_SERER;
-    SGAW_KAREN                    :: kbts_language_enum.KBTS_LANGUAGE_SGAW_KAREN;
-    SHAN                          :: kbts_language_enum.KBTS_LANGUAGE_SHAN;
-    SHONA                         :: kbts_language_enum.KBTS_LANGUAGE_SHONA;
-    SIBE                          :: kbts_language_enum.KBTS_LANGUAGE_SIBE;
-    SICILIAN                      :: kbts_language_enum.KBTS_LANGUAGE_SICILIAN;
-    SIDAMO                        :: kbts_language_enum.KBTS_LANGUAGE_SIDAMO;
-    SILESIAN                      :: kbts_language_enum.KBTS_LANGUAGE_SILESIAN;
-    SILTE_GURAGE                  :: kbts_language_enum.KBTS_LANGUAGE_SILTE_GURAGE;
-    SINDHI                        :: kbts_language_enum.KBTS_LANGUAGE_SINDHI;
-    SINHALA                       :: kbts_language_enum.KBTS_LANGUAGE_SINHALA;
-    SKOLT_SAMI                    :: kbts_language_enum.KBTS_LANGUAGE_SKOLT_SAMI;
-    SLAVEY                        :: kbts_language_enum.KBTS_LANGUAGE_SLAVEY;
-    SLOVAK                        :: kbts_language_enum.KBTS_LANGUAGE_SLOVAK;
-    SLOVENIAN                     :: kbts_language_enum.KBTS_LANGUAGE_SLOVENIAN;
-    SMALL_FLOWERY_MIAO            :: kbts_language_enum.KBTS_LANGUAGE_SMALL_FLOWERY_MIAO;
-    SODO_GURAGE                   :: kbts_language_enum.KBTS_LANGUAGE_SODO_GURAGE;
-    SOGA                          :: kbts_language_enum.KBTS_LANGUAGE_SOGA;
-    SOMALI                        :: kbts_language_enum.KBTS_LANGUAGE_SOMALI;
-    SONGE                         :: kbts_language_enum.KBTS_LANGUAGE_SONGE;
-    SONINKE                       :: kbts_language_enum.KBTS_LANGUAGE_SONINKE;
-    SOUTH_SLAVEY                  :: kbts_language_enum.KBTS_LANGUAGE_SOUTH_SLAVEY;
-    SOUTHERN_KIWAI                :: kbts_language_enum.KBTS_LANGUAGE_SOUTHERN_KIWAI;
-    SOUTHERN_SAMI                 :: kbts_language_enum.KBTS_LANGUAGE_SOUTHERN_SAMI;
-    SOUTHERN_SOTHO                :: kbts_language_enum.KBTS_LANGUAGE_SOUTHERN_SOTHO;
-    SPANISH                       :: kbts_language_enum.KBTS_LANGUAGE_SPANISH;
-    STANDARD_MOROCCAN_TAMAZIGHT   :: kbts_language_enum.KBTS_LANGUAGE_STANDARD_MOROCCAN_TAMAZIGHT;
-    STRAITS_SALISH                :: kbts_language_enum.KBTS_LANGUAGE_STRAITS_SALISH;
-    SUKUMA                        :: kbts_language_enum.KBTS_LANGUAGE_SUKUMA;
-    SUNDANESE                     :: kbts_language_enum.KBTS_LANGUAGE_SUNDANESE;
-    SURI                          :: kbts_language_enum.KBTS_LANGUAGE_SURI;
-    SUTU                          :: kbts_language_enum.KBTS_LANGUAGE_SUTU;
-    SVAN                          :: kbts_language_enum.KBTS_LANGUAGE_SVAN;
-    SWADAYA_ARAMAIC               :: kbts_language_enum.KBTS_LANGUAGE_SWADAYA_ARAMAIC;
-    SWAHILI                       :: kbts_language_enum.KBTS_LANGUAGE_SWAHILI;
-    SWATI                         :: kbts_language_enum.KBTS_LANGUAGE_SWATI;
-    SWEDISH                       :: kbts_language_enum.KBTS_LANGUAGE_SWEDISH;
-    SYLHETI                       :: kbts_language_enum.KBTS_LANGUAGE_SYLHETI;
-    SYRIAC                        :: kbts_language_enum.KBTS_LANGUAGE_SYRIAC;
-    SYRIAC_EASTERN                :: kbts_language_enum.KBTS_LANGUAGE_SYRIAC_EASTERN;
-    SYRIAC_ESTRANGELA             :: kbts_language_enum.KBTS_LANGUAGE_SYRIAC_ESTRANGELA;
-    SYRIAC_WESTERN                :: kbts_language_enum.KBTS_LANGUAGE_SYRIAC_WESTERN;
-    TABASARAN                     :: kbts_language_enum.KBTS_LANGUAGE_TABASARAN;
-    TACHELHIT                     :: kbts_language_enum.KBTS_LANGUAGE_TACHELHIT;
-    TAGALOG                       :: kbts_language_enum.KBTS_LANGUAGE_TAGALOG;
-    TAHAGGART_TAMAHAQ             :: kbts_language_enum.KBTS_LANGUAGE_TAHAGGART_TAMAHAQ;
-    TAHITIAN                      :: kbts_language_enum.KBTS_LANGUAGE_TAHITIAN;
-    TAI_LAING                     :: kbts_language_enum.KBTS_LANGUAGE_TAI_LAING;
-    TAJIKI                        :: kbts_language_enum.KBTS_LANGUAGE_TAJIKI;
-    TALYSH                        :: kbts_language_enum.KBTS_LANGUAGE_TALYSH;
-    TAMASHEK                      :: kbts_language_enum.KBTS_LANGUAGE_TAMASHEK;
-    TAMASHEQ                      :: kbts_language_enum.KBTS_LANGUAGE_TAMASHEQ;
-    TAMAZIGHT                     :: kbts_language_enum.KBTS_LANGUAGE_TAMAZIGHT;
-    TAMIL                         :: kbts_language_enum.KBTS_LANGUAGE_TAMIL;
-    TARIFIT                       :: kbts_language_enum.KBTS_LANGUAGE_TARIFIT;
-    TATAR                         :: kbts_language_enum.KBTS_LANGUAGE_TATAR;
-    TAWALLAMMAT_TAMAJAQ           :: kbts_language_enum.KBTS_LANGUAGE_TAWALLAMMAT_TAMAJAQ;
-    TAY                           :: kbts_language_enum.KBTS_LANGUAGE_TAY;
-    TAYART_TAMAJEQ                :: kbts_language_enum.KBTS_LANGUAGE_TAYART_TAMAJEQ;
-    TELUGU                        :: kbts_language_enum.KBTS_LANGUAGE_TELUGU;
-    TEMNE                         :: kbts_language_enum.KBTS_LANGUAGE_TEMNE;
-    TETUM                         :: kbts_language_enum.KBTS_LANGUAGE_TETUM;
-    TH_CREE                       :: kbts_language_enum.KBTS_LANGUAGE_TH_CREE;
-    THAI                          :: kbts_language_enum.KBTS_LANGUAGE_THAI;
-    THAILAND_MON                  :: kbts_language_enum.KBTS_LANGUAGE_THAILAND_MON;
-    THOMPSON                      :: kbts_language_enum.KBTS_LANGUAGE_THOMPSON;
-    TIBETAN                       :: kbts_language_enum.KBTS_LANGUAGE_TIBETAN;
-    TIGRE                         :: kbts_language_enum.KBTS_LANGUAGE_TIGRE;
-    TIGRINYA                      :: kbts_language_enum.KBTS_LANGUAGE_TIGRINYA;
-    TIV                           :: kbts_language_enum.KBTS_LANGUAGE_TIV;
-    TLINGIT                       :: kbts_language_enum.KBTS_LANGUAGE_TLINGIT;
-    TOBO                          :: kbts_language_enum.KBTS_LANGUAGE_TOBO;
-    TODO                          :: kbts_language_enum.KBTS_LANGUAGE_TODO;
-    TOK_PISIN                     :: kbts_language_enum.KBTS_LANGUAGE_TOK_PISIN;
-    TOMA                          :: kbts_language_enum.KBTS_LANGUAGE_TOMA;
-    TONGA                         :: kbts_language_enum.KBTS_LANGUAGE_TONGA;
-    TONGAN                        :: kbts_language_enum.KBTS_LANGUAGE_TONGAN;
-    TORKI                         :: kbts_language_enum.KBTS_LANGUAGE_TORKI;
-    TSHANGLA                      :: kbts_language_enum.KBTS_LANGUAGE_TSHANGLA;
-    TSONGA                        :: kbts_language_enum.KBTS_LANGUAGE_TSONGA;
-    TSWANA                        :: kbts_language_enum.KBTS_LANGUAGE_TSWANA;
-    TULU                          :: kbts_language_enum.KBTS_LANGUAGE_TULU;
-    TUMBUKA                       :: kbts_language_enum.KBTS_LANGUAGE_TUMBUKA;
-    TUNDRA_ENETS                  :: kbts_language_enum.KBTS_LANGUAGE_TUNDRA_ENETS;
-    TURKISH                       :: kbts_language_enum.KBTS_LANGUAGE_TURKISH;
-    TURKMEN                       :: kbts_language_enum.KBTS_LANGUAGE_TURKMEN;
-    TUROYO_ARAMAIC                :: kbts_language_enum.KBTS_LANGUAGE_TUROYO_ARAMAIC;
-    TUSCARORA                     :: kbts_language_enum.KBTS_LANGUAGE_TUSCARORA;
-    TUVALU                        :: kbts_language_enum.KBTS_LANGUAGE_TUVALU;
-    TUVIN                         :: kbts_language_enum.KBTS_LANGUAGE_TUVIN;
-    TWI                           :: kbts_language_enum.KBTS_LANGUAGE_TWI;
-    TZOTZIL                       :: kbts_language_enum.KBTS_LANGUAGE_TZOTZIL;
-    UDI                           :: kbts_language_enum.KBTS_LANGUAGE_UDI;
-    UDMURT                        :: kbts_language_enum.KBTS_LANGUAGE_UDMURT;
-    UKRAINIAN                     :: kbts_language_enum.KBTS_LANGUAGE_UKRAINIAN;
-    UMBUNDU                       :: kbts_language_enum.KBTS_LANGUAGE_UMBUNDU;
-    UME_SAMI                      :: kbts_language_enum.KBTS_LANGUAGE_UME_SAMI;
-    UPPER_SAXON                   :: kbts_language_enum.KBTS_LANGUAGE_UPPER_SAXON;
-    UPPER_SORBIAN                 :: kbts_language_enum.KBTS_LANGUAGE_UPPER_SORBIAN;
-    URALIC_PHONETIC               :: kbts_language_enum.KBTS_LANGUAGE_URALIC_PHONETIC;
-    URDU                          :: kbts_language_enum.KBTS_LANGUAGE_URDU;
-    UYGHUR                        :: kbts_language_enum.KBTS_LANGUAGE_UYGHUR;
-    UZBEK                         :: kbts_language_enum.KBTS_LANGUAGE_UZBEK;
-    VENDA                         :: kbts_language_enum.KBTS_LANGUAGE_VENDA;
-    VENETIAN                      :: kbts_language_enum.KBTS_LANGUAGE_VENETIAN;
-    VIETNAMESE                    :: kbts_language_enum.KBTS_LANGUAGE_VIETNAMESE;
-    VLAX_ROMANI                   :: kbts_language_enum.KBTS_LANGUAGE_VLAX_ROMANI;
-    VOLAPUK                       :: kbts_language_enum.KBTS_LANGUAGE_VOLAPUK;
-    VORO                          :: kbts_language_enum.KBTS_LANGUAGE_VORO;
-    WA                            :: kbts_language_enum.KBTS_LANGUAGE_WA;
-    WACI_GBE                      :: kbts_language_enum.KBTS_LANGUAGE_WACI_GBE;
-    WAGDI                         :: kbts_language_enum.KBTS_LANGUAGE_WAGDI;
-    WAKHI                         :: kbts_language_enum.KBTS_LANGUAGE_WAKHI;
-    WALLOON                       :: kbts_language_enum.KBTS_LANGUAGE_WALLOON;
-    WARAY_WARAY                   :: kbts_language_enum.KBTS_LANGUAGE_WARAY_WARAY;
-    WAYANAD_CHETTI                :: kbts_language_enum.KBTS_LANGUAGE_WAYANAD_CHETTI;
-    WAYUU                         :: kbts_language_enum.KBTS_LANGUAGE_WAYUU;
-    WELSH                         :: kbts_language_enum.KBTS_LANGUAGE_WELSH;
-    WENDAT                        :: kbts_language_enum.KBTS_LANGUAGE_WENDAT;
-    WEST_CREE                     :: kbts_language_enum.KBTS_LANGUAGE_WEST_CREE;
-    WESTERN_CHAM                  :: kbts_language_enum.KBTS_LANGUAGE_WESTERN_CHAM;
-    WESTERN_KAYAH                 :: kbts_language_enum.KBTS_LANGUAGE_WESTERN_KAYAH;
-    WESTERN_PANJABI               :: kbts_language_enum.KBTS_LANGUAGE_WESTERN_PANJABI;
-    WESTERN_PWO_KAREN             :: kbts_language_enum.KBTS_LANGUAGE_WESTERN_PWO_KAREN;
-    WOLOF                         :: kbts_language_enum.KBTS_LANGUAGE_WOLOF;
-    WOODS_CREE                    :: kbts_language_enum.KBTS_LANGUAGE_WOODS_CREE;
-    WUDING_LUQUAN_YI              :: kbts_language_enum.KBTS_LANGUAGE_WUDING_LUQUAN_YI;
-    WYANDOT                       :: kbts_language_enum.KBTS_LANGUAGE_WYANDOT;
-    XHOSA                         :: kbts_language_enum.KBTS_LANGUAGE_XHOSA;
-    Y_CREE                        :: kbts_language_enum.KBTS_LANGUAGE_Y_CREE;
-    YAO                           :: kbts_language_enum.KBTS_LANGUAGE_YAO;
-    YAPESE                        :: kbts_language_enum.KBTS_LANGUAGE_YAPESE;
-    YI_CLASSIC                    :: kbts_language_enum.KBTS_LANGUAGE_YI_CLASSIC;
-    YI_MODERN                     :: kbts_language_enum.KBTS_LANGUAGE_YI_MODERN;
-    YIDDISH                       :: kbts_language_enum.KBTS_LANGUAGE_YIDDISH;
-    YORUBA                        :: kbts_language_enum.KBTS_LANGUAGE_YORUBA;
-    ZAMBOANGA_CHAVACANO           :: kbts_language_enum.KBTS_LANGUAGE_ZAMBOANGA_CHAVACANO;
-    ZANDE                         :: kbts_language_enum.KBTS_LANGUAGE_ZANDE;
-    ZARMA                         :: kbts_language_enum.KBTS_LANGUAGE_ZARMA;
-    ZAZAKI                        :: kbts_language_enum.KBTS_LANGUAGE_ZAZAKI;
-    ZEALANDIC                     :: kbts_language_enum.KBTS_LANGUAGE_ZEALANDIC;
-    ZHUANG                        :: kbts_language_enum.KBTS_LANGUAGE_ZHUANG;
-    ZULU                          :: kbts_language_enum.KBTS_LANGUAGE_ZULU;
+    CHINESE_TRADITIONAL_MACAO :: kbts_language_enum.KBTS_LANGUAGE_CHINESE_TRADITIONAL_MACAO;
+    CHIPEWYAN :: kbts_language_enum.KBTS_LANGUAGE_CHIPEWYAN;
+    CHITTAGONIAN :: kbts_language_enum.KBTS_LANGUAGE_CHITTAGONIAN;
+    CHOCTAW :: kbts_language_enum.KBTS_LANGUAGE_CHOCTAW;
+    CHUKCHI :: kbts_language_enum.KBTS_LANGUAGE_CHUKCHI;
+    CHURCH_SLAVONIC :: kbts_language_enum.KBTS_LANGUAGE_CHURCH_SLAVONIC;
+    CHUUKESE :: kbts_language_enum.KBTS_LANGUAGE_CHUUKESE;
+    CHUVASH :: kbts_language_enum.KBTS_LANGUAGE_CHUVASH;
+    COMORIAN :: kbts_language_enum.KBTS_LANGUAGE_COMORIAN;
+    COMOX :: kbts_language_enum.KBTS_LANGUAGE_COMOX;
+    COPTIC :: kbts_language_enum.KBTS_LANGUAGE_COPTIC;
+    CORNISH :: kbts_language_enum.KBTS_LANGUAGE_CORNISH;
+    CORSICAN :: kbts_language_enum.KBTS_LANGUAGE_CORSICAN;
+    CREE :: kbts_language_enum.KBTS_LANGUAGE_CREE;
+    CREOLES :: kbts_language_enum.KBTS_LANGUAGE_CREOLES;
+    CRIMEAN_TATAR :: kbts_language_enum.KBTS_LANGUAGE_CRIMEAN_TATAR;
+    CRIOULO :: kbts_language_enum.KBTS_LANGUAGE_CRIOULO;
+    CROATIAN :: kbts_language_enum.KBTS_LANGUAGE_CROATIAN;
+    CYPRIOT_ARABIC :: kbts_language_enum.KBTS_LANGUAGE_CYPRIOT_ARABIC;
+    CZECH :: kbts_language_enum.KBTS_LANGUAGE_CZECH;
+    DAGBANI :: kbts_language_enum.KBTS_LANGUAGE_DAGBANI;
+    DAN :: kbts_language_enum.KBTS_LANGUAGE_DAN;
+    DANGME :: kbts_language_enum.KBTS_LANGUAGE_DANGME;
+    DANISH :: kbts_language_enum.KBTS_LANGUAGE_DANISH;
+    DARGWA :: kbts_language_enum.KBTS_LANGUAGE_DARGWA;
+    DARI :: kbts_language_enum.KBTS_LANGUAGE_DARI;
+    DAYI :: kbts_language_enum.KBTS_LANGUAGE_DAYI;
+    DEFAULT :: kbts_language_enum.KBTS_LANGUAGE_DEFAULT;
+    DEHONG_DAI :: kbts_language_enum.KBTS_LANGUAGE_DEHONG_DAI;
+    DHANGU :: kbts_language_enum.KBTS_LANGUAGE_DHANGU;
+    DHIVEHI :: kbts_language_enum.KBTS_LANGUAGE_DHIVEHI;
+    DHUWAL :: kbts_language_enum.KBTS_LANGUAGE_DHUWAL;
+    DIMLI :: kbts_language_enum.KBTS_LANGUAGE_DIMLI;
+    DINKA :: kbts_language_enum.KBTS_LANGUAGE_DINKA;
+    DIVEHI :: kbts_language_enum.KBTS_LANGUAGE_DIVEHI;
+    DJAMBARRPUYNGU :: kbts_language_enum.KBTS_LANGUAGE_DJAMBARRPUYNGU;
+    DOGRI :: kbts_language_enum.KBTS_LANGUAGE_DOGRI;
+    DOGRI_MACROLANGUAGE :: kbts_language_enum.KBTS_LANGUAGE_DOGRI_MACROLANGUAGE;
+    DUNGAN :: kbts_language_enum.KBTS_LANGUAGE_DUNGAN;
+    DUTCH :: kbts_language_enum.KBTS_LANGUAGE_DUTCH;
+    DZONGKHA :: kbts_language_enum.KBTS_LANGUAGE_DZONGKHA;
+    EASTERN_ABENAKI :: kbts_language_enum.KBTS_LANGUAGE_EASTERN_ABENAKI;
+    EASTERN_CHAM :: kbts_language_enum.KBTS_LANGUAGE_EASTERN_CHAM;
+    EASTERN_CREE :: kbts_language_enum.KBTS_LANGUAGE_EASTERN_CREE;
+    EASTERN_MANINKAKAN :: kbts_language_enum.KBTS_LANGUAGE_EASTERN_MANINKAKAN;
+    EASTERN_PWO_KAREN :: kbts_language_enum.KBTS_LANGUAGE_EASTERN_PWO_KAREN;
+    EBIRA :: kbts_language_enum.KBTS_LANGUAGE_EBIRA;
+    EDO :: kbts_language_enum.KBTS_LANGUAGE_EDO;
+    EFIK :: kbts_language_enum.KBTS_LANGUAGE_EFIK;
+    EMBERA_BAUDO :: kbts_language_enum.KBTS_LANGUAGE_EMBERA_BAUDO;
+    EMBERA_CATIO :: kbts_language_enum.KBTS_LANGUAGE_EMBERA_CATIO;
+    EMBERA_CHAMI :: kbts_language_enum.KBTS_LANGUAGE_EMBERA_CHAMI;
+    EMBERA_TADO :: kbts_language_enum.KBTS_LANGUAGE_EMBERA_TADO;
+    ENGLISH :: kbts_language_enum.KBTS_LANGUAGE_ENGLISH;
+    EPENA :: kbts_language_enum.KBTS_LANGUAGE_EPENA;
+    ERZYA :: kbts_language_enum.KBTS_LANGUAGE_ERZYA;
+    ESPERANTO :: kbts_language_enum.KBTS_LANGUAGE_ESPERANTO;
+    ESTONIAN :: kbts_language_enum.KBTS_LANGUAGE_ESTONIAN;
+    EVEN :: kbts_language_enum.KBTS_LANGUAGE_EVEN;
+    EVENKI :: kbts_language_enum.KBTS_LANGUAGE_EVENKI;
+    EWE :: kbts_language_enum.KBTS_LANGUAGE_EWE;
+    FALAM_CHIN :: kbts_language_enum.KBTS_LANGUAGE_FALAM_CHIN;
+    FANG :: kbts_language_enum.KBTS_LANGUAGE_FANG;
+    FANTI :: kbts_language_enum.KBTS_LANGUAGE_FANTI;
+    FAROESE :: kbts_language_enum.KBTS_LANGUAGE_FAROESE;
+    FEFE :: kbts_language_enum.KBTS_LANGUAGE_FEFE;
+    FIJIAN :: kbts_language_enum.KBTS_LANGUAGE_FIJIAN;
+    FILIPINO :: kbts_language_enum.KBTS_LANGUAGE_FILIPINO;
+    FINNISH :: kbts_language_enum.KBTS_LANGUAGE_FINNISH;
+    FLEMISH :: kbts_language_enum.KBTS_LANGUAGE_FLEMISH;
+    FON :: kbts_language_enum.KBTS_LANGUAGE_FON;
+    FOREST_ENETS :: kbts_language_enum.KBTS_LANGUAGE_FOREST_ENETS;
+    FRENCH :: kbts_language_enum.KBTS_LANGUAGE_FRENCH;
+    FRENCH_ANTILLEAN :: kbts_language_enum.KBTS_LANGUAGE_FRENCH_ANTILLEAN;
+    FRISIAN :: kbts_language_enum.KBTS_LANGUAGE_FRISIAN;
+    FRIULIAN :: kbts_language_enum.KBTS_LANGUAGE_FRIULIAN;
+    FULAH :: kbts_language_enum.KBTS_LANGUAGE_FULAH;
+    FUTA :: kbts_language_enum.KBTS_LANGUAGE_FUTA;
+    GA :: kbts_language_enum.KBTS_LANGUAGE_GA;
+    GAGAUZ :: kbts_language_enum.KBTS_LANGUAGE_GAGAUZ;
+    GALICIAN :: kbts_language_enum.KBTS_LANGUAGE_GALICIAN;
+    GANDA :: kbts_language_enum.KBTS_LANGUAGE_GANDA;
+    GARHWALI :: kbts_language_enum.KBTS_LANGUAGE_GARHWALI;
+    GARO :: kbts_language_enum.KBTS_LANGUAGE_GARO;
+    GARSHUNI :: kbts_language_enum.KBTS_LANGUAGE_GARSHUNI;
+    GEBA_KAREN :: kbts_language_enum.KBTS_LANGUAGE_GEBA_KAREN;
+    GEEZ :: kbts_language_enum.KBTS_LANGUAGE_GEEZ;
+    GEORGIAN :: kbts_language_enum.KBTS_LANGUAGE_GEORGIAN;
+    GEPO :: kbts_language_enum.KBTS_LANGUAGE_GEPO;
+    GERMAN :: kbts_language_enum.KBTS_LANGUAGE_GERMAN;
+    GIKUYU :: kbts_language_enum.KBTS_LANGUAGE_GIKUYU;
+    GILAKI :: kbts_language_enum.KBTS_LANGUAGE_GILAKI;
+    GILBERTESE :: kbts_language_enum.KBTS_LANGUAGE_GILBERTESE;
+    GILYAK :: kbts_language_enum.KBTS_LANGUAGE_GILYAK;
+    GITHABUL :: kbts_language_enum.KBTS_LANGUAGE_GITHABUL;
+    GOGO :: kbts_language_enum.KBTS_LANGUAGE_GOGO;
+    GONDI :: kbts_language_enum.KBTS_LANGUAGE_GONDI;
+    GREEK :: kbts_language_enum.KBTS_LANGUAGE_GREEK;
+    GREENLANDIC :: kbts_language_enum.KBTS_LANGUAGE_GREENLANDIC;
+    GUARANI :: kbts_language_enum.KBTS_LANGUAGE_GUARANI;
+    GUINEA :: kbts_language_enum.KBTS_LANGUAGE_GUINEA;
+    GUJARATI :: kbts_language_enum.KBTS_LANGUAGE_GUJARATI;
+    GUMATJ :: kbts_language_enum.KBTS_LANGUAGE_GUMATJ;
+    GUMUZ :: kbts_language_enum.KBTS_LANGUAGE_GUMUZ;
+    GUPAPUYNGU :: kbts_language_enum.KBTS_LANGUAGE_GUPAPUYNGU;
+    GUSII :: kbts_language_enum.KBTS_LANGUAGE_GUSII;
+    HAIDA :: kbts_language_enum.KBTS_LANGUAGE_HAIDA;
+    HAITIAN_CREOLE :: kbts_language_enum.KBTS_LANGUAGE_HAITIAN_CREOLE;
+    HALKOMELEM :: kbts_language_enum.KBTS_LANGUAGE_HALKOMELEM;
+    HAMMER_BANNA :: kbts_language_enum.KBTS_LANGUAGE_HAMMER_BANNA;
+    HARARI :: kbts_language_enum.KBTS_LANGUAGE_HARARI;
+    HARAUTI :: kbts_language_enum.KBTS_LANGUAGE_HARAUTI;
+    HARYANVI :: kbts_language_enum.KBTS_LANGUAGE_HARYANVI;
+    HAUSA :: kbts_language_enum.KBTS_LANGUAGE_HAUSA;
+    HAVASUPAI_WALAPAI_YAVAPAI :: kbts_language_enum.KBTS_LANGUAGE_HAVASUPAI_WALAPAI_YAVAPAI;
+    HAWAIIAN :: kbts_language_enum.KBTS_LANGUAGE_HAWAIIAN;
+    HAYA :: kbts_language_enum.KBTS_LANGUAGE_HAYA;
+    HAZARAGI :: kbts_language_enum.KBTS_LANGUAGE_HAZARAGI;
+    HEBREW :: kbts_language_enum.KBTS_LANGUAGE_HEBREW;
+    HEILTSUK :: kbts_language_enum.KBTS_LANGUAGE_HEILTSUK;
+    HERERO :: kbts_language_enum.KBTS_LANGUAGE_HERERO;
+    HIGH_MARI :: kbts_language_enum.KBTS_LANGUAGE_HIGH_MARI;
+    HILIGAYNON :: kbts_language_enum.KBTS_LANGUAGE_HILIGAYNON;
+    HINDI :: kbts_language_enum.KBTS_LANGUAGE_HINDI;
+    HINDKO :: kbts_language_enum.KBTS_LANGUAGE_HINDKO;
+    HIRI_MOTU :: kbts_language_enum.KBTS_LANGUAGE_HIRI_MOTU;
+    HMONG :: kbts_language_enum.KBTS_LANGUAGE_HMONG;
+    HMONG_DAW :: kbts_language_enum.KBTS_LANGUAGE_HMONG_DAW;
+    HMONG_SHUAT :: kbts_language_enum.KBTS_LANGUAGE_HMONG_SHUAT;
+    HO :: kbts_language_enum.KBTS_LANGUAGE_HO;
+    HUNGARIAN :: kbts_language_enum.KBTS_LANGUAGE_HUNGARIAN;
+    IBAN :: kbts_language_enum.KBTS_LANGUAGE_IBAN;
+    IBIBIO :: kbts_language_enum.KBTS_LANGUAGE_IBIBIO;
+    ICELANDIC :: kbts_language_enum.KBTS_LANGUAGE_ICELANDIC;
+    IDO :: kbts_language_enum.KBTS_LANGUAGE_IDO;
+    IGBO :: kbts_language_enum.KBTS_LANGUAGE_IGBO;
+    IJO :: kbts_language_enum.KBTS_LANGUAGE_IJO;
+    ILOKANO :: kbts_language_enum.KBTS_LANGUAGE_ILOKANO;
+    INARI_SAMI :: kbts_language_enum.KBTS_LANGUAGE_INARI_SAMI;
+    INDONESIAN :: kbts_language_enum.KBTS_LANGUAGE_INDONESIAN;
+    INGUSH :: kbts_language_enum.KBTS_LANGUAGE_INGUSH;
+    INTERLINGUA :: kbts_language_enum.KBTS_LANGUAGE_INTERLINGUA;
+    INTERLINGUE :: kbts_language_enum.KBTS_LANGUAGE_INTERLINGUE;
+    INUKTITUT :: kbts_language_enum.KBTS_LANGUAGE_INUKTITUT;
+    INUPIAT :: kbts_language_enum.KBTS_LANGUAGE_INUPIAT;
+    IPA_PHONETIC :: kbts_language_enum.KBTS_LANGUAGE_IPA_PHONETIC;
+    IRISH :: kbts_language_enum.KBTS_LANGUAGE_IRISH;
+    IRISH_TRADITIONAL :: kbts_language_enum.KBTS_LANGUAGE_IRISH_TRADITIONAL;
+    IRULA :: kbts_language_enum.KBTS_LANGUAGE_IRULA;
+    ITALIAN :: kbts_language_enum.KBTS_LANGUAGE_ITALIAN;
+    JAMAICAN_CREOLE :: kbts_language_enum.KBTS_LANGUAGE_JAMAICAN_CREOLE;
+    JAPANESE :: kbts_language_enum.KBTS_LANGUAGE_JAPANESE;
+    JAVANESE :: kbts_language_enum.KBTS_LANGUAGE_JAVANESE;
+    JENNU_KURUMA :: kbts_language_enum.KBTS_LANGUAGE_JENNU_KURUMA;
+    JUDEO_TAT :: kbts_language_enum.KBTS_LANGUAGE_JUDEO_TAT;
+    JULA :: kbts_language_enum.KBTS_LANGUAGE_JULA;
+    KABARDIAN :: kbts_language_enum.KBTS_LANGUAGE_KABARDIAN;
+    KABYLE :: kbts_language_enum.KBTS_LANGUAGE_KABYLE;
+    KACHCHI :: kbts_language_enum.KBTS_LANGUAGE_KACHCHI;
+    KADIWEU :: kbts_language_enum.KBTS_LANGUAGE_KADIWEU;
+    KALENJIN :: kbts_language_enum.KBTS_LANGUAGE_KALENJIN;
+    KALMYK :: kbts_language_enum.KBTS_LANGUAGE_KALMYK;
+    KAMBA :: kbts_language_enum.KBTS_LANGUAGE_KAMBA;
+    KANAUJI :: kbts_language_enum.KBTS_LANGUAGE_KANAUJI;
+    KANNADA :: kbts_language_enum.KBTS_LANGUAGE_KANNADA;
+    KANURI :: kbts_language_enum.KBTS_LANGUAGE_KANURI;
+    KAQCHIKEL :: kbts_language_enum.KBTS_LANGUAGE_KAQCHIKEL;
+    KARACHAY :: kbts_language_enum.KBTS_LANGUAGE_KARACHAY;
+    KARAIM :: kbts_language_enum.KBTS_LANGUAGE_KARAIM;
+    KARAKALPAK :: kbts_language_enum.KBTS_LANGUAGE_KARAKALPAK;
+    KARELIAN :: kbts_language_enum.KBTS_LANGUAGE_KARELIAN;
+    KAREN :: kbts_language_enum.KBTS_LANGUAGE_KAREN;
+    KASHMIRI :: kbts_language_enum.KBTS_LANGUAGE_KASHMIRI;
+    KASHUBIAN :: kbts_language_enum.KBTS_LANGUAGE_KASHUBIAN;
+    KATE :: kbts_language_enum.KBTS_LANGUAGE_KATE;
+    KAZAKH :: kbts_language_enum.KBTS_LANGUAGE_KAZAKH;
+    KEBENA :: kbts_language_enum.KBTS_LANGUAGE_KEBENA;
+    KEKCHI :: kbts_language_enum.KBTS_LANGUAGE_KEKCHI;
+    KHAKASS :: kbts_language_enum.KBTS_LANGUAGE_KHAKASS;
+    KHAMTI_SHAN :: kbts_language_enum.KBTS_LANGUAGE_KHAMTI_SHAN;
+    KHAMYANG :: kbts_language_enum.KBTS_LANGUAGE_KHAMYANG;
+    KHANTY_KAZIM :: kbts_language_enum.KBTS_LANGUAGE_KHANTY_KAZIM;
+    KHANTY_SHURISHKAR :: kbts_language_enum.KBTS_LANGUAGE_KHANTY_SHURISHKAR;
+    KHANTY_VAKHI :: kbts_language_enum.KBTS_LANGUAGE_KHANTY_VAKHI;
+    KHASI :: kbts_language_enum.KBTS_LANGUAGE_KHASI;
+    KHENGKHA :: kbts_language_enum.KBTS_LANGUAGE_KHENGKHA;
+    KHINALUG :: kbts_language_enum.KBTS_LANGUAGE_KHINALUG;
+    KHMER :: kbts_language_enum.KBTS_LANGUAGE_KHMER;
+    KHORASANI_TURKIC :: kbts_language_enum.KBTS_LANGUAGE_KHORASANI_TURKIC;
+    KHOWAR :: kbts_language_enum.KBTS_LANGUAGE_KHOWAR;
+    KHUTSURI_GEORGIAN :: kbts_language_enum.KBTS_LANGUAGE_KHUTSURI_GEORGIAN;
+    KICHE :: kbts_language_enum.KBTS_LANGUAGE_KICHE;
+    KIKONGO :: kbts_language_enum.KBTS_LANGUAGE_KIKONGO;
+    KILDIN_SAMI :: kbts_language_enum.KBTS_LANGUAGE_KILDIN_SAMI;
+    KINYARWANDA :: kbts_language_enum.KBTS_LANGUAGE_KINYARWANDA;
+    KIRMANJKI :: kbts_language_enum.KBTS_LANGUAGE_KIRMANJKI;
+    KISII :: kbts_language_enum.KBTS_LANGUAGE_KISII;
+    KITUBA :: kbts_language_enum.KBTS_LANGUAGE_KITUBA;
+    KODAGU :: kbts_language_enum.KBTS_LANGUAGE_KODAGU;
+    KOKNI :: kbts_language_enum.KBTS_LANGUAGE_KOKNI;
+    KOMI :: kbts_language_enum.KBTS_LANGUAGE_KOMI;
+    KOMI_PERMYAK :: kbts_language_enum.KBTS_LANGUAGE_KOMI_PERMYAK;
+    KOMI_ZYRIAN :: kbts_language_enum.KBTS_LANGUAGE_KOMI_ZYRIAN;
+    KOMO :: kbts_language_enum.KBTS_LANGUAGE_KOMO;
+    KOMSO :: kbts_language_enum.KBTS_LANGUAGE_KOMSO;
+    KONGO :: kbts_language_enum.KBTS_LANGUAGE_KONGO;
+    KONKANI :: kbts_language_enum.KBTS_LANGUAGE_KONKANI;
+    KOORETE :: kbts_language_enum.KBTS_LANGUAGE_KOORETE;
+    KOREAN :: kbts_language_enum.KBTS_LANGUAGE_KOREAN;
+    KOREAN_OLD_HANGUL :: kbts_language_enum.KBTS_LANGUAGE_KOREAN_OLD_HANGUL;
+    KORYAK :: kbts_language_enum.KBTS_LANGUAGE_KORYAK;
+    KOSRAEAN :: kbts_language_enum.KBTS_LANGUAGE_KOSRAEAN;
+    KPELLE :: kbts_language_enum.KBTS_LANGUAGE_KPELLE;
+    KPELLE_LIBERIA :: kbts_language_enum.KBTS_LANGUAGE_KPELLE_LIBERIA;
+    KRIO :: kbts_language_enum.KBTS_LANGUAGE_KRIO;
+    KRYMCHAK :: kbts_language_enum.KBTS_LANGUAGE_KRYMCHAK;
+    KUANYAMA :: kbts_language_enum.KBTS_LANGUAGE_KUANYAMA;
+    KUBE :: kbts_language_enum.KBTS_LANGUAGE_KUBE;
+    KUI :: kbts_language_enum.KBTS_LANGUAGE_KUI;
+    KULVI :: kbts_language_enum.KBTS_LANGUAGE_KULVI;
+    KUMAONI :: kbts_language_enum.KBTS_LANGUAGE_KUMAONI;
+    KUMYK :: kbts_language_enum.KBTS_LANGUAGE_KUMYK;
+    KURDISH :: kbts_language_enum.KBTS_LANGUAGE_KURDISH;
+    KURUKH :: kbts_language_enum.KBTS_LANGUAGE_KURUKH;
+    KUY :: kbts_language_enum.KBTS_LANGUAGE_KUY;
+    KWAKWALA :: kbts_language_enum.KBTS_LANGUAGE_KWAKWALA;
+    KYRGYZ :: kbts_language_enum.KBTS_LANGUAGE_KYRGYZ;
+    L_CREE :: kbts_language_enum.KBTS_LANGUAGE_L_CREE;
+    LADAKHI :: kbts_language_enum.KBTS_LANGUAGE_LADAKHI;
+    LADIN :: kbts_language_enum.KBTS_LANGUAGE_LADIN;
+    LADINO :: kbts_language_enum.KBTS_LANGUAGE_LADINO;
+    LAHULI :: kbts_language_enum.KBTS_LANGUAGE_LAHULI;
+    LAK :: kbts_language_enum.KBTS_LANGUAGE_LAK;
+    LAKI :: kbts_language_enum.KBTS_LANGUAGE_LAKI;
+    LAMBANI :: kbts_language_enum.KBTS_LANGUAGE_LAMBANI;
+    LAMPUNG :: kbts_language_enum.KBTS_LANGUAGE_LAMPUNG;
+    LAO :: kbts_language_enum.KBTS_LANGUAGE_LAO;
+    LATIN :: kbts_language_enum.KBTS_LANGUAGE_LATIN;
+    LATVIAN :: kbts_language_enum.KBTS_LANGUAGE_LATVIAN;
+    LAZ :: kbts_language_enum.KBTS_LANGUAGE_LAZ;
+    LELEMI :: kbts_language_enum.KBTS_LANGUAGE_LELEMI;
+    LEZGI :: kbts_language_enum.KBTS_LANGUAGE_LEZGI;
+    LIGURIAN :: kbts_language_enum.KBTS_LANGUAGE_LIGURIAN;
+    LIMBU :: kbts_language_enum.KBTS_LANGUAGE_LIMBU;
+    LIMBURGISH :: kbts_language_enum.KBTS_LANGUAGE_LIMBURGISH;
+    LINGALA :: kbts_language_enum.KBTS_LANGUAGE_LINGALA;
+    LIPO :: kbts_language_enum.KBTS_LANGUAGE_LIPO;
+    LISU :: kbts_language_enum.KBTS_LANGUAGE_LISU;
+    LITHUANIAN :: kbts_language_enum.KBTS_LANGUAGE_LITHUANIAN;
+    LIV :: kbts_language_enum.KBTS_LANGUAGE_LIV;
+    LOJBAN :: kbts_language_enum.KBTS_LANGUAGE_LOJBAN;
+    LOMA :: kbts_language_enum.KBTS_LANGUAGE_LOMA;
+    LOMBARD :: kbts_language_enum.KBTS_LANGUAGE_LOMBARD;
+    LOMWE :: kbts_language_enum.KBTS_LANGUAGE_LOMWE;
+    LOW_MARI :: kbts_language_enum.KBTS_LANGUAGE_LOW_MARI;
+    LOW_SAXON :: kbts_language_enum.KBTS_LANGUAGE_LOW_SAXON;
+    LOWER_SORBIAN :: kbts_language_enum.KBTS_LANGUAGE_LOWER_SORBIAN;
+    LU :: kbts_language_enum.KBTS_LANGUAGE_LU;
+    LUBA_KATANGA :: kbts_language_enum.KBTS_LANGUAGE_LUBA_KATANGA;
+    LUBA_LULUA :: kbts_language_enum.KBTS_LANGUAGE_LUBA_LULUA;
+    LULE_SAMI :: kbts_language_enum.KBTS_LANGUAGE_LULE_SAMI;
+    LUO :: kbts_language_enum.KBTS_LANGUAGE_LUO;
+    LURI :: kbts_language_enum.KBTS_LANGUAGE_LURI;
+    LUSHOOTSEED :: kbts_language_enum.KBTS_LANGUAGE_LUSHOOTSEED;
+    LUXEMBOURGISH :: kbts_language_enum.KBTS_LANGUAGE_LUXEMBOURGISH;
+    LUYIA :: kbts_language_enum.KBTS_LANGUAGE_LUYIA;
+    MACEDONIAN :: kbts_language_enum.KBTS_LANGUAGE_MACEDONIAN;
+    MADURA :: kbts_language_enum.KBTS_LANGUAGE_MADURA;
+    MAGAHI :: kbts_language_enum.KBTS_LANGUAGE_MAGAHI;
+    MAITHILI :: kbts_language_enum.KBTS_LANGUAGE_MAITHILI;
+    MAJANG :: kbts_language_enum.KBTS_LANGUAGE_MAJANG;
+    MAKASAR :: kbts_language_enum.KBTS_LANGUAGE_MAKASAR;
+    MAKHUWA :: kbts_language_enum.KBTS_LANGUAGE_MAKHUWA;
+    MAKONDE :: kbts_language_enum.KBTS_LANGUAGE_MAKONDE;
+    MALAGASY :: kbts_language_enum.KBTS_LANGUAGE_MALAGASY;
+    MALAY :: kbts_language_enum.KBTS_LANGUAGE_MALAY;
+    MALAYALAM :: kbts_language_enum.KBTS_LANGUAGE_MALAYALAM;
+    MALAYALAM_REFORMED :: kbts_language_enum.KBTS_LANGUAGE_MALAYALAM_REFORMED;
+    MALE :: kbts_language_enum.KBTS_LANGUAGE_MALE;
+    MALINKE :: kbts_language_enum.KBTS_LANGUAGE_MALINKE;
+    MALTESE :: kbts_language_enum.KBTS_LANGUAGE_MALTESE;
+    MAM :: kbts_language_enum.KBTS_LANGUAGE_MAM;
+    MANCHU :: kbts_language_enum.KBTS_LANGUAGE_MANCHU;
+    MANDAR :: kbts_language_enum.KBTS_LANGUAGE_MANDAR;
+    MANDINKA :: kbts_language_enum.KBTS_LANGUAGE_MANDINKA;
+    MANINKA :: kbts_language_enum.KBTS_LANGUAGE_MANINKA;
+    MANIPURI :: kbts_language_enum.KBTS_LANGUAGE_MANIPURI;
+    MANO :: kbts_language_enum.KBTS_LANGUAGE_MANO;
+    MANSI :: kbts_language_enum.KBTS_LANGUAGE_MANSI;
+    MANX :: kbts_language_enum.KBTS_LANGUAGE_MANX;
+    MAORI :: kbts_language_enum.KBTS_LANGUAGE_MAORI;
+    MAPUDUNGUN :: kbts_language_enum.KBTS_LANGUAGE_MAPUDUNGUN;
+    MARATHI :: kbts_language_enum.KBTS_LANGUAGE_MARATHI;
+    MARSHALLESE :: kbts_language_enum.KBTS_LANGUAGE_MARSHALLESE;
+    MARWARI :: kbts_language_enum.KBTS_LANGUAGE_MARWARI;
+    MAYAN :: kbts_language_enum.KBTS_LANGUAGE_MAYAN;
+    MAZANDERANI :: kbts_language_enum.KBTS_LANGUAGE_MAZANDERANI;
+    MBEMBE_TIGON :: kbts_language_enum.KBTS_LANGUAGE_MBEMBE_TIGON;
+    MBO :: kbts_language_enum.KBTS_LANGUAGE_MBO;
+    MBUNDU :: kbts_language_enum.KBTS_LANGUAGE_MBUNDU;
+    MEDUMBA :: kbts_language_enum.KBTS_LANGUAGE_MEDUMBA;
+    MEEN :: kbts_language_enum.KBTS_LANGUAGE_MEEN;
+    MENDE :: kbts_language_enum.KBTS_LANGUAGE_MENDE;
+    MERU :: kbts_language_enum.KBTS_LANGUAGE_MERU;
+    MEWATI :: kbts_language_enum.KBTS_LANGUAGE_MEWATI;
+    MINANGKABAU :: kbts_language_enum.KBTS_LANGUAGE_MINANGKABAU;
+    MINJANGBAL :: kbts_language_enum.KBTS_LANGUAGE_MINJANGBAL;
+    MIRANDESE :: kbts_language_enum.KBTS_LANGUAGE_MIRANDESE;
+    MIZO :: kbts_language_enum.KBTS_LANGUAGE_MIZO;
+    MOHAWK :: kbts_language_enum.KBTS_LANGUAGE_MOHAWK;
+    MOKSHA :: kbts_language_enum.KBTS_LANGUAGE_MOKSHA;
+    MOLDAVIAN :: kbts_language_enum.KBTS_LANGUAGE_MOLDAVIAN;
+    MON :: kbts_language_enum.KBTS_LANGUAGE_MON;
+    MONGOLIAN :: kbts_language_enum.KBTS_LANGUAGE_MONGOLIAN;
+    MOOSE_CREE :: kbts_language_enum.KBTS_LANGUAGE_MOOSE_CREE;
+    MORISYEN :: kbts_language_enum.KBTS_LANGUAGE_MORISYEN;
+    MOROCCAN :: kbts_language_enum.KBTS_LANGUAGE_MOROCCAN;
+    MOSSI :: kbts_language_enum.KBTS_LANGUAGE_MOSSI;
+    MUNDARI :: kbts_language_enum.KBTS_LANGUAGE_MUNDARI;
+    MUSCOGEE :: kbts_language_enum.KBTS_LANGUAGE_MUSCOGEE;
+    N_CREE :: kbts_language_enum.KBTS_LANGUAGE_N_CREE;
+    NAGA_ASSAMESE :: kbts_language_enum.KBTS_LANGUAGE_NAGA_ASSAMESE;
+    NAGARI :: kbts_language_enum.KBTS_LANGUAGE_NAGARI;
+    NAHUATL :: kbts_language_enum.KBTS_LANGUAGE_NAHUATL;
+    NANAI :: kbts_language_enum.KBTS_LANGUAGE_NANAI;
+    NASKAPI :: kbts_language_enum.KBTS_LANGUAGE_NASKAPI;
+    NAURUAN :: kbts_language_enum.KBTS_LANGUAGE_NAURUAN;
+    NAVAJO :: kbts_language_enum.KBTS_LANGUAGE_NAVAJO;
+    NDAU :: kbts_language_enum.KBTS_LANGUAGE_NDAU;
+    NDEBELE :: kbts_language_enum.KBTS_LANGUAGE_NDEBELE;
+    NDONGA :: kbts_language_enum.KBTS_LANGUAGE_NDONGA;
+    NEAPOLITAN :: kbts_language_enum.KBTS_LANGUAGE_NEAPOLITAN;
+    NEPALI :: kbts_language_enum.KBTS_LANGUAGE_NEPALI;
+    NEWARI :: kbts_language_enum.KBTS_LANGUAGE_NEWARI;
+    NGBAKA :: kbts_language_enum.KBTS_LANGUAGE_NGBAKA;
+    NIGERIAN_FULFULDE :: kbts_language_enum.KBTS_LANGUAGE_NIGERIAN_FULFULDE;
+    NIMADI :: kbts_language_enum.KBTS_LANGUAGE_NIMADI;
+    NISI :: kbts_language_enum.KBTS_LANGUAGE_NISI;
+    NIUEAN :: kbts_language_enum.KBTS_LANGUAGE_NIUEAN;
+    NKO :: kbts_language_enum.KBTS_LANGUAGE_NKO;
+    NOGAI :: kbts_language_enum.KBTS_LANGUAGE_NOGAI;
+    NORFOLK :: kbts_language_enum.KBTS_LANGUAGE_NORFOLK;
+    NORTH_SLAVEY :: kbts_language_enum.KBTS_LANGUAGE_NORTH_SLAVEY;
+    NORTHERN_EMBERA :: kbts_language_enum.KBTS_LANGUAGE_NORTHERN_EMBERA;
+    NORTHERN_SAMI :: kbts_language_enum.KBTS_LANGUAGE_NORTHERN_SAMI;
+    NORTHERN_SOTHO :: kbts_language_enum.KBTS_LANGUAGE_NORTHERN_SOTHO;
+    NORTHERN_TAI :: kbts_language_enum.KBTS_LANGUAGE_NORTHERN_TAI;
+    NORWAY_HOUSE_CREE :: kbts_language_enum.KBTS_LANGUAGE_NORWAY_HOUSE_CREE;
+    NORWEGIAN :: kbts_language_enum.KBTS_LANGUAGE_NORWEGIAN;
+    NORWEGIAN_NYNORSK :: kbts_language_enum.KBTS_LANGUAGE_NORWEGIAN_NYNORSK;
+    NOVIAL :: kbts_language_enum.KBTS_LANGUAGE_NOVIAL;
+    NUMANGGANG :: kbts_language_enum.KBTS_LANGUAGE_NUMANGGANG;
+    NUNAVIK_INUKTITUT :: kbts_language_enum.KBTS_LANGUAGE_NUNAVIK_INUKTITUT;
+    NUU_CHAH_NULTH :: kbts_language_enum.KBTS_LANGUAGE_NUU_CHAH_NULTH;
+    NYAMWEZI :: kbts_language_enum.KBTS_LANGUAGE_NYAMWEZI;
+    NYANKOLE :: kbts_language_enum.KBTS_LANGUAGE_NYANKOLE;
+    OCCITAN :: kbts_language_enum.KBTS_LANGUAGE_OCCITAN;
+    ODIA :: kbts_language_enum.KBTS_LANGUAGE_ODIA;
+    OJI_CREE :: kbts_language_enum.KBTS_LANGUAGE_OJI_CREE;
+    OJIBWAY :: kbts_language_enum.KBTS_LANGUAGE_OJIBWAY;
+    OLD_IRISH :: kbts_language_enum.KBTS_LANGUAGE_OLD_IRISH;
+    OLD_JAVANESE :: kbts_language_enum.KBTS_LANGUAGE_OLD_JAVANESE;
+    ONEIDA :: kbts_language_enum.KBTS_LANGUAGE_ONEIDA;
+    ONONDAGA :: kbts_language_enum.KBTS_LANGUAGE_ONONDAGA;
+    OROMO :: kbts_language_enum.KBTS_LANGUAGE_OROMO;
+    OSSETIAN :: kbts_language_enum.KBTS_LANGUAGE_OSSETIAN;
+    PA_O_KAREN :: kbts_language_enum.KBTS_LANGUAGE_PA_O_KAREN;
+    PALAUAN :: kbts_language_enum.KBTS_LANGUAGE_PALAUAN;
+    PALAUNG :: kbts_language_enum.KBTS_LANGUAGE_PALAUNG;
+    PALESTINIAN_ARAMAIC :: kbts_language_enum.KBTS_LANGUAGE_PALESTINIAN_ARAMAIC;
+    PALI :: kbts_language_enum.KBTS_LANGUAGE_PALI;
+    PALPA :: kbts_language_enum.KBTS_LANGUAGE_PALPA;
+    PAMPANGAN :: kbts_language_enum.KBTS_LANGUAGE_PAMPANGAN;
+    PANGASINAN :: kbts_language_enum.KBTS_LANGUAGE_PANGASINAN;
+    PAPIAMENTU :: kbts_language_enum.KBTS_LANGUAGE_PAPIAMENTU;
+    PASHTO :: kbts_language_enum.KBTS_LANGUAGE_PASHTO;
+    PATTANI_MALAY :: kbts_language_enum.KBTS_LANGUAGE_PATTANI_MALAY;
+    PENNSYLVANIA_GERMAN :: kbts_language_enum.KBTS_LANGUAGE_PENNSYLVANIA_GERMAN;
+    PERSIAN :: kbts_language_enum.KBTS_LANGUAGE_PERSIAN;
+    PHAKE :: kbts_language_enum.KBTS_LANGUAGE_PHAKE;
+    PICARD :: kbts_language_enum.KBTS_LANGUAGE_PICARD;
+    PIEMONTESE :: kbts_language_enum.KBTS_LANGUAGE_PIEMONTESE;
+    PILAGA :: kbts_language_enum.KBTS_LANGUAGE_PILAGA;
+    PITE_SAMI :: kbts_language_enum.KBTS_LANGUAGE_PITE_SAMI;
+    POCOMCHI :: kbts_language_enum.KBTS_LANGUAGE_POCOMCHI;
+    POHNPEIAN :: kbts_language_enum.KBTS_LANGUAGE_POHNPEIAN;
+    POLISH :: kbts_language_enum.KBTS_LANGUAGE_POLISH;
+    POLYTONIC_GREEK :: kbts_language_enum.KBTS_LANGUAGE_POLYTONIC_GREEK;
+    PORTUGUESE :: kbts_language_enum.KBTS_LANGUAGE_PORTUGUESE;
+    PROVENCAL :: kbts_language_enum.KBTS_LANGUAGE_PROVENCAL;
+    PUNJABI :: kbts_language_enum.KBTS_LANGUAGE_PUNJABI;
+    QUECHUA :: kbts_language_enum.KBTS_LANGUAGE_QUECHUA;
+    QUECHUA_BOLIVIA :: kbts_language_enum.KBTS_LANGUAGE_QUECHUA_BOLIVIA;
+    QUECHUA_ECUADOR :: kbts_language_enum.KBTS_LANGUAGE_QUECHUA_ECUADOR;
+    QUECHUA_PERU :: kbts_language_enum.KBTS_LANGUAGE_QUECHUA_PERU;
+    R_CREE :: kbts_language_enum.KBTS_LANGUAGE_R_CREE;
+    RAJASTHANI :: kbts_language_enum.KBTS_LANGUAGE_RAJASTHANI;
+    RAKHINE :: kbts_language_enum.KBTS_LANGUAGE_RAKHINE;
+    RAROTONGAN :: kbts_language_enum.KBTS_LANGUAGE_RAROTONGAN;
+    REJANG :: kbts_language_enum.KBTS_LANGUAGE_REJANG;
+    RIANG :: kbts_language_enum.KBTS_LANGUAGE_RIANG;
+    RIPUARIAN :: kbts_language_enum.KBTS_LANGUAGE_RIPUARIAN;
+    RITARUNGO :: kbts_language_enum.KBTS_LANGUAGE_RITARUNGO;
+    ROHINGYA :: kbts_language_enum.KBTS_LANGUAGE_ROHINGYA;
+    ROMANIAN :: kbts_language_enum.KBTS_LANGUAGE_ROMANIAN;
+    ROMANSH :: kbts_language_enum.KBTS_LANGUAGE_ROMANSH;
+    ROMANY :: kbts_language_enum.KBTS_LANGUAGE_ROMANY;
+    ROTUMAN :: kbts_language_enum.KBTS_LANGUAGE_ROTUMAN;
+    RUNDI :: kbts_language_enum.KBTS_LANGUAGE_RUNDI;
+    RUSSIAN :: kbts_language_enum.KBTS_LANGUAGE_RUSSIAN;
+    RUSSIAN_BURIAT :: kbts_language_enum.KBTS_LANGUAGE_RUSSIAN_BURIAT;
+    RUSYN :: kbts_language_enum.KBTS_LANGUAGE_RUSYN;
+    SADRI :: kbts_language_enum.KBTS_LANGUAGE_SADRI;
+    SAKHA :: kbts_language_enum.KBTS_LANGUAGE_SAKHA;
+    SAMOAN :: kbts_language_enum.KBTS_LANGUAGE_SAMOAN;
+    SAMOGITIAN :: kbts_language_enum.KBTS_LANGUAGE_SAMOGITIAN;
+    SAN_BLAS_KUNA :: kbts_language_enum.KBTS_LANGUAGE_SAN_BLAS_KUNA;
+    SANGO :: kbts_language_enum.KBTS_LANGUAGE_SANGO;
+    SANSKRIT :: kbts_language_enum.KBTS_LANGUAGE_SANSKRIT;
+    SANTALI :: kbts_language_enum.KBTS_LANGUAGE_SANTALI;
+    SARAIKI :: kbts_language_enum.KBTS_LANGUAGE_SARAIKI;
+    SARDINIAN :: kbts_language_enum.KBTS_LANGUAGE_SARDINIAN;
+    SASAK :: kbts_language_enum.KBTS_LANGUAGE_SASAK;
+    SATERLAND_FRISIAN :: kbts_language_enum.KBTS_LANGUAGE_SATERLAND_FRISIAN;
+    SAYISI :: kbts_language_enum.KBTS_LANGUAGE_SAYISI;
+    SCOTS :: kbts_language_enum.KBTS_LANGUAGE_SCOTS;
+    SCOTTISH_GAELIC :: kbts_language_enum.KBTS_LANGUAGE_SCOTTISH_GAELIC;
+    SEKOTA :: kbts_language_enum.KBTS_LANGUAGE_SEKOTA;
+    SELKUP :: kbts_language_enum.KBTS_LANGUAGE_SELKUP;
+    SENA :: kbts_language_enum.KBTS_LANGUAGE_SENA;
+    SENECA :: kbts_language_enum.KBTS_LANGUAGE_SENECA;
+    SERBIAN :: kbts_language_enum.KBTS_LANGUAGE_SERBIAN;
+    SERER :: kbts_language_enum.KBTS_LANGUAGE_SERER;
+    SGAW_KAREN :: kbts_language_enum.KBTS_LANGUAGE_SGAW_KAREN;
+    SHAN :: kbts_language_enum.KBTS_LANGUAGE_SHAN;
+    SHONA :: kbts_language_enum.KBTS_LANGUAGE_SHONA;
+    SIBE :: kbts_language_enum.KBTS_LANGUAGE_SIBE;
+    SICILIAN :: kbts_language_enum.KBTS_LANGUAGE_SICILIAN;
+    SIDAMO :: kbts_language_enum.KBTS_LANGUAGE_SIDAMO;
+    SILESIAN :: kbts_language_enum.KBTS_LANGUAGE_SILESIAN;
+    SILTE_GURAGE :: kbts_language_enum.KBTS_LANGUAGE_SILTE_GURAGE;
+    SINDHI :: kbts_language_enum.KBTS_LANGUAGE_SINDHI;
+    SINHALA :: kbts_language_enum.KBTS_LANGUAGE_SINHALA;
+    SKOLT_SAMI :: kbts_language_enum.KBTS_LANGUAGE_SKOLT_SAMI;
+    SLAVEY :: kbts_language_enum.KBTS_LANGUAGE_SLAVEY;
+    SLOVAK :: kbts_language_enum.KBTS_LANGUAGE_SLOVAK;
+    SLOVENIAN :: kbts_language_enum.KBTS_LANGUAGE_SLOVENIAN;
+    SMALL_FLOWERY_MIAO :: kbts_language_enum.KBTS_LANGUAGE_SMALL_FLOWERY_MIAO;
+    SODO_GURAGE :: kbts_language_enum.KBTS_LANGUAGE_SODO_GURAGE;
+    SOGA :: kbts_language_enum.KBTS_LANGUAGE_SOGA;
+    SOMALI :: kbts_language_enum.KBTS_LANGUAGE_SOMALI;
+    SONGE :: kbts_language_enum.KBTS_LANGUAGE_SONGE;
+    SONINKE :: kbts_language_enum.KBTS_LANGUAGE_SONINKE;
+    SOUTH_SLAVEY :: kbts_language_enum.KBTS_LANGUAGE_SOUTH_SLAVEY;
+    SOUTHERN_KIWAI :: kbts_language_enum.KBTS_LANGUAGE_SOUTHERN_KIWAI;
+    SOUTHERN_SAMI :: kbts_language_enum.KBTS_LANGUAGE_SOUTHERN_SAMI;
+    SOUTHERN_SOTHO :: kbts_language_enum.KBTS_LANGUAGE_SOUTHERN_SOTHO;
+    SPANISH :: kbts_language_enum.KBTS_LANGUAGE_SPANISH;
+    STANDARD_MOROCCAN_TAMAZIGHT :: kbts_language_enum.KBTS_LANGUAGE_STANDARD_MOROCCAN_TAMAZIGHT;
+    STRAITS_SALISH :: kbts_language_enum.KBTS_LANGUAGE_STRAITS_SALISH;
+    SUKUMA :: kbts_language_enum.KBTS_LANGUAGE_SUKUMA;
+    SUNDANESE :: kbts_language_enum.KBTS_LANGUAGE_SUNDANESE;
+    SURI :: kbts_language_enum.KBTS_LANGUAGE_SURI;
+    SUTU :: kbts_language_enum.KBTS_LANGUAGE_SUTU;
+    SVAN :: kbts_language_enum.KBTS_LANGUAGE_SVAN;
+    SWADAYA_ARAMAIC :: kbts_language_enum.KBTS_LANGUAGE_SWADAYA_ARAMAIC;
+    SWAHILI :: kbts_language_enum.KBTS_LANGUAGE_SWAHILI;
+    SWATI :: kbts_language_enum.KBTS_LANGUAGE_SWATI;
+    SWEDISH :: kbts_language_enum.KBTS_LANGUAGE_SWEDISH;
+    SYLHETI :: kbts_language_enum.KBTS_LANGUAGE_SYLHETI;
+    SYRIAC :: kbts_language_enum.KBTS_LANGUAGE_SYRIAC;
+    SYRIAC_EASTERN :: kbts_language_enum.KBTS_LANGUAGE_SYRIAC_EASTERN;
+    SYRIAC_ESTRANGELA :: kbts_language_enum.KBTS_LANGUAGE_SYRIAC_ESTRANGELA;
+    SYRIAC_WESTERN :: kbts_language_enum.KBTS_LANGUAGE_SYRIAC_WESTERN;
+    TABASARAN :: kbts_language_enum.KBTS_LANGUAGE_TABASARAN;
+    TACHELHIT :: kbts_language_enum.KBTS_LANGUAGE_TACHELHIT;
+    TAGALOG :: kbts_language_enum.KBTS_LANGUAGE_TAGALOG;
+    TAHAGGART_TAMAHAQ :: kbts_language_enum.KBTS_LANGUAGE_TAHAGGART_TAMAHAQ;
+    TAHITIAN :: kbts_language_enum.KBTS_LANGUAGE_TAHITIAN;
+    TAI_LAING :: kbts_language_enum.KBTS_LANGUAGE_TAI_LAING;
+    TAJIKI :: kbts_language_enum.KBTS_LANGUAGE_TAJIKI;
+    TALYSH :: kbts_language_enum.KBTS_LANGUAGE_TALYSH;
+    TAMASHEK :: kbts_language_enum.KBTS_LANGUAGE_TAMASHEK;
+    TAMASHEQ :: kbts_language_enum.KBTS_LANGUAGE_TAMASHEQ;
+    TAMAZIGHT :: kbts_language_enum.KBTS_LANGUAGE_TAMAZIGHT;
+    TAMIL :: kbts_language_enum.KBTS_LANGUAGE_TAMIL;
+    TARIFIT :: kbts_language_enum.KBTS_LANGUAGE_TARIFIT;
+    TATAR :: kbts_language_enum.KBTS_LANGUAGE_TATAR;
+    TAWALLAMMAT_TAMAJAQ :: kbts_language_enum.KBTS_LANGUAGE_TAWALLAMMAT_TAMAJAQ;
+    TAY :: kbts_language_enum.KBTS_LANGUAGE_TAY;
+    TAYART_TAMAJEQ :: kbts_language_enum.KBTS_LANGUAGE_TAYART_TAMAJEQ;
+    TELUGU :: kbts_language_enum.KBTS_LANGUAGE_TELUGU;
+    TEMNE :: kbts_language_enum.KBTS_LANGUAGE_TEMNE;
+    TETUM :: kbts_language_enum.KBTS_LANGUAGE_TETUM;
+    TH_CREE :: kbts_language_enum.KBTS_LANGUAGE_TH_CREE;
+    THAI :: kbts_language_enum.KBTS_LANGUAGE_THAI;
+    THAILAND_MON :: kbts_language_enum.KBTS_LANGUAGE_THAILAND_MON;
+    THOMPSON :: kbts_language_enum.KBTS_LANGUAGE_THOMPSON;
+    TIBETAN :: kbts_language_enum.KBTS_LANGUAGE_TIBETAN;
+    TIGRE :: kbts_language_enum.KBTS_LANGUAGE_TIGRE;
+    TIGRINYA :: kbts_language_enum.KBTS_LANGUAGE_TIGRINYA;
+    TIV :: kbts_language_enum.KBTS_LANGUAGE_TIV;
+    TLINGIT :: kbts_language_enum.KBTS_LANGUAGE_TLINGIT;
+    TOBO :: kbts_language_enum.KBTS_LANGUAGE_TOBO;
+    TODO :: kbts_language_enum.KBTS_LANGUAGE_TODO;
+    TOK_PISIN :: kbts_language_enum.KBTS_LANGUAGE_TOK_PISIN;
+    TOMA :: kbts_language_enum.KBTS_LANGUAGE_TOMA;
+    TONGA :: kbts_language_enum.KBTS_LANGUAGE_TONGA;
+    TONGAN :: kbts_language_enum.KBTS_LANGUAGE_TONGAN;
+    TORKI :: kbts_language_enum.KBTS_LANGUAGE_TORKI;
+    TSHANGLA :: kbts_language_enum.KBTS_LANGUAGE_TSHANGLA;
+    TSONGA :: kbts_language_enum.KBTS_LANGUAGE_TSONGA;
+    TSWANA :: kbts_language_enum.KBTS_LANGUAGE_TSWANA;
+    TULU :: kbts_language_enum.KBTS_LANGUAGE_TULU;
+    TUMBUKA :: kbts_language_enum.KBTS_LANGUAGE_TUMBUKA;
+    TUNDRA_ENETS :: kbts_language_enum.KBTS_LANGUAGE_TUNDRA_ENETS;
+    TURKISH :: kbts_language_enum.KBTS_LANGUAGE_TURKISH;
+    TURKMEN :: kbts_language_enum.KBTS_LANGUAGE_TURKMEN;
+    TUROYO_ARAMAIC :: kbts_language_enum.KBTS_LANGUAGE_TUROYO_ARAMAIC;
+    TUSCARORA :: kbts_language_enum.KBTS_LANGUAGE_TUSCARORA;
+    TUVALU :: kbts_language_enum.KBTS_LANGUAGE_TUVALU;
+    TUVIN :: kbts_language_enum.KBTS_LANGUAGE_TUVIN;
+    TWI :: kbts_language_enum.KBTS_LANGUAGE_TWI;
+    TZOTZIL :: kbts_language_enum.KBTS_LANGUAGE_TZOTZIL;
+    UDI :: kbts_language_enum.KBTS_LANGUAGE_UDI;
+    UDMURT :: kbts_language_enum.KBTS_LANGUAGE_UDMURT;
+    UKRAINIAN :: kbts_language_enum.KBTS_LANGUAGE_UKRAINIAN;
+    UMBUNDU :: kbts_language_enum.KBTS_LANGUAGE_UMBUNDU;
+    UME_SAMI :: kbts_language_enum.KBTS_LANGUAGE_UME_SAMI;
+    UPPER_SAXON :: kbts_language_enum.KBTS_LANGUAGE_UPPER_SAXON;
+    UPPER_SORBIAN :: kbts_language_enum.KBTS_LANGUAGE_UPPER_SORBIAN;
+    URALIC_PHONETIC :: kbts_language_enum.KBTS_LANGUAGE_URALIC_PHONETIC;
+    URDU :: kbts_language_enum.KBTS_LANGUAGE_URDU;
+    UYGHUR :: kbts_language_enum.KBTS_LANGUAGE_UYGHUR;
+    UZBEK :: kbts_language_enum.KBTS_LANGUAGE_UZBEK;
+    VENDA :: kbts_language_enum.KBTS_LANGUAGE_VENDA;
+    VENETIAN :: kbts_language_enum.KBTS_LANGUAGE_VENETIAN;
+    VIETNAMESE :: kbts_language_enum.KBTS_LANGUAGE_VIETNAMESE;
+    VLAX_ROMANI :: kbts_language_enum.KBTS_LANGUAGE_VLAX_ROMANI;
+    VOLAPUK :: kbts_language_enum.KBTS_LANGUAGE_VOLAPUK;
+    VORO :: kbts_language_enum.KBTS_LANGUAGE_VORO;
+    WA :: kbts_language_enum.KBTS_LANGUAGE_WA;
+    WACI_GBE :: kbts_language_enum.KBTS_LANGUAGE_WACI_GBE;
+    WAGDI :: kbts_language_enum.KBTS_LANGUAGE_WAGDI;
+    WAKHI :: kbts_language_enum.KBTS_LANGUAGE_WAKHI;
+    WALLOON :: kbts_language_enum.KBTS_LANGUAGE_WALLOON;
+    WARAY_WARAY :: kbts_language_enum.KBTS_LANGUAGE_WARAY_WARAY;
+    WAYANAD_CHETTI :: kbts_language_enum.KBTS_LANGUAGE_WAYANAD_CHETTI;
+    WAYUU :: kbts_language_enum.KBTS_LANGUAGE_WAYUU;
+    WELSH :: kbts_language_enum.KBTS_LANGUAGE_WELSH;
+    WENDAT :: kbts_language_enum.KBTS_LANGUAGE_WENDAT;
+    WEST_CREE :: kbts_language_enum.KBTS_LANGUAGE_WEST_CREE;
+    WESTERN_CHAM :: kbts_language_enum.KBTS_LANGUAGE_WESTERN_CHAM;
+    WESTERN_KAYAH :: kbts_language_enum.KBTS_LANGUAGE_WESTERN_KAYAH;
+    WESTERN_PANJABI :: kbts_language_enum.KBTS_LANGUAGE_WESTERN_PANJABI;
+    WESTERN_PWO_KAREN :: kbts_language_enum.KBTS_LANGUAGE_WESTERN_PWO_KAREN;
+    WOLOF :: kbts_language_enum.KBTS_LANGUAGE_WOLOF;
+    WOODS_CREE :: kbts_language_enum.KBTS_LANGUAGE_WOODS_CREE;
+    WUDING_LUQUAN_YI :: kbts_language_enum.KBTS_LANGUAGE_WUDING_LUQUAN_YI;
+    WYANDOT :: kbts_language_enum.KBTS_LANGUAGE_WYANDOT;
+    XHOSA :: kbts_language_enum.KBTS_LANGUAGE_XHOSA;
+    Y_CREE :: kbts_language_enum.KBTS_LANGUAGE_Y_CREE;
+    YAO :: kbts_language_enum.KBTS_LANGUAGE_YAO;
+    YAPESE :: kbts_language_enum.KBTS_LANGUAGE_YAPESE;
+    YI_CLASSIC :: kbts_language_enum.KBTS_LANGUAGE_YI_CLASSIC;
+    YI_MODERN :: kbts_language_enum.KBTS_LANGUAGE_YI_MODERN;
+    YIDDISH :: kbts_language_enum.KBTS_LANGUAGE_YIDDISH;
+    YORUBA :: kbts_language_enum.KBTS_LANGUAGE_YORUBA;
+    ZAMBOANGA_CHAVACANO :: kbts_language_enum.KBTS_LANGUAGE_ZAMBOANGA_CHAVACANO;
+    ZANDE :: kbts_language_enum.KBTS_LANGUAGE_ZANDE;
+    ZARMA :: kbts_language_enum.KBTS_LANGUAGE_ZARMA;
+    ZAZAKI :: kbts_language_enum.KBTS_LANGUAGE_ZAZAKI;
+    ZEALANDIC :: kbts_language_enum.KBTS_LANGUAGE_ZEALANDIC;
+    ZHUANG :: kbts_language_enum.KBTS_LANGUAGE_ZHUANG;
+    ZULU :: kbts_language_enum.KBTS_LANGUAGE_ZULU;
 };
 // -1 in values means it should be inferred by forbear
 Complete_Style :: struct {
@@ -3347,33 +3706,33 @@ Complete_Style :: struct {
 };
 
 Base_Style :: struct {
-    font:           *Font;
-    language:       Language       = .DONT_KNOW;
+    font: *Font;
+    language: Language = .DONT_KNOW;
     text_direction: Text_Direction = .DONT_KNOW;
-    color:          Vector4        = Vector4.{ 1.0, 1.0, 1.0, 1.0 };
-    font_size:      float          = 16.0;
-    font_weight:    u16            = 600;
-    line_height:    Line_Height    = Line_Height.{ kind = .PERCENTAGE, percentage = 1.0 };
-    text_wrapping:  Text_Wrapping  = .WORD;
-    cursor:         Cursor         = .DEFAULT;
+    color: Vector4 = Vector4.{ 1.0, 1.0, 1.0, 1.0 };
+    font_size: float = 16.0;
+    font_weight: u16 = 600;
+    line_height: Line_Height = Line_Height.{ kind = .PERCENTAGE, percentage = 1.0 };
+    text_wrapping: Text_Wrapping = .WORD;
+    cursor: Cursor = .DEFAULT;
 };
 
 from :: (style: Complete_Style) -> Base_Style {
     return Base_Style.{
-        font           = style.font,
-        language       = style.language,
+        font = style.font,
+        language = style.language,
         text_direction = style.text_direction,
-        color          = style.color,
-        font_size      = style.font_size,
-        font_weight    = style.font_weight,
-        line_height    = style.line_height,
-        text_wrapping  = style.text_wrapping,
-        cursor         = style.cursor,
+        color = style.color,
+        font_size = style.font_size,
+        font_weight = style.font_weight,
+        line_height = style.line_height,
+        text_wrapping = style.text_wrapping,
+        cursor = style.cursor,
     };
 }
 
 Gradient_Stop :: struct {
-    color:    Vector4;
+    color: Vector4;
     // Position along the gradient in the [0, 1] range.
     position: float;
 } #no_padding;
@@ -3381,18 +3740,18 @@ angle :: (degrees: float) -> Vector2 {
     radians := degrees * Math.PI / 180.0;
     return Vector2.{ x = Math.sin(radians), y = -Math.cos(radians)};
 }
-to_top          :: () -> Vector2 { return Vector2.{ x = 0, y = -1 }; }
-to_bottom       :: () -> Vector2 { return Vector2.{ x = 0, y = 1 }; }
-to_left         :: () -> Vector2 { return Vector2.{ x = -1, y = 0 }; }
-to_right        :: () -> Vector2 { return Vector2.{ x = 1, y = 0 }; }
-to_top_left     :: () -> Vector2 { return Vector2.{ x = xx -Math.SQRTH, y = xx -Math.SQRTH }; }
-to_top_right    :: () -> Vector2 { return Vector2.{ x = xx Math.SQRTH, y = xx -Math.SQRTH }; }
-to_bottom_left  :: () -> Vector2 { return Vector2.{ x = xx -Math.SQRTH, y = xx Math.SQRTH }; }
+to_top :: () -> Vector2 { return Vector2.{ x = 0, y = -1 }; }
+to_bottom :: () -> Vector2 { return Vector2.{ x = 0, y = 1 }; }
+to_left :: () -> Vector2 { return Vector2.{ x = -1, y = 0 }; }
+to_right :: () -> Vector2 { return Vector2.{ x = 1, y = 0 }; }
+to_top_left :: () -> Vector2 { return Vector2.{ x = xx -Math.SQRTH, y = xx -Math.SQRTH }; }
+to_top_right :: () -> Vector2 { return Vector2.{ x = xx Math.SQRTH, y = xx -Math.SQRTH }; }
+to_bottom_left :: () -> Vector2 { return Vector2.{ x = xx -Math.SQRTH, y = xx Math.SQRTH }; }
 to_bottom_right :: () -> Vector2 { return Vector2.{ x = xx Math.SQRTH, y = xx Math.SQRTH }; }
 Linear_Gradient :: struct {
     // Stops define where each color sits along the gradient; positions are expected to be monotonically increasing within the
     // [0, 1] range.
-    stops:     []Gradient_Stop;
+    stops: []Gradient_Stop;
     // Which way the gradient flows. Defaults to left-to-right.
     direction: Vector2;
 };
@@ -3407,20 +3766,30 @@ Background :: struct {
     kind: Kind;
     union {
         // image: *Graphics.Image,
-        color:    Vector4;
+        color: Vector4;
         // A linear gradient across the element. Defaults to flowing left-to-right; set `direction` to change which way it runs.
         // See `Linear_Gradient`.
         gradient: Linear_Gradient;
     }
 };
-rgb  :: (r: float, g: float, b: float) -> Vector4 { return Vector4.{r / 255.0, g / 255.0, b / 255.0, 1.0}; }
+rgb :: (
+    r: float,
+    g: float,
+    b: float
+) -> Vector4 { return Vector4.{r / 255.0, g / 255.0, b / 255.0, 1.0}; }
 rgba :: (r: float, g: float, b: float) -> Vector4 { return rgb(r, g, b); }
-rgba :: (r: float, g: float, b: float, a: float) -> Vector4 { return Vector4.{r / 255.0, g / 255.0, b / 255.0, a}; }
+rgba :: (
+    r: float,
+    g: float,
+    b: float,
+    a: float
+) -> Vector4 { return Vector4.{r / 255.0, g / 255.0, b / 255.0, a}; }
 hex :: ($code: string) -> Vector4 {
     COLOR :: #run -> Vector4 {
         digits := code;
         if digits.count > 0 && digits[0] == #char "#" then advance(*digits);
-        assert(digits.count == 6 || digits.count == 8, "hex: expected #RRGGBB or #RRGGBBAA, got \"%\"", code);
+        assert(   digits.count == 6
+               || digits.count == 8, "hex: expected #RRGGBB or #RRGGBBAA, got \"%\"", code);
         channels := Vector4.{w = 1};
         for i: 0..digits.count / 2 - 1 {
             value := 0;
@@ -3429,7 +3798,12 @@ hex :: ($code: string) -> Vector4 {
                 if c >= #char "0" && c <= #char "9" value = value * 16 + c - #char "0";
                 else if c >= #char "a" && c <= #char "f" value = value * 16 + c - #char "a" + 10;
                 else if c >= #char "A" && c <= #char "F" value = value * 16 + c - #char "A" + 10;
-                else assert(false, "hex: '%' is not a hexadecimal digit in \"%\"", string.{1, *digits[i * 2 + j]}, code);
+                else assert(
+                    false,
+                    "hex: '%' is not a hexadecimal digit in \"%\"",
+                    string.{1, *digits[i * 2 + j]},
+                    code
+                );
             }
             channels.component[i] = value / 255.0;
         }
@@ -3437,7 +3811,7 @@ hex :: ($code: string) -> Vector4 {
     };
     return COLOR;
 }
-color    :: (value: Vector4) -> Background { return Background.{ kind = .COLOR, color = value }; }
+color :: (value: Vector4) -> Background { return Background.{ kind = .COLOR, color = value }; }
 gradient :: (value: Linear_Gradient) -> Background { return Background.{ kind = .GRADIENT, gradient = value }; }
 
 Corner :: enum u8 { TOP_LEFT; TOP_RIGHT; BOTTOM_LEFT; BOTTOM_RIGHT; };
@@ -3447,158 +3821,164 @@ Placement :: struct {
     kind: Kind;
     corner: Corner;
     union {
-        fixed:    Vector2;
+        fixed: Vector2;
         relative: Vector2;
     }
 };
-flow     :: () -> Placement { return Placement.{ kind = .FLOW }; }
-fixed    :: (value: Vector2, corner := Corner.TOP_LEFT) -> Placement { return Placement.{ kind = .FIXED, corner = corner, fixed = value }; }
-relative :: (value: Vector2, corner := Corner.TOP_LEFT) -> Placement { return Placement.{ kind = .RELATIVE, corner = corner, relative = value }; }
+flow :: () -> Placement { return Placement.{ kind = .FLOW }; }
+fixed :: (
+    value: Vector2,
+    corner := Corner.TOP_LEFT
+) -> Placement { return Placement.{ kind = .FIXED, corner = corner, fixed = value }; }
+relative :: (
+    value: Vector2,
+    corner := Corner.TOP_LEFT
+) -> Placement { return Placement.{ kind = .RELATIVE, corner = corner, relative = value }; }
 
-UNSET       :: 0xFF;
+UNSET :: 0xFF;
 VECTOR2_NAN :: Vector2.{ x = FLOAT32_NAN, y = FLOAT32_NAN };
 VECTOR4_NAN :: Vector4.{ x = FLOAT32_NAN, y = FLOAT32_NAN, z = FLOAT32_NAN, w = FLOAT32_NAN };
-SIDES_NAN   :: Sides.{ x = VECTOR2_NAN, y = VECTOR2_NAN };
+SIDES_NAN :: Sides.{ x = VECTOR2_NAN, y = VECTOR2_NAN };
 Style :: struct {
     background: Background = Background.{ kind = UNSET };
 
-    color:         Vector4      = VECTOR4_NAN;
-    border_radius: float        = FLOAT32_NAN;
-    border_color:  Vector4      = VECTOR4_NAN;
-    border_width:  Border_Width = SIDES_NAN;
-    border_style:  Border_Style = UNSET;
+    color: Vector4 = VECTOR4_NAN;
+    border_radius: float = FLOAT32_NAN;
+    border_color: Vector4 = VECTOR4_NAN;
+    border_width: Border_Width = SIDES_NAN;
+    border_style: Border_Style = UNSET;
 
     shadow: Shadow = Shadow.{
-        offset      = SIDES_NAN,
+        offset = SIDES_NAN,
         blur_radius = FLOAT32_NAN,
-        spread      = FLOAT32_NAN,
-        color       = VECTOR4_NAN,
+        spread = FLOAT32_NAN,
+        color = VECTOR4_NAN,
     };
 
-    font:          *Font;
-    font_weight:   u16           = 0;
-    font_size:     float         = FLOAT32_NAN;
-    line_height:   Line_Height   = Line_Height.{ kind = UNSET };
+    font: *Font;
+    font_weight: u16 = 0;
+    font_size: float = FLOAT32_NAN;
+    line_height: Line_Height = Line_Height.{ kind = UNSET };
     text_wrapping: Text_Wrapping = UNSET;
 
-    language:       Language       = UNSET;
+    language: Language = UNSET;
     text_direction: Text_Direction = UNSET;
 
     cursor: Cursor = UNSET;
 
     // TO-DO: use this. We're currently not using this for anything I think this can wrap, without having to flow with text.
     // Flowing with text is meant for text decorations and such, which can be done with a text builder API
-    overflow:  Overflow  = UNSET;
+    overflow: Overflow = UNSET;
     placement: Placement = Placement.{ kind = UNSET };
-    z_index:   u16       = U16_MAX;
+    z_index: u16 = U16_MAX;
 
-    min_width:  float  = FLOAT32_NAN;
-    max_width:  float  = FLOAT32_NAN;
-    width:      Sizing = Sizing.{ kind = UNSET };
-    min_height: float  = FLOAT32_NAN;
-    max_height: float  = FLOAT32_NAN;
-    height:     Sizing = Sizing.{ kind = UNSET };
+    min_width: float = FLOAT32_NAN;
+    max_width: float = FLOAT32_NAN;
+    width: Sizing = Sizing.{ kind = UNSET };
+    min_height: float = FLOAT32_NAN;
+    max_height: float = FLOAT32_NAN;
+    height: Sizing = Sizing.{ kind = UNSET };
 
-    translate:       Vector2 = VECTOR2_NAN;
+    translate: Vector2 = VECTOR2_NAN;
     children_offset: Vector2 = VECTOR2_NAN;
 
     padding: Padding = SIDES_NAN;
-    margin:  Margin  = SIDES_NAN;
+    margin: Margin = SIDES_NAN;
 
     x_justification: Alignment = UNSET;
     y_justification: Alignment = UNSET;
-    direction:       Direction = UNSET;
+    direction: Direction = UNSET;
 };
 
 // TO-DO: support multiple overwriter values, like the common `cn` utility in web circles
 overwrite :: (overwritten: Style, overwriter: Style) -> Style {
     result := overwriter;
 
-    if result.background.kind == xx UNSET  result.background = overwritten.background;
+    if result.background.kind == xx UNSET result.background = overwritten.background;
 
-    if isnan(result.color.x)  result.color                  = overwritten.color;
-    if isnan(result.border_radius)  result.border_radius    = overwritten.border_radius;
-    if isnan(result.border_color.x)  result.border_color    = overwritten.border_color;
-    if isnan(result.border_width.x.x)  result.border_width  = overwritten.border_width;
-    if result.border_style == xx UNSET  result.border_style = overwritten.border_style;
+    if isnan(result.color.x) result.color = overwritten.color;
+    if isnan(result.border_radius) result.border_radius = overwritten.border_radius;
+    if isnan(result.border_color.x) result.border_color = overwritten.border_color;
+    if isnan(result.border_width.x.x) result.border_width = overwritten.border_width;
+    if result.border_style == xx UNSET result.border_style = overwritten.border_style;
 
-    if isnan(result.shadow.blur_radius)  result.shadow = overwritten.shadow;
+    if isnan(result.shadow.blur_radius) result.shadow = overwritten.shadow;
 
-    if result.font == null  result.font                        = overwritten.font;
-    if result.language == UNSET result.language                = overwritten.language;
-    if result.text_direction == UNSET result.text_direction    = overwritten.text_direction;
-    if result.font_weight == 0  result.font_weight             = overwritten.font_weight;
-    if isnan(result.font_size)  result.font_size               = overwritten.font_size;
-    if result.line_height.kind == xx UNSET  result.line_height = overwritten.line_height;
-    if result.text_wrapping == xx UNSET  result.text_wrapping  = overwritten.text_wrapping;
-    if result.cursor == xx UNSET  result.cursor                = overwritten.cursor;
+    if result.font == null result.font = overwritten.font;
+    if result.language == UNSET result.language = overwritten.language;
+    if result.text_direction == UNSET result.text_direction = overwritten.text_direction;
+    if result.font_weight == 0 result.font_weight = overwritten.font_weight;
+    if isnan(result.font_size) result.font_size = overwritten.font_size;
+    if result.line_height.kind == xx UNSET result.line_height = overwritten.line_height;
+    if result.text_wrapping == xx UNSET result.text_wrapping = overwritten.text_wrapping;
+    if result.cursor == xx UNSET result.cursor = overwritten.cursor;
 
-    if result.overflow == xx UNSET  result.overflow        = overwritten.overflow;
-    if result.placement.kind == xx UNSET  result.placement = overwritten.placement;
-    if result.z_index == U16_MAX  result.z_index           = overwritten.z_index;
+    if result.overflow == xx UNSET result.overflow = overwritten.overflow;
+    if result.placement.kind == xx UNSET result.placement = overwritten.placement;
+    if result.z_index == U16_MAX result.z_index = overwritten.z_index;
 
-    if isnan(result.min_width)  result.min_width     = overwritten.min_width;
-    if isnan(result.max_width)  result.max_width     = overwritten.max_width;
-    if result.width.kind == xx UNSET  result.width   = overwritten.width;
-    if isnan(result.min_height)  result.min_height   = overwritten.min_height;
-    if isnan(result.max_height)  result.max_height   = overwritten.max_height;
-    if result.height.kind == xx UNSET  result.height = overwritten.height;
+    if isnan(result.min_width) result.min_width = overwritten.min_width;
+    if isnan(result.max_width) result.max_width = overwritten.max_width;
+    if result.width.kind == xx UNSET result.width = overwritten.width;
+    if isnan(result.min_height) result.min_height = overwritten.min_height;
+    if isnan(result.max_height) result.max_height = overwritten.max_height;
+    if result.height.kind == xx UNSET result.height = overwritten.height;
 
-    if isnan(result.translate.x)  result.translate             = overwritten.translate;
-    if isnan(result.children_offset.x)  result.children_offset = overwritten.children_offset;
+    if isnan(result.translate.x) result.translate = overwritten.translate;
+    if isnan(result.children_offset.x) result.children_offset = overwritten.children_offset;
 
-    if isnan(result.padding.x.x)  result.padding = overwritten.padding;
-    if isnan(result.margin.x.x)  result.margin   = overwritten.margin;
+    if isnan(result.padding.x.x) result.padding = overwritten.padding;
+    if isnan(result.margin.x.x) result.margin = overwritten.margin;
 
-    if result.x_justification == xx UNSET  result.x_justification = overwritten.x_justification;
-    if result.y_justification == xx UNSET  result.y_justification = overwritten.y_justification;
-    if result.direction == xx UNSET  result.direction             = overwritten.direction;
+    if result.x_justification == xx UNSET result.x_justification = overwritten.x_justification;
+    if result.y_justification == xx UNSET result.y_justification = overwritten.y_justification;
+    if result.direction == xx UNSET result.direction = overwritten.direction;
 
     return result;
 }
 
 complete_with :: (style: Style, base: Base_Style, out: *Complete_Style) {
-    out.background      = ifx style.background.kind == xx UNSET then Background.{ kind = .COLOR, color = make_vector4(0.0) } else style.background;
+    out.background = ifx style.background.kind == xx UNSET then Background.{ kind = .COLOR, color = make_vector4(0.0) } else style.background;
 
-    out.color           = ifx isnan(style.color.x)               then base.color             else style.color;
+    out.color = ifx isnan(style.color.x) then base.color else style.color;
 
-    out.border_radius   = ifx isnan(style.border_radius)         then 0.0                    else style.border_radius;
-    out.border_color    = ifx isnan(style.border_color.x)        then make_vector4(0.0)      else style.border_color;
-    out.border_width    = ifx isnan(style.border_width.x.x)      then all(0.0)               else style.border_width;
-    out.border_style    = ifx style.border_style == xx UNSET     then .SOLID                 else style.border_style;
+    out.border_radius = ifx isnan(style.border_radius) then 0.0 else style.border_radius;
+    out.border_color = ifx isnan(style.border_color.x) then make_vector4(0.0) else style.border_color;
+    out.border_width = ifx isnan(style.border_width.x.x) then all(0.0) else style.border_width;
+    out.border_style = ifx style.border_style == xx UNSET then .SOLID else style.border_style;
 
-    out.shadow          = style.shadow;
+    out.shadow = style.shadow;
 
-    out.font            = ifx style.font == null                 then base.font              else style.font;
-    out.language        = ifx style.language == UNSET            then base.language          else style.language;
-    out.text_direction  = ifx style.text_direction == UNSET      then base.text_direction    else style.text_direction;
-    out.font_weight     = ifx style.font_weight == 0             then base.font_weight       else style.font_weight;
-    out.font_size       = ifx isnan(style.font_size)             then base.font_size         else style.font_size;
-    out.line_height     = ifx style.line_height.kind == xx UNSET then base.line_height       else style.line_height;
-    out.text_wrapping   = ifx style.text_wrapping == xx UNSET    then base.text_wrapping     else style.text_wrapping;
-    out.cursor          = ifx style.cursor == xx UNSET           then base.cursor            else style.cursor;
+    out.font = ifx style.font == null then base.font else style.font;
+    out.language = ifx style.language == UNSET then base.language else style.language;
+    out.text_direction = ifx style.text_direction == UNSET then base.text_direction else style.text_direction;
+    out.font_weight = ifx style.font_weight == 0 then base.font_weight else style.font_weight;
+    out.font_size = ifx isnan(style.font_size) then base.font_size else style.font_size;
+    out.line_height = ifx style.line_height.kind == xx UNSET then base.line_height else style.line_height;
+    out.text_wrapping = ifx style.text_wrapping == xx UNSET then base.text_wrapping else style.text_wrapping;
+    out.cursor = ifx style.cursor == xx UNSET then base.cursor else style.cursor;
 
-    out.overflow        = ifx style.overflow == xx UNSET         then .VISIBLE               else style.overflow;
-    out.placement       = ifx style.placement.kind == xx UNSET then Placement.{ kind = .FLOW } else style.placement;
-    out.z_index         = style.z_index;
+    out.overflow = ifx style.overflow == xx UNSET then .VISIBLE else style.overflow;
+    out.placement = ifx style.placement.kind == xx UNSET then Placement.{ kind = .FLOW } else style.placement;
+    out.z_index = style.z_index;
 
-    out.min_width       = style.min_width;
-    out.max_width       = style.max_width;
-    out.width           = ifx style.width.kind == xx UNSET       then Sizing.{ kind = .FIT } else style.width;
+    out.min_width = style.min_width;
+    out.max_width = style.max_width;
+    out.width = ifx style.width.kind == xx UNSET then Sizing.{ kind = .FIT } else style.width;
 
-    out.min_height      = style.min_height;
-    out.max_height      = style.max_height;
-    out.height          = ifx style.height.kind == xx UNSET      then Sizing.{ kind = .FIT } else style.height;
+    out.min_height = style.min_height;
+    out.max_height = style.max_height;
+    out.height = ifx style.height.kind == xx UNSET then Sizing.{ kind = .FIT } else style.height;
 
-    out.translate       = ifx isnan(style.translate.x)           then make_vector2(0.0)      else style.translate;
-    out.children_offset = ifx isnan(style.children_offset.x)     then make_vector2(0.0)      else style.children_offset;
+    out.translate = ifx isnan(style.translate.x) then make_vector2(0.0) else style.translate;
+    out.children_offset = ifx isnan(style.children_offset.x) then make_vector2(0.0) else style.children_offset;
 
-    out.padding         = ifx isnan(style.padding.x.x)           then all(0.0)               else style.padding;
-    out.margin          = ifx isnan(style.margin.x.x)            then all(0.0)               else style.margin;
+    out.padding = ifx isnan(style.padding.x.x) then all(0.0) else style.padding;
+    out.margin = ifx isnan(style.margin.x.x) then all(0.0) else style.margin;
 
-    out.direction       = ifx style.direction == xx UNSET        then .HORIZONTAL            else style.direction;
-    out.x_justification = ifx style.x_justification == xx UNSET  then .START                 else style.x_justification;
-    out.y_justification = ifx style.y_justification == xx UNSET  then .START                 else style.y_justification;
+    out.direction = ifx style.direction == xx UNSET then .HORIZONTAL else style.direction;
+    out.x_justification = ifx style.x_justification == xx UNSET then .START else style.x_justification;
+    out.y_justification = ifx style.y_justification == xx UNSET then .START else style.y_justification;
 }
 
 Node :: struct {
@@ -3647,7 +4027,8 @@ get_previous_node :: (specified_node_index: s64 = -1, include_scopes := false) -
     }
     if node_index != -1 {
         expected_key := node_tree[node_index].key;
-        if node_index < previous_node_tree.count && previous_node_tree[node_index].key == expected_key {
+        if     node_index < previous_node_tree.count
+            && previous_node_tree[node_index].key == expected_key {
             return *previous_node_tree[node_index];
         } else {
             // I don't think we should sort these measurements by keys because that would be making the normal case
@@ -3682,7 +4063,13 @@ get_node :: () -> *Node {
         return null;
     }
 }
-node_pool_allocator_proc :: (mode: Allocator_Mode, requested_size: s64, old_size: s64, old_memory: *void, allocator_data: *void) -> *void {
+node_pool_allocator_proc :: (
+    mode: Allocator_Mode,
+    requested_size: s64,
+    old_size: s64,
+    old_memory: *void,
+    allocator_data: *void
+) -> *void {
     pool := cast(*Flat_Pool) allocator_data;
     if mode == .RESIZE && cast(*u8) old_memory + old_size == pool.current_point {
         pool.current_point = old_memory;
@@ -3691,15 +4078,15 @@ node_pool_allocator_proc :: (mode: Allocator_Mode, requested_size: s64, old_size
     return flat_pool_allocator_proc(mode, requested_size, old_size, old_memory, allocator_data);
 }
 Pool_Slot :: struct {
-    pool:       Flat_Pool;
-    allocator:  Allocator;
+    pool: Flat_Pool;
+    allocator: Allocator;
     last_frame: s64;
-    used:       bool;
+    used: bool;
 };
 node_pool :: () -> Allocator {
     using context.forbear;
     assert(parent_index != -1, "node_pool() must be called from inside an element");
-    node      := *node_trees[frame % 2][parent_index];
+    node := *node_trees[frame % 2][parent_index];
     pool_slot := node.pool_slot;
     if pool_slot == -1 {
         previous_node := get_previous_node(include_scopes = true);
@@ -3753,14 +4140,18 @@ state :: (initial_size: s64, initial: *void) -> *void, first_frame: bool {
 
     result := *state_buffers.*[frame % 2][state_used];
     if initial memcpy(result, initial, initial_size);
-    else       memset(result, 0, initial_size);
+    else memset(result, 0, initial_size);
     previous_node := get_previous_node(include_scopes = true);
-    copy_forward  := previous_node != null && node.state_size + size <= previous_node.state_size;
+    copy_forward := previous_node != null && node.state_size + size <= previous_node.state_size;
     if copy_forward {
-        memcpy(result, *state_buffers.*[1 - frame % 2][previous_node.state_offset + node.state_size], initial_size);
+        memcpy(
+            result,
+            *state_buffers.*[1 - frame % 2][previous_node.state_offset + node.state_size],
+            initial_size
+        );
     }
     node.state_size += size;
-    state_used      += size;
+    state_used += size;
     return result, !copy_forward;
 }
 state :: ($T: Type, initial: T) -> *T, first_frame: bool {
@@ -3780,7 +4171,7 @@ state :: (initial: $T) -> *T, first_frame: bool {
     return data, first_frame;
 }
 state :: ($T: Type) -> *T, first_frame: bool {
-    initial           : T;
+    initial : T;
     data, first_frame := state(T, initial);
     return data, first_frame;
 }
@@ -3793,12 +4184,12 @@ state :: ($T: Type) -> *T, first_frame: bool {
 }
 use_transition :: (value: $T, duration: float, easing: Easing) -> T
 #modify { return T == float || T == Vector2 || T == Vector3 || T == Vector4, "use_transition only supports float, Vector2, Vector3 and Vector4"; } {
-    start    := state(value);
-    target   := state(value);
+    start := state(value);
+    target := state(value);
     progress := state(1.0);
 
     progress.* = min(1.0, progress.* + context.forbear.delta_time / duration);
-    current   := start.* + (target.* - start.*) * easing(progress.*);
+    current := start.* + (target.* - start.*) * easing(progress.*);
 
     retarget: bool;
     #if T == float {
@@ -3807,16 +4198,16 @@ use_transition :: (value: $T, duration: float, easing: Easing) -> T
         retarget = Math.length(value - target.*) > 0.0001;
     }
     if retarget {
-        start.*    = current;
-        target.*   = value;
+        start.* = current;
+        target.* = value;
         progress.* = 0.0;
     }
     return current;
 }
 Spring_Config :: struct (T: Type) {
     stiffness: float;
-    damping:   float;
-    mass:      float;
+    damping: float;
+    mass: float;
 
     current: *T;
 }
@@ -3831,20 +4222,22 @@ use_spring_transition :: (target: $T, config: Spring_Config(T)) -> T
     dt := context.forbear.delta_time;
     if dt != 0.0 {
         N :: size_of(T) / size_of(float);
-        values     := cast(*[N]float) value;
+        values := cast(*[N]float) value;
         velocities := cast(*[N]float) velocity;
-        targets    := cast(*[N]float) *target;
+        targets := cast(*[N]float) *target;
         for i: 0..N-1 {
             displacement := targets.*[i] - values.*[i];
-            if (displacement > 0.0 && velocities.*[i] < 0.0) || (displacement < 0.0 && velocities.*[i] > 0.0) {
+            if     (displacement > 0.0 && velocities.*[i] < 0.0)
+                || (displacement < 0.0 && velocities.*[i] > 0.0) {
                 velocities.*[i] = 0.0;
             }
-            acceleration    := (config.stiffness * displacement - config.damping * velocities.*[i]) / config.mass;
+            acceleration := (  config.stiffness * displacement
+                             - config.damping * velocities.*[i]) / config.mass;
             velocities.*[i] += acceleration * dt;
-            values.*[i]     += velocities.*[i] * dt;
+            values.*[i] += velocities.*[i] * dt;
 
             if abs(displacement) <= 0.0001 && abs(velocities.*[i]) <= 0.0001 {
-                values.*[i]     = targets.*[i];
+                values.*[i] = targets.*[i];
                 velocities.*[i] = 0.0;
             }
         }
@@ -3852,7 +4245,7 @@ use_spring_transition :: (target: $T, config: Spring_Config(T)) -> T
     return value.*;
 }
 Scrolling_State :: struct {
-    offset:           Vector2;
+    offset: Vector2;
     effective_offset: Vector2;
 }
 use_scrolling :: () {
@@ -3875,19 +4268,19 @@ use_scrolling :: (using state: *Scrolling_State) {
     if is_mouse_inside() {
         offset += get_scroll_delta();
     }
-    node          := get_node();
+    node := get_node();
     previous_node := get_previous_node();
     limit_x := FLOAT32_NAN;
     limit_y := FLOAT32_NAN;
     if previous_node != null {
         limit_x = max(  previous_node.content_size.x
-                       - previous_node.size.x
-                       + node.style.padding.x.x
-                       + node.style.padding.x.y, 0.0);
+                      - previous_node.size.x
+                      + node.style.padding.x.x
+                      + node.style.padding.x.y, 0.0);
         limit_y = max(  previous_node.content_size.y
-                       - previous_node.size.y
-                       + node.style.padding.y.x
-                       + node.style.padding.y.y, 0.0);
+                      - previous_node.size.y
+                      + node.style.padding.y.x
+                      + node.style.padding.y.y, 0.0);
         offset = Vector2.{
             clamp(offset.x, 0, limit_x),
             clamp(offset.y, 0, limit_y),
@@ -3898,9 +4291,9 @@ use_scrolling :: (using state: *Scrolling_State) {
     // completely.
     effective_offset = scope(use_spring_transition(offset, .{
         stiffness = 320.0,
-        damping   = 32.0,
-        mass      = 1.0,
-        current   = *effective_offset,
+        damping = 32.0,
+        mass = 1.0,
+        current = *effective_offset,
     }));
     if !isnan(limit_x) {
         assert(!isnan(limit_y));
@@ -3935,7 +4328,8 @@ previous_word_boundary :: (text: string, glyphs: []Glyph, cursor: s64) -> s64 {
     glyph_index := find_glyph_index_at_byte(glyphs, cursor);
 
     // TO-DO: Make this more generic. It should skip any non-word character.
-    while glyph_index > 0 && is_space(text[glyphs[glyph_index - 1].text_index]) { glyph_index -= 1; }
+    while  glyph_index > 0
+        && is_space(text[glyphs[glyph_index - 1].text_index]) { glyph_index -= 1; }
     while glyph_index > 0 {
         glyph_index -= 1;
         if starts_word(glyphs[glyph_index]) then break;
@@ -4022,29 +4416,33 @@ Selection :: (style: Style, using selection_state: *Selection_State, text_node: 
     previous_input_node := get_previous_node();
     previous_text_node := get_previous_node(text_node);
     if previous_input_node != null && previous_text_node != null && selection_anchor != -1 {
-        shaping_run                  := previous_text_node.shaping_run;
-        glyph_positions              := previous_text_node.glyph_positions;
-        selection_anchor_glyph_index := find_glyph_index_at_byte(shaping_run.glyphs, selection_anchor);
-        cursor_glyph_index           := find_glyph_index_at_byte(shaping_run.glyphs, cursor);
+        shaping_run := previous_text_node.shaping_run;
+        glyph_positions := previous_text_node.glyph_positions;
+        selection_anchor_glyph_index := find_glyph_index_at_byte(
+            shaping_run.glyphs,
+            selection_anchor
+        );
+        cursor_glyph_index := find_glyph_index_at_byte(shaping_run.glyphs, cursor);
 
         start := min(selection_anchor_glyph_index, cursor_glyph_index);
-        end   := max(selection_anchor_glyph_index, cursor_glyph_index);
+        end := max(selection_anchor_glyph_index, cursor_glyph_index);
 
-        font_size           := previous_text_node.style.font_size;
+        font_size := previous_text_node.style.font_size;
         font_units_to_pixel := get_font_units_to_pixel(previous_text_node.style.font, font_size);
 
         Selection_Rectangle :: struct {
             position: Vector2;
-            width:    float;
+            width: float;
         };
         selection_rectangles: [..]Selection_Rectangle;
         if shaping_run.glyphs.count > 0 && start < end {
             line_start := start;
-            line       := cast(s64) Math.floor(glyph_positions[start].y / shaping_run.line_height + 0.5);
+            line := cast(s64) Math.floor(glyph_positions[start].y / shaping_run.line_height + 0.5);
             for start..end {
                 it_line := -1;
                 if it != end {
-                    it_line = cast(s64) Math.floor(glyph_positions[it].y / shaping_run.line_height + 0.5);;
+                    it_line = cast(s64) Math.floor(  glyph_positions[it].y / shaping_run.line_height
+                                                   + 0.5);;
                 }
                 if it_line != line {
                     last := it - 1;
@@ -4054,34 +4452,33 @@ Selection :: (style: Style, using selection_state: *Selection_State, text_node: 
                     x1 := glyph_positions[last].x + shaping_run.glyphs[last].advance.x;
                     array_add(*selection_rectangles, Selection_Rectangle.{
                         position = Vector2.{ x0, line * shaping_run.line_height } * font_units_to_pixel,
-                        width    = (x1 - x0) * font_units_to_pixel,
+                        width = (x1 - x0) * font_units_to_pixel,
                     });
                     line_start = it;
-                    line       = it_line;
+                    line = it_line;
                 }
             }
         }
 
         line_height := shaping_run.line_height * font_units_to_pixel;
-        input_inner_height :=
-              previous_input_node.size.y
-            - previous_input_node.style.padding.y.x
-            - previous_input_node.style.padding.y.y
-            - previous_input_node.style.border_width.y.x
-            - previous_input_node.style.border_width.y.y;
-        offset   := previous_input_node.style.children_offset;
-        offset.x += previous_input_node.style.padding.x.x + previous_input_node.style.border_width.x.x;
-        offset.y +=
-              previous_input_node.style.padding.y.x
-            + previous_input_node.style.border_width.y.x
-            + (input_inner_height - previous_text_node.size.y) / 2;
+        input_inner_height := previous_input_node.size.y
+                            - previous_input_node.style.padding.y.x
+                            - previous_input_node.style.padding.y.y
+                            - previous_input_node.style.border_width.y.x
+                            - previous_input_node.style.border_width.y.y;
+        offset := previous_input_node.style.children_offset;
+        offset.x += previous_input_node.style.padding.x.x
+                  + previous_input_node.style.border_width.x.x;
+        offset.y += previous_input_node.style.padding.y.x
+                  + previous_input_node.style.border_width.y.x
+                  + (input_inner_height - previous_text_node.size.y) / 2;
         for rect: selection_rectangles {
             element(overwrite(Style.{
                 // TO-DO: we should query the selection color of the operating system here
                 background = color(hex("#3399FF")),
-                placement  = relative(rect.position + offset),
-                width      = fixed(rect.width),
-                height     = fixed(line_height),
+                placement = relative(rect.position + offset),
+                width = fixed(rect.width),
+                height = fixed(line_height),
             }, style), it_index);
         }
     }
@@ -4120,7 +4517,7 @@ use_input_state :: (
     initial_selection_anchor := -1,
 ) -> *Input_State {
     input_state, first_frame := state(Input_State.{
-        cursor           = initial_cursor,
+        cursor = initial_cursor,
         selection_anchor = initial_selection_anchor,
     });
     allocator := node_pool();
@@ -4129,13 +4526,13 @@ use_input_state :: (
     value.allocator = allocator;
     if first_frame && initial_value.count > 0 {
         initial_bytes: []u8 = ---;
-        initial_bytes.data  = initial_value.data;
+        initial_bytes.data = initial_value.data;
         initial_bytes.count = initial_value.count;
         array_add(*value, ..initial_bytes);
     }
     history_storage.allocator = allocator;
-    edit_history.allocator    = allocator;
-    undo_history.allocator    = allocator;
+    edit_history.allocator = allocator;
+    undo_history.allocator = allocator;
     return input_state;
 }
 array_insert_at :: (array: *[..]$T, insertion_index: s64, to_insert: []T) {
@@ -4149,10 +4546,10 @@ array_insert_at :: (array: *[..]$T, insertion_index: s64, to_insert: []T) {
     }
     array.count = new_count;
 
-    i          := array.count - 1;
+    i := array.count - 1;
     while i >= insertion_index + to_insert.count {
         (array.data + i).* = (array.data + i - to_insert.count).*;
-        i                 -= 1;
+        i -= 1;
     }
 
     for to_insert {
@@ -4176,12 +4573,12 @@ delete_from_input :: (
     edit_kind := Input_Edit_Kind.OTHER
 ) {
     start := min(a, b);
-    end   := max(a, b);
+    end := max(a, b);
     if end > start {
         count := end - start;
         if     edit_kind != .OTHER
-            && edit_kind == last_edit_kind
-            && peek(edit_history).where == ifx edit_kind == .BACKSPACE then end else start {
+        && edit_kind == last_edit_kind
+        && peek(edit_history).where == ifx edit_kind == .BACKSPACE then end else start {
             top := peek_pointer(edit_history);
             assert(top.deleted_index + top.deleted_length == history_storage.count);
             storage_at := ifx edit_kind == .BACKSPACE then top.deleted_index else history_storage.count;
@@ -4268,7 +4665,7 @@ Input :: (
     body: Code = "",
     input_character_filter: Input_Character_Filter = null
 ) #expand {
-    viewport        := get_viewport_size();
+    viewport := get_viewport_size();
     scrolling_state := state(Scrolling_State);
     element(overwrite(Style.{
         background = color(hex("#FFFFFF")),
@@ -4331,7 +4728,7 @@ Input :: (
             element(Style.{
                 placement = relative(caret_position),
                 background = color(previous_text_node.style.color
-                                 * Vector4.{1, 1, 1, ifx visible then 1.0 else 0.0}),
+                    * Vector4.{1, 1, 1, ifx visible then 1.0 else 0.0}),
                 width = fixed(1),
                 height = fixed(line_height),
             });
@@ -4462,11 +4859,14 @@ Input :: (
                 get_mouse_position()
             );
             if on_mouse_down() {
-                dragging_origin = find_grapheme_closest_to(previous_text_node, get_press_position());
+                dragging_origin = find_grapheme_closest_to(
+                    previous_text_node,
+                    get_press_position()
+                );
                 if get_press_count() == {
                     case 3; dragging_type = .LINE;
                     case 2; dragging_type = .WORD;
-                    case;   dragging_type = .GRAPHEME;
+                    case; dragging_type = .GRAPHEME;
                 }
             }
             dragging := is_dragging(.LEFT);
@@ -4481,8 +4881,16 @@ Input :: (
                 end := dragging_target;
                 if dragging_type == {
                     case .WORD;
-                        origin_start, origin_end = word_surrounding(value_string, shaping_run.glyphs, dragging_origin);
-                        start, end = word_surrounding(value_string, shaping_run.glyphs, dragging_target);
+                        origin_start, origin_end = word_surrounding(
+                            value_string,
+                            shaping_run.glyphs,
+                            dragging_origin
+                        );
+                        start, end = word_surrounding(
+                            value_string,
+                            shaping_run.glyphs,
+                            dragging_target
+                        );
                     case .LINE;
                         // TO-DO(multiline): find the start and end of the line at the glyph closest
                         // to the cursor, and use the boundaries for it instead.
@@ -4520,8 +4928,7 @@ Input :: (
             if selection_anchor > value.count {
                 selection_anchor = value.count;
             }
-            if     on_key_down(.ESCAPE)
-                || (selection_anchor == cursor && !dragging) {
+            if on_key_down(.ESCAPE) || (selection_anchor == cursor && !dragging) {
                 selection_anchor = -1;
             }
         }
@@ -4700,7 +5107,7 @@ mouse_press :: (using state: *Mouse_State, button: Mouse_Button, new_position: V
 }
 mouse_release :: (using state: *Mouse_State, button: Mouse_Button) {
     released[button] = true;
-    held[button]     = false;
+    held[button] = false;
 }
 Keyboard_State :: struct {
     #if OS == .WINDOWS {
@@ -4715,68 +5122,84 @@ Keyboard_State :: struct {
         // just inform you how they should be repeated.
         //
         // There is no alternative to this in Linux, so we have to handle it ourselves.
-        repeating_key:      Key;
+        repeating_key: Key;
         repeating_key_code: u32;
-        next_repeat:        float64;
+        next_repeat: float64;
         // in characters per second
-        repeat_rate:        s32;
+        repeat_rate: s32;
         // in milliseconds
-        repeat_delay:       s32;
+        repeat_delay: s32;
     }
     events_buffer: [32 * 3]Key_Event;
-    events:        []Key_Event;
-    held:          [776]Key;
-    simulated:     bool;
+    events: []Key_Event;
+    held: [776]Key;
+    simulated: bool;
 };
 #scope_file
 init_keyboard_state :: (using state: *Keyboard_State) {
-    events.data  = events_buffer.data;
+    events.data = events_buffer.data;
     events.count = 0;
 }
 add_key_event :: (events: *[]Key_Event, kind: Key_Event.Kind, key: Key) {
     assert(events.count < 32 * 3);
-    events.count              += 1;
+    events.count += 1;
     events.*[events.count - 1] = .{ modifiers = current_modifiers(), kind = kind, key = key };
 }
 current_modifiers :: () -> Modifiers {
     modifiers: Modifiers;
     #if OS == .WINDOWS {
-        if GetKeyState(VK_LSHIFT)   < 0  modifiers |= .SHIFT_LEFT;
-        if GetKeyState(VK_RSHIFT)   < 0  modifiers |= .SHIFT_RIGHT;
-        if GetKeyState(VK_LCONTROL) < 0  modifiers |= .CONTROL_LEFT;
-        if GetKeyState(VK_RCONTROL) < 0  modifiers |= .CONTROL_RIGHT;
-        if GetKeyState(VK_LMENU)    < 0  modifiers |= .ALT_LEFT;
-        if GetKeyState(VK_RMENU)    < 0  modifiers |= .ALT_RIGHT;
-        if GetKeyState(VK_LWIN)     < 0  modifiers |= .SUPER_LEFT;
-        if GetKeyState(VK_RWIN)     < 0  modifiers |= .SUPER_RIGHT;
+        if GetKeyState(VK_LSHIFT) < 0 modifiers |= .SHIFT_LEFT;
+        if GetKeyState(VK_RSHIFT) < 0 modifiers |= .SHIFT_RIGHT;
+        if GetKeyState(VK_LCONTROL) < 0 modifiers |= .CONTROL_LEFT;
+        if GetKeyState(VK_RCONTROL) < 0 modifiers |= .CONTROL_RIGHT;
+        if GetKeyState(VK_LMENU) < 0 modifiers |= .ALT_LEFT;
+        if GetKeyState(VK_RMENU) < 0 modifiers |= .ALT_RIGHT;
+        if GetKeyState(VK_LWIN) < 0 modifiers |= .SUPER_LEFT;
+        if GetKeyState(VK_RWIN) < 0 modifiers |= .SUPER_RIGHT;
     } else #if OS == .MACOS {
         current_flags: (*void, Selector) -> u64 #c_call = xx objc_msgSend;
         flags := current_flags(xx class(NSEvent), selector("modifierFlags"));
-        if flags & 0x00000001  modifiers |= .CONTROL_LEFT;
-        if flags & 0x00002000  modifiers |= .CONTROL_RIGHT;
-        if flags & 0x00000002  modifiers |= .SHIFT_LEFT;
-        if flags & 0x00000004  modifiers |= .SHIFT_RIGHT;
-        if flags & 0x00000020  modifiers |= .ALT_LEFT;
-        if flags & 0x00000040  modifiers |= .ALT_RIGHT;
-        if flags & 0x00000008  modifiers |= .SUPER_LEFT;
-        if flags & 0x00000010  modifiers |= .SUPER_RIGHT;
+        if flags & 0x00000001 modifiers |= .CONTROL_LEFT;
+        if flags & 0x00002000 modifiers |= .CONTROL_RIGHT;
+        if flags & 0x00000002 modifiers |= .SHIFT_LEFT;
+        if flags & 0x00000004 modifiers |= .SHIFT_RIGHT;
+        if flags & 0x00000020 modifiers |= .ALT_LEFT;
+        if flags & 0x00000040 modifiers |= .ALT_RIGHT;
+        if flags & 0x00000008 modifiers |= .SUPER_LEFT;
+        if flags & 0x00000010 modifiers |= .SUPER_RIGHT;
     } else #if OS == .LINUX {
         using context.forbear.window.keyboard_state;
         key_state := context.forbear.backend.connection.key_state;
-        if xkb_state_mod_name_is_active(key_state, XKB_MOD_NAME_SHIFT.data, .XKB_STATE_MODS_EFFECTIVE) == 1 {
-            if held[62] != 0                    modifiers |= .SHIFT_RIGHT;
-            if held[50] != 0 || held[62] == 0   modifiers |= .SHIFT_LEFT;
+        if xkb_state_mod_name_is_active(
+            key_state,
+            XKB_MOD_NAME_SHIFT.data,
+            .XKB_STATE_MODS_EFFECTIVE
+        ) == 1 {
+            if held[62] != 0 modifiers |= .SHIFT_RIGHT;
+            if held[50] != 0 || held[62] == 0 modifiers |= .SHIFT_LEFT;
         }
-        if xkb_state_mod_name_is_active(key_state, XKB_MOD_NAME_CTRL.data, .XKB_STATE_MODS_EFFECTIVE) == 1 {
-            if held[105] != 0                   modifiers |= .CONTROL_RIGHT;
-            if held[37] != 0 || held[105] == 0  modifiers |= .CONTROL_LEFT;
+        if xkb_state_mod_name_is_active(
+            key_state,
+            XKB_MOD_NAME_CTRL.data,
+            .XKB_STATE_MODS_EFFECTIVE
+        ) == 1 {
+            if held[105] != 0 modifiers |= .CONTROL_RIGHT;
+            if held[37] != 0 || held[105] == 0 modifiers |= .CONTROL_LEFT;
         }
-        if xkb_state_mod_name_is_active(key_state, XKB_MOD_NAME_ALT.data, .XKB_STATE_MODS_EFFECTIVE) == 1 {
-            if held[108] != 0                   modifiers |= .ALT_RIGHT;
-            if held[64] != 0 || held[108] == 0  modifiers |= .ALT_LEFT;
+        if xkb_state_mod_name_is_active(
+            key_state,
+            XKB_MOD_NAME_ALT.data,
+            .XKB_STATE_MODS_EFFECTIVE
+        ) == 1 {
+            if held[108] != 0 modifiers |= .ALT_RIGHT;
+            if held[64] != 0 || held[108] == 0 modifiers |= .ALT_LEFT;
         }
-        if xkb_state_mod_name_is_active(key_state, XKB_MOD_NAME_LOGO.data, .XKB_STATE_MODS_EFFECTIVE) == 1 {
-            if held[134] != 0                   modifiers |= .SUPER_RIGHT;
+        if xkb_state_mod_name_is_active(
+            key_state,
+            XKB_MOD_NAME_LOGO.data,
+            .XKB_STATE_MODS_EFFECTIVE
+        ) == 1 {
+            if held[134] != 0 modifiers |= .SUPER_RIGHT;
             if held[133] != 0 || held[134] == 0 modifiers |= .SUPER_LEFT;
         }
     }
@@ -4923,8 +5346,10 @@ get_mouse_position :: () -> Vector2 {
 is_mouse_inside :: () -> bool {
     using context.forbear;
     previous_node := get_previous_node();
-    position      := get_mouse_position();
-    return previous_node != null && window.mouse_state.inside && is_point_inside(position, previous_node);
+    position := get_mouse_position();
+    return previous_node != null
+        && window.mouse_state.inside
+        && is_point_inside(position, previous_node);
 }
 is_mouse_held :: (button := Mouse_Button.LEFT) -> bool {
     using context.forbear;
@@ -4934,10 +5359,12 @@ get_scroll_delta :: () -> Vector2 {
     return context.forbear.window.mouse_state.scroll_delta;
 }
 on_mouse_down :: (button := Mouse_Button.LEFT, check_inside := true) -> bool {
-    return context.forbear.window.mouse_state.pressed[button] && (!check_inside || is_mouse_inside());
+    return context.forbear.window.mouse_state.pressed[button]
+        && (!check_inside || is_mouse_inside());
 }
 on_mouse_up :: (button := Mouse_Button.LEFT, check_inside := true) -> bool {
-    return context.forbear.window.mouse_state.released[button] && (!check_inside || is_mouse_inside());
+    return context.forbear.window.mouse_state.released[button]
+        && (!check_inside || is_mouse_inside());
 }
 is_point_inside :: (point: Vector2, node: *Node) -> bool {
     return point.x >= node.position.x
@@ -4956,29 +5383,37 @@ is_dragging :: (button := Mouse_Button.LEFT) -> bool {
     previous_node := get_previous_node();
     if previous_node != null {
         press_position := window.mouse_state.press_position[button];
-        mouse          := get_mouse_position();
-        delta          := mouse - press_position;
-        moved          := delta.x*delta.x + delta.y*delta.y > 4*4;
-        return window.mouse_state.held[button] && is_point_inside(press_position, previous_node) && moved;
+        mouse := get_mouse_position();
+        delta := mouse - press_position;
+        moved := delta.x*delta.x + delta.y*delta.y > 4*4;
+        return window.mouse_state.held[button]
+            && is_point_inside(press_position, previous_node)
+            && moved;
     } else {
         return false;
     }
 }
 on_triple_click :: (button := Mouse_Button.LEFT, check_inside := true) -> bool {
-    return on_click(button, check_inside, movement_threshold = true) && get_press_count(button) == 3;
+    return on_click(button, check_inside, movement_threshold = true)
+        && get_press_count(button) == 3;
 }
 on_double_click :: (button := Mouse_Button.LEFT, check_inside := true) -> bool {
-    return on_click(button, check_inside, movement_threshold = true) && get_press_count(button) == 2;
+    return on_click(button, check_inside, movement_threshold = true)
+        && get_press_count(button) == 2;
 }
-on_click :: (button := Mouse_Button.LEFT, check_inside := true, movement_threshold := false) -> bool {
+on_click :: (
+    button := Mouse_Button.LEFT,
+    check_inside := true,
+    movement_threshold := false
+) -> bool {
     using context.forbear;
     if on_mouse_up(button, check_inside) {
         previous_node := get_previous_node();
         assert(previous_node != null, "the previous node should exist if is_mouse_inside is true");
-        mouse          := get_mouse_position();
+        mouse := get_mouse_position();
         press_position := window.mouse_state.press_position[button];
-        delta          := mouse - press_position;
-        moved          := delta.x*delta.x + delta.y*delta.y > 4*4;
+        delta := mouse - press_position;
+        moved := delta.x*delta.x + delta.y*delta.y > 4*4;
         return is_point_inside(press_position, previous_node) && (!movement_threshold || !moved);
     } else {
         return false;
@@ -4992,9 +5427,9 @@ get_clipboard_text :: () -> string {
 copy_to_clipboard :: (text: string) {
     using context.forbear;
     #if OS == .WINDOWS {
-        units  := MultiByteToWideChar(CP_UTF8, 0, text.data, xx text.count, null, 0);
+        units := MultiByteToWideChar(CP_UTF8, 0, text.data, xx text.count, null, 0);
         memory := GlobalAlloc(GMEM_MOVEABLE, cast(u64) (units + 1) * size_of(u16));
-        wide   := cast(*u16) GlobalLock(memory);
+        wide := cast(*u16) GlobalLock(memory);
         MultiByteToWideChar(CP_UTF8, 0, text.data, xx text.count, wide, units);
         wide[units] = 0;
         GlobalUnlock(memory);
@@ -5015,7 +5450,12 @@ copy_to_clipboard :: (text: string) {
         // TO-DO(depessimization): this also applies in other places where we use Apple's APIs, but we should be looking
         // for ways to minimize the amount of stupid heap allocations Apple forces us to do. This is kind of impossible
         // because of Objective C, though.
-        nsstring := NSString.initWithBytes(objc_alloc(NSString), text.data, xx text.count, NSUTF8StringEncoding);
+        nsstring := NSString.initWithBytes(
+            objc_alloc(NSString),
+            text.data,
+            xx text.count,
+            NSUTF8StringEncoding
+        );
         defer release(nsstring);
         backend.clipboard_change_count = backend.pasteboard.clearContents(backend.pasteboard);
         backend.pasteboard.setString(backend.pasteboard, nsstring, NSPasteboardTypeString);
@@ -5030,7 +5470,7 @@ copy_to_clipboard :: (text: string) {
             backend.clipboard_text_buffer.count = text.count;
         }
         memcpy(backend.clipboard_text_buffer.data, text.data, text.count);
-        backend.clipboard_text.data  = backend.clipboard_text_buffer.data;
+        backend.clipboard_text.data = backend.clipboard_text_buffer.data;
         backend.clipboard_text.count = text.count;
     } else #if OS == .LINUX {
         connection := *backend.connection;
@@ -5047,13 +5487,20 @@ copy_to_clipboard :: (text: string) {
             for 0..text.count - 1 {
                 backend.clipboard_text_buffer.data[it] = text.data[it];
             }
-            backend.clipboard_text.data  = backend.clipboard_text_buffer.data;
+            backend.clipboard_text.data = backend.clipboard_text_buffer.data;
             backend.clipboard_text.count = text.count;
 
             if backend.clipboard_wl_data_source_id != 0 {
-                send_wayland_message(connection, backend.clipboard_wl_data_source_id, Wl_Data_Source_Request_Destroy.{});
+                send_wayland_message(
+                    connection,
+                    backend.clipboard_wl_data_source_id,
+                    Wl_Data_Source_Request_Destroy.{}
+                );
             }
-            backend.clipboard_wl_data_source_id = new_wayland_client_object(connection, .WL_DATA_SOURCE);
+            backend.clipboard_wl_data_source_id = new_wayland_client_object(
+                connection,
+                .WL_DATA_SOURCE
+            );
             send_wayland_message(
                 connection,
                 connection.wl_data_device_manager_id,
@@ -5106,7 +5553,7 @@ set_cursor :: (cursor: Cursor) {
                         backend.connection.wp_cursor_shape_device_id,
                         Wp_Cursor_Shape_Device_V1_Request_Set_Shape.{
                             serial = window.mouse_state.serial,
-                            shape  = CURSOR_SHAPES[cursor],
+                            shape = CURSOR_SHAPES[cursor],
                         }
                     );
                 }
@@ -5128,8 +5575,9 @@ on_key_down :: (code_point: u32, on_repeat := false, modifiers: Modifiers = 0) -
 on_key_down :: (key: Key, on_repeat := false, modifiers: Modifiers = 0) -> bool {
     using context.forbear.window.keyboard_state;
     for event: events {
-        if (event.kind == .PRESSED || (on_repeat && event.kind == .REPEATED))
-         && event.key == key && (event.modifiers & modifiers) == modifiers {
+        if     (event.kind == .PRESSED || (on_repeat && event.kind == .REPEATED))
+            && event.key == key
+            && (event.modifiers & modifiers) == modifiers {
             return true;
         }
     }
@@ -5141,7 +5589,9 @@ on_key_up :: (code_point: u32, modifiers: Modifiers = 0) -> bool {
 on_key_up :: (key: Key, modifiers: Modifiers = 0) -> bool {
     using context.forbear.window.keyboard_state;
     for event: events {
-        if event.kind == .RELEASED && event.key == key && (event.modifiers & modifiers) == modifiers {
+        if     event.kind == .RELEASED
+            && event.key == key
+            && (event.modifiers & modifiers) == modifiers {
             return true;
         }
     }
@@ -5219,7 +5669,10 @@ fitting_base :: (node: Node, direction: Direction) -> float {
 #scope_export
 
 Node_Tree :: [..]Node;
-append_to_node_tree :: (node_tree: *Node_Tree, parent_index: s64 = -1) -> pointer: *Node, index: s64 {
+append_to_node_tree :: (
+    node_tree: *Node_Tree,
+    parent_index: s64 = -1
+) -> pointer: *Node, index: s64 {
     index := node_tree.count;
     node := Node.{
         parent = parent_index,
@@ -5255,7 +5708,8 @@ get_parent_element_index :: () -> s64 {
     using context.forbear;
     element_ancestor_index := parent_index;
     previous_parent_index := parent_index;
-    while element_ancestor_index != -1 && node_trees[frame % 2][element_ancestor_index].kind == .SCOPE {
+    while  element_ancestor_index != -1
+        && node_trees[frame % 2][element_ancestor_index].kind == .SCOPE {
         element_ancestor_index = node_trees[frame % 2][element_ancestor_index].parent;
     }
     return element_ancestor_index;
@@ -5377,10 +5831,10 @@ element :: (style := Style.{}, key: u64, body := #code {}) -> s64 #expand {
     close_element(opening);
     return opening.node_index;
 }
-element :: (style      := Style.{},
-            key := "",
-            body       := #code {},
-            location   := #caller_location) -> s64 #expand {
+element :: (style := Style.{},
+    key := "",
+    body := #code {},
+    location := #caller_location) -> s64 #expand {
     opening := open_element(style, key, location);
     #insert body;
     close_element(opening);
@@ -5394,31 +5848,31 @@ element :: (style: Style, body: Code, location := #caller_location) -> s64 #expa
 }
 // This is used by intermediary APIs, such as an adapter or the C ABI.
 open_scope :: (key_hash: u64) -> Node_Opening_Data {
-    parent_index          := context.forbear.parent_index;
-    node_tree             := *context.forbear.node_trees[context.forbear.frame % 2];
-    index                 := node_tree.count;
+    parent_index := context.forbear.parent_index;
+    node_tree := *context.forbear.node_trees[context.forbear.frame % 2];
+    index := node_tree.count;
     previous_parent_index := parent_index;
-    previous_scope_key    := context.forbear.scope_key;
+    previous_scope_key := context.forbear.scope_key;
     {
         node := Node.{
             parent = parent_index,
-            tree   = node_tree,
+            tree = node_tree,
         };
         node.kind = .SCOPE;
-        node.key  = key_hash;
+        node.key = key_hash;
         array_add(node_tree, node);
         context.forbear.parent_index = index;
-        context.forbear.scope_key    = key_hash;
+        context.forbear.scope_key = key_hash;
     }
     return .{
         parent_index = previous_parent_index,
-        scope_key    = previous_scope_key,
-        node_index   = index,
+        scope_key = previous_scope_key,
+        node_index = index,
     };
 }
 // Internal API shared between the overloads of text.
 set_node_glyphs :: (node: *Node, content: string) {
-    node.shaping_run     = shape_text(node.style, content);
+    node.shaping_run = shape_text(node.style, content);
     node.glyph_positions = NewArray(node.shaping_run.glyphs.count, Vector2, initialize = false);
     {
         using node.shaping_run;
@@ -5453,15 +5907,27 @@ set_node_glyphs :: (node: *Node, content: string) {
 // API used for by the C-ABI and adapters.
 text :: (style: Style, content: string, key_hash: u64) -> s64 #expand {
     data := open_element(style, key_hash);
-    set_node_glyphs(*context.forbear.node_trees[context.forbear.frame % 2][data.node_index], content);
+    set_node_glyphs(
+        *context.forbear.node_trees[context.forbear.frame % 2][data.node_index],
+        content
+    );
     close_element(data);
     return data.node_index;
 }
 // TO-DO: Support building multiple text runs for the same node's glyphs. This is quite important for text-heavy applications might have, say, emphasis on text.
-text :: (style: Style, format: string, args: ..Any, key := "", location := #caller_location) -> s64 #expand {
-    data    := open_element(style, key, location);
+text :: (
+    style: Style,
+    format: string,
+    args: ..Any,
+    key := "",
+    location := #caller_location
+) -> s64 #expand {
+    data := open_element(style, key, location);
     content := ifx args.count then sprint(format, ..args) else format;
-    set_node_glyphs(*context.forbear.node_trees[context.forbear.frame % 2][data.node_index], content);
+    set_node_glyphs(
+        *context.forbear.node_trees[context.forbear.frame % 2][data.node_index],
+        content
+    );
     close_element(data);
     return data.node_index;
 }
@@ -5488,7 +5954,7 @@ close_scope :: (using opening_data: Node_Opening_Data, value: $T) -> T {
     );
 
     context.forbear.parent_index = parent_index;
-    context.forbear.scope_key    = scope_key;
+    context.forbear.scope_key = scope_key;
     return value;
 }
 scope :: (key: string, $body: Code = #code {}, location := #caller_location) -> body.type #expand {
@@ -5518,7 +5984,12 @@ init_font :: (using font: *Font) {
     if context.forbear.freetype_library == null {
         FT_Init_FreeType(*context.forbear.freetype_library);
         no_stem_darkening: FT_Bool = 0;
-        FT_Property_Set(context.forbear.freetype_library, "autofitter".data, "no-stem-darkening".data, *no_stem_darkening);
+        FT_Property_Set(
+            context.forbear.freetype_library,
+            "autofitter".data,
+            "no-stem-darkening".data,
+            *no_stem_darkening
+        );
         // TO-DO: implement subpixel font rendering and auto enable in lower DPI environments to match browser behavior.
         // TO-DO: implement rendering of glyphs with colors like emojis
         //
@@ -5528,7 +5999,13 @@ init_font :: (using font: *Font) {
         // TO-DO(long term): include a custom allocator here
         context.forbear.shaping_context = kbts_CreateShapeContext(null, null);
     }
-    FT_New_Memory_Face(context.forbear.freetype_library, memory.data, xx memory.count, 0, *raster_face);
+    FT_New_Memory_Face(
+        context.forbear.freetype_library,
+        memory.data,
+        xx memory.count,
+        0,
+        *raster_face
+    );
     // TO-DO(long term): support more than Unicode here
     assert(raster_face.charmap.encoding == FT_Encoding.UNICODE);
     font.key = context.forbear.font_counter;
@@ -5570,23 +6047,23 @@ set_font_size :: (font: *Font, size: u16) {
     FT_Set_Pixel_Sizes(font.raster_face, size, size);
 }
 round_font_size :: (size: float) -> u16 #expand {
-   assert(size <= 0xFFFF, "font sizes need to be packed to u16");
-   return xx floor(size + 0.5);
+    assert(size <= 0xFFFF, "font sizes need to be packed to u16");
+    return xx floor(size + 0.5);
 }
 get_font_units_to_pixel :: (font: *Font, font_size: float) -> float {
     using context.forbear;
-    scale             := cast(float) window.scale;
+    scale := cast(float) window.scale;
     rounded_font_size := round_font_size(font_size * scale);
     return (cast(float) rounded_font_size) / (cast(float) font.raster_face.units_per_EM) / scale;
 }
 Raster_Glyph :: struct {
     // Might be null
     bitmap: string;
-    left:   s32;
-    top:    s32;
-    width:  u32;
+    left: s32;
+    top: s32;
+    width: u32;
     height: u32;
-    pitch:  s32;
+    pitch: s32;
 };
 font_raster_glyph :: (font: *Font, glyph_index: u16, subpixel_bin: s32) -> Raster_Glyph {
     FT_LOAD_TARGET_LIGHT :: 1 << 16;
@@ -5610,8 +6087,8 @@ font_raster_glyph :: (font: *Font, glyph_index: u16, subpixel_bin: s32) -> Raste
     return raster_glyph;
 }
 Glyph_Atlas_Entry :: struct {
-    bearing:    Vector2;
-    size:       Vector2;
+    bearing: Vector2;
+    size: Vector2;
     texel_rect: [4]u16;
 };
 Glyph_Atlas :: struct {
@@ -5629,8 +6106,17 @@ Glyph_Atlas :: struct {
     MAX_SIZE :: 4096;
 };
 SUBPIXEL_BINS :: 4;
-glyph_cache_key :: (font: *Font, glyph_index: u16, size: u16, weight: u16, subpixel_bin: s32) -> u64 {
-    assert(weight < 1 << 14, "font weights need to fit in 14 bits to leave room for the subpixel bin");
+glyph_cache_key :: (
+    font: *Font,
+    glyph_index: u16,
+    size: u16,
+    weight: u16,
+    subpixel_bin: s32
+) -> u64 {
+    assert(
+        weight < 1 << 14,
+        "font weights need to fit in 14 bits to leave room for the subpixel bin"
+    );
     key := (cast(u64) font.key) << 48;
     key |= (cast(u64) glyph_index) << 32;
     key |= (cast(u64) size) << 16;
@@ -5638,7 +6124,12 @@ glyph_cache_key :: (font: *Font, glyph_index: u16, size: u16, weight: u16, subpi
     key |= (cast(u64) weight);
     return key;
 }
-glyph_subpixel_x :: (node_x: float, glyph_x: float, font_units_to_point: float, scale: float) -> pixel_x: float, bin: s32 {
+glyph_subpixel_x :: (
+    node_x: float,
+    glyph_x: float,
+    font_units_to_point: float,
+    scale: float
+) -> pixel_x: float, bin: s32 {
     x := (node_x + glyph_x * font_units_to_point) * scale;
     pixel_x := floor(x);
     bin := cast(s32) floor((x - pixel_x) * SUBPIXEL_BINS + 0.5);
@@ -5648,7 +6139,11 @@ glyph_subpixel_x :: (node_x: float, glyph_x: float, font_units_to_point: float, 
     }
     return pixel_x, bin;
 }
-glyph_atlas_place :: (glyph_atlas: *Glyph_Atlas, width: s32, height: s32) -> x: s32, y: s32, ok: bool {
+glyph_atlas_place :: (
+    glyph_atlas: *Glyph_Atlas,
+    width: s32,
+    height: s32
+) -> x: s32, y: s32, ok: bool {
     using glyph_atlas;
     if cursor_x + width + PADDING > size {
         cursor_x = 0;
@@ -5674,7 +6169,7 @@ glyph_atlas_reset :: (glyph_atlas: *Glyph_Atlas) {
 // Doubles the size of the atlas, throwing away everything that was in it
 glyph_atlas_grow :: (glyph_atlas: *Glyph_Atlas) -> bool {
     using glyph_atlas;
-    if size * 2 > MAX_SIZE  return false;
+    if size * 2 > MAX_SIZE return false;
 
     size *= 2;
     glBindTexture(GL_TEXTURE_2D, texture);
@@ -5695,27 +6190,48 @@ glyph_atlas_fill :: () -> bool {
         rounded_font_size := round_font_size(node.style.font_size * scale);
         font_units_to_point := get_font_units_to_pixel(node.style.font, node.style.font_size);
         for glyph: node.shaping_run.glyphs {
-            _, subpixel_bin := glyph_subpixel_x(node.position.x, node.glyph_positions[it_index].x, font_units_to_point, scale);
-            atlas_key := glyph_cache_key(node.style.font, xx glyph.index, rounded_font_size, node.style.font_weight, subpixel_bin);
-            if table_find_pointer(*glyph_atlas.table, atlas_key) != null  continue;
+            _, subpixel_bin := glyph_subpixel_x(
+                node.position.x,
+                node.glyph_positions[it_index].x,
+                font_units_to_point,
+                scale
+            );
+            atlas_key := glyph_cache_key(
+                node.style.font,
+                xx glyph.index,
+                rounded_font_size,
+                node.style.font_weight,
+                subpixel_bin
+            );
+            if table_find_pointer(*glyph_atlas.table, atlas_key) != null continue;
 
             set_weight(node.style.font, node.style.font_weight);
             set_font_size(node.style.font, rounded_font_size);
             raster := font_raster_glyph(node.style.font, xx glyph.index, subpixel_bin);
             x, y, ok := glyph_atlas_place(*glyph_atlas, xx raster.width, xx raster.height);
-            if !ok  return false;
+            if !ok return false;
 
             if raster.bitmap.data != null {
                 glBindTexture(GL_TEXTURE_2D, glyph_atlas.texture);
                 glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
                 glPixelStorei(GL_UNPACK_ROW_LENGTH, raster.pitch);
-                glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, raster.width, raster.height, GL_RED, GL_UNSIGNED_BYTE, raster.bitmap.data);
+                glTexSubImage2D(
+                    GL_TEXTURE_2D,
+                    0,
+                    x,
+                    y,
+                    raster.width,
+                    raster.height,
+                    GL_RED,
+                    GL_UNSIGNED_BYTE,
+                    raster.bitmap.data
+                );
                 glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
             }
 
             new_entry: Glyph_Atlas_Entry;
-            new_entry.bearing    = .{ xx raster.left, xx -raster.top };
-            new_entry.size       = .{ xx raster.width, xx raster.height };
+            new_entry.bearing = .{ xx raster.left, xx -raster.top };
+            new_entry.size = .{ xx raster.width, xx raster.height };
             new_entry.texel_rect = .[xx x, xx y, xx (x + cast(s32) raster.width), xx (y + cast(s32) raster.height)];
             table_add(*glyph_atlas.table, atlas_key, new_entry);
         }
@@ -5757,8 +6273,8 @@ is_hard_linebreak :: (break_flags: Break_Flags) -> bool { return (break_flags & 
 starts_word :: (glyph: Glyph) -> bool { return starts_word(glyph.break_flags); }
 starts_word :: (break_flags: Break_Flags) -> bool { return (break_flags & .WORD) != 0; }
 Shaping_Run :: struct {
-    text:              string;
-    glyphs:            [..]Glyph;
+    text: string;
+    glyphs: [..]Glyph;
     ends_with_hard_linebreak: bool;
 
     //
@@ -5767,34 +6283,34 @@ Shaping_Run :: struct {
     //
 
     // Distance from line top to the shared baseline
-    ascent:      float;
+    ascent: float;
     line_height: float;
-    min_size:    Vector2;
-    max_size:    Vector2;
+    min_size: Vector2;
+    max_size: Vector2;
 };
 Shaping_Key :: struct {
-    hash:           u64;
-    font:           u16;
-    font_weight:    u16;
-    language:       Language;
+    hash: u64;
+    font: u16;
+    font_weight: u16;
+    language: Language;
     text_direction: Text_Direction;
-    text_wrapping:  Text_Wrapping;
-    line_height:    Line_Height;
-    text:           string;
+    text_wrapping: Text_Wrapping;
+    line_height: Line_Height;
+    text: string;
 };
 shaping_key_hash :: (key: Shaping_Key) -> u32 {
     return cast,trunc(u32) key.hash;
 }
 shaping_key_equals :: (a: Shaping_Key, b: Shaping_Key) -> bool {
-    return a.hash                   == b.hash
-        && a.font                   == b.font
-        && a.font_weight            == b.font_weight
-        && a.language               == b.language
-        && a.text_direction         == b.text_direction
-        && a.text_wrapping          == b.text_wrapping
-        && a.line_height.kind       == b.line_height.kind
+    return a.hash == b.hash
+        && a.font == b.font
+        && a.font_weight == b.font_weight
+        && a.language == b.language
+        && a.text_direction == b.text_direction
+        && a.text_wrapping == b.text_wrapping
+        && a.line_height.kind == b.line_height.kind
         && a.line_height.percentage == b.line_height.percentage
-        && a.text                   == b.text;
+        && a.text == b.text;
 }
 Shaping_Table :: Table(Shaping_Key, Shaping_Run, shaping_key_hash, shaping_key_equals);
 shape_text :: (style: Complete_Style, text: string) -> Shaping_Run {
@@ -5802,13 +6318,13 @@ shape_text :: (style: Complete_Style, text: string) -> Shaping_Run {
     font := style.font;
 
     key: Shaping_Key;
-    key.font           = font.key;
-    key.font_weight    = style.font_weight;
-    key.language       = style.language;
+    key.font = font.key;
+    key.font_weight = style.font_weight;
+    key.language = style.language;
     key.text_direction = style.text_direction;
-    key.text_wrapping  = style.text_wrapping;
-    key.line_height    = style.line_height;
-    key.text           = text;
+    key.text_wrapping = style.text_wrapping;
+    key.line_height = style.line_height;
+    key.text = text;
     if key.line_height.kind == .FIXED {
         key.line_height.fixed /= get_font_units_to_pixel(font, style.font_size);
     }
@@ -5822,8 +6338,8 @@ shape_text :: (style: Complete_Style, text: string) -> Shaping_Run {
     key.hash = fnv1a_hash(text.data, text.count, key.hash);
 
     shaping_table := *shaping_tables[frame % 2];
-    cached_run    := table_find_pointer(shaping_table, key);
-    if cached_run  return cached_run.*;
+    cached_run := table_find_pointer(shaping_table, key);
+    if cached_run return cached_run.*;
     cached_run = table_find_pointer(*shaping_tables[1 - frame % 2], key);
     if cached_run {
         glyphs: [..]Glyph;
@@ -5847,32 +6363,31 @@ shape_text :: (style: Complete_Style, text: string) -> Shaping_Run {
         case .FIXED;
             shaping_run.line_height = key.line_height.fixed;
     }
-    shaping_run.ascent =
-          cast(float) font.raster_face.ascender
-        + (shaping_run.line_height - font_line_height) / 2.0;
+    shaping_run.ascent = cast(float) font.raster_face.ascender
+                       + (shaping_run.line_height - font_line_height) / 2.0;
 
-    ctx    := shaping_context;
-    WGHT   : u32 : 0x77676874;
+    ctx := shaping_context;
+    WGHT : u32 : 0x77676874;
     weight := kbts_variation.{ Tag = WGHT, Value = cast(float) font.weight };
     kbts_ShapePushFont2(ctx,
-                        *font.shaping_font,
-                        *weight,
-                        ifx font.weight != U16_MAX then cast(s32)1 else cast(s32)0,
-                        null);
+        *font.shaping_font,
+        *weight,
+        ifx font.weight != U16_MAX then cast(s32)1 else cast(s32)0,
+        null);
     defer kbts_ShapePopFont(ctx);
 
     kbts_ShapeBegin(shaping_context, xx style.text_direction, xx style.language);
     kbts_ShapeUtf8(shaping_context,
-                   text.data,
-                   xx text.count,
-                   xx kbts_user_id_generation_mode_enum.KBTS_USER_ID_GENERATION_MODE_SOURCE_INDEX);
+        text.data,
+        xx text.count,
+        xx kbts_user_id_generation_mode_enum.KBTS_USER_ID_GENERATION_MODE_SOURCE_INDEX);
     if font.weight != U16_MAX {
         kbts_ShapePopGlobalVariation(shaping_context, WGHT);
     }
     kbts_ShapeEnd(shaping_context);
 
-    run:          kbts_run;
-    pen:          Vector2;
+    run: kbts_run;
+    pen: Vector2;
     // The advance local to this word
     word_advance: Vector2;
     while (kbts_ShapeRun(shaping_context, *run) != 0) {
@@ -5926,17 +6441,19 @@ shape_text :: (style: Complete_Style, text: string) -> Shaping_Run {
             pen += advance;
             shaping_run.max_size.x = max(shaping_run.max_size.x, pen.x);
             if text_wrapping == .WORD {
-                if can_wrap_before(cast(Break_Flags) shape_codepoint.BreakFlags) || was_hard_line_broken {
+                if     can_wrap_before(cast(Break_Flags) shape_codepoint.BreakFlags)
+                    || was_hard_line_broken {
                     word_advance = Vector2.{};
                     shaping_run.max_size.y += shaping_run.line_height;
                 }
-                if starts_word(cast(Break_Flags) shape_codepoint.BreakFlags) && !was_hard_line_broken {
+                if     starts_word(cast(Break_Flags) shape_codepoint.BreakFlags)
+                    && !was_hard_line_broken {
                     word_advance += advance;
                 }
                 shaping_run.min_size.x = max(shaping_run.min_size.x, word_advance.x);
             } else if text_wrapping == .CHARACTER {
                 // TO-DO: this should happen by graphemes, not by glyphs!
-                shaping_run.min_size.x  = max(shaping_run.min_size.x, advance.x);
+                shaping_run.min_size.x = max(shaping_run.min_size.x, advance.x);
                 shaping_run.max_size.y += shaping_run.line_height;
             } else if text_wrapping == .NONE {
                 shaping_run.min_size.x = max(shaping_run.min_size.x, pen.x);
@@ -5958,12 +6475,24 @@ Frame_Arena :: struct {
     allocator: Allocator;
     // two pools, one for each frame that we swap between so that we can keep last frame's node tree
     // and everything allocated
-    pools:     [2]Flat_Pool;
-    current:   s64;
+    pools: [2]Flat_Pool;
+    current: s64;
 };
-frame_arena_allocator_proc :: (mode: Allocator_Mode, requested_size: s64, old_size: s64, old_memory: *void, allocator_data: *void) -> *void {
+frame_arena_allocator_proc :: (
+    mode: Allocator_Mode,
+    requested_size: s64,
+    old_size: s64,
+    old_memory: *void,
+    allocator_data: *void
+) -> *void {
     frame_arena := cast(*Frame_Arena) allocator_data;
-    return flat_pool_allocator_proc(mode, requested_size, old_size, old_memory, *frame_arena.pools[frame_arena.current]);
+    return flat_pool_allocator_proc(
+        mode,
+        requested_size,
+        old_size,
+        old_memory,
+        *frame_arena.pools[frame_arena.current]
+    );
 }
 push_frame_allocator :: (caller := #scope_caller) #expand {
     old_allocator := context.allocator;
@@ -5988,7 +6517,7 @@ Forbear :: struct {
     base_style: Base_Style;
 
     state_buffers := *static_state_buffers; // taking a pointer here makes this thread-safe, but
-                                            // also lets us keep it in static memory
+    // also lets us keep it in static memory
     pool_slots := *static_pool_slots;
     state_used: s64;
 
@@ -6011,23 +6540,23 @@ Forbear :: struct {
 // The glyph atlas's table, the node tree, the measurements and the shaping cache are all allocated
 // in the persistent allocator and are never freed. They last the entire lifetime of the program and
 // never shrink either.
-init_forbear :: (forbear:            *Forbear,
-                 program_frame_arena: *Frame_Arena,
-                 // TO-DO: currently we're defining the specific backend names to be just one here,
-                 // but in the long-term we will include multiple backends for each operating
-                 // system, not one, so we need to handle that in a better way.
-                 program_backend:    *Backend,
-                 program_window:     *Window,
-                 program_base_style: Base_Style) {
+init_forbear :: (forbear: *Forbear,
+    program_frame_arena: *Frame_Arena,
+    // TO-DO: currently we're defining the specific backend names to be just one here,
+    // but in the long-term we will include multiple backends for each operating
+    // system, not one, so we need to handle that in a better way.
+    program_backend: *Backend,
+    program_window: *Window,
+    program_base_style: Base_Style) {
     using forbear;
     context.forbear = forbear;
 
-    window                      = program_window;
-    parent_allocator            = context.allocator;
+    window = program_window;
+    parent_allocator = context.allocator;
     glyph_atlas.table.allocator = parent_allocator;
-    frame_arena                 = program_frame_arena;
-    frame_arena.allocator.proc  = frame_arena_allocator_proc;
-    frame_arena.allocator.data  = frame_arena;
+    frame_arena = program_frame_arena;
+    frame_arena.allocator.proc = frame_arena_allocator_proc;
+    frame_arena.allocator.data = frame_arena;
 
     glEnable(GL_BLEND);
     glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
@@ -6219,7 +6748,17 @@ GLSL);
     glGenTextures(1, *glyph_atlas.texture);
     glBindTexture(GL_TEXTURE_2D, glyph_atlas.texture);
     // TO-DO: keep track of whether subpixel rendering is enabled to create the texture atlas here accordingly
-    glTexImage2D(GL_TEXTURE_2D, 0, xx GL_R8, xx glyph_atlas.size, xx glyph_atlas.size, 0, GL_RED, GL_UNSIGNED_BYTE, null);
+    glTexImage2D(
+        GL_TEXTURE_2D,
+        0,
+        xx GL_R8,
+        xx glyph_atlas.size,
+        xx glyph_atlas.size,
+        0,
+        GL_RED,
+        GL_UNSIGNED_BYTE,
+        null
+    );
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 
@@ -6264,9 +6803,11 @@ layout :: () {
                 } else if preferred_size.kind == .GROW {
                     // TO-DO: ensure the max and minimum sizes here
                     if fit_direction == .HORIZONTAL {
-                        node.size.x = max(node.size.x, child_size_contribution + fitting_base(node, .HORIZONTAL));
+                        node.size.x = max(node.size.x,  child_size_contribution
+                                                      + fitting_base(node, .HORIZONTAL));
                     } else {
-                        node.size.y = max(node.size.y, child_size_contribution + fitting_base(node, .VERTICAL));
+                        node.size.y = max(node.size.y,  child_size_contribution
+                                                      + fitting_base(node, .VERTICAL));
                     }
                 }
                 if should_fit_min(node, fit_direction) {
@@ -6298,7 +6839,9 @@ layout :: () {
             //
             // ==== fitting nodes ====
             //
-            for <*node: node_tree if node.kind == .ELEMENT && node.first_child != -1 && node.shaping_run.glyphs.count == 0 {
+            for <*node: node_tree if     node.kind == .ELEMENT
+                                      && node.first_child != -1
+                                      && node.shaping_run.glyphs.count == 0 {
                 if node.style.width.kind == .FIT {
                     node.size.x = fitting_base(node, .HORIZONTAL);
                 }
@@ -6315,10 +6858,13 @@ layout :: () {
                 while child_index != -1 {
                     child := *node_tree[child_index];
                     defer child_index = child.next_sibling;
-                    if child.style.placement.kind == .FLOW &&
-                    (node.style.width.kind == .FIT || node.style.width.kind == .GROW ||
-                    should_fit_min(node, .HORIZONTAL) || node.style.height.kind == .FIT ||
-                    node.style.height.kind == .GROW || should_fit_min(node, .VERTICAL)) {
+                    if     child.style.placement.kind == .FLOW
+                        && (   node.style.width.kind == .FIT
+                            || node.style.width.kind == .GROW
+                            || should_fit_min(node, .HORIZONTAL)
+                            || node.style.height.kind == .FIT
+                            || node.style.height.kind == .GROW
+                            || should_fit_min(node, .VERTICAL)) {
                         fit_child(node, child, .HORIZONTAL);
                         fit_child(node, child, .VERTICAL);
                     }
@@ -6372,17 +6918,22 @@ layout :: () {
                                 //
                                 // == cross-axis growth ==
                                 //
-                                child_opposite_margin := get(child.style.margin, opposite_direction);
+                                child_opposite_margin := get(
+                                    child.style.margin,
+                                    opposite_direction
+                                );
                                 available := get(node.size, opposite_direction)
-                                    - fitting_base(node, opposite_direction)
-                                    - child_opposite_margin.x - child_opposite_margin.y;
+                                           - fitting_base(node, opposite_direction)
+                                           - child_opposite_margin.x
+                                           - child_opposite_margin.y;
                                 preferred_size := get_preferred_size(child, opposite_direction);
                                 size := get(child.size, opposite_direction);
                                 min_size := get(child.min_size, opposite_direction);
                                 max_size := get(child.max_size, opposite_direction);
-                                if preferred_size.kind == .GROW ||
-                                    (child.style.placement.kind == .FLOW &&
-                                    size > available && min_size < size) {
+                                if     preferred_size.kind == .GROW
+                                    || (   child.style.placement.kind == .FLOW
+                                        && size > available
+                                        && min_size < size) {
                                     set(*child.size, opposite_direction, clamp(
                                         available, min_size, max_size
                                     ));
@@ -6392,11 +6943,14 @@ layout :: () {
                             preferred_size := get_preferred_size(child, layout_direction);
                             child_margin := get(child.style.margin, layout_direction);
 
-                            if (child.style.placement.kind == .RELATIVE || child.style.placement.kind == .FIXED)
+                            if     (   child.style.placement.kind == .RELATIVE
+                                    || child.style.placement.kind == .FIXED)
                                 && preferred_size.kind == .GROW {
                                 // Growing child that's placed RELATIVE or FIXED will have a size based on the parent solely without considering its
                                 // siblings.
-                                available := inner_size(node, layout_direction) - child_margin.x - child_margin.y;
+                                available := inner_size(node, layout_direction)
+                                           - child_margin.x
+                                           - child_margin.y;
                                 set(*child.size, layout_direction, clamp(
                                     available,
                                     get(child.min_size, layout_direction),
@@ -6431,7 +6985,8 @@ layout :: () {
                                 }
                                 preferred_size := get_preferred_size(child, layout_direction);
                                 total_factor += preferred_size.grow;
-                                max_to_add = min(max_to_add, (max_size - size) / preferred_size.grow);
+                                max_to_add = min(max_to_add, (  max_size
+                                                              - size) / preferred_size.grow);
 
                                 index += 1;
                             }
@@ -6441,7 +6996,10 @@ layout :: () {
                                 if to_add > 0.0 {
                                     remaining_before_loop := remaining;
                                     for child: changing {
-                                        preferred_size := get_preferred_size(child, layout_direction);
+                                        preferred_size := get_preferred_size(
+                                            child,
+                                            layout_direction
+                                        );
                                         size := get(child.size, layout_direction);
                                         min_size := get(child.min_size, layout_direction);
                                         max_size := get(child.max_size, layout_direction);
@@ -6474,8 +7032,8 @@ layout :: () {
                         while child_index != -1 {
                             child := *node_tree[child_index];
                             defer child_index = child.next_sibling;
-                            if child.style.placement.kind == .FLOW &&
-                                get(child.size, layout_direction) > get(child.min_size, layout_direction) {
+                            if     child.style.placement.kind == .FLOW
+                                && get(child.size, layout_direction) > get(child.min_size, layout_direction) {
                                 array_add(*changing, child);
                             }
                         }
@@ -6515,7 +7073,8 @@ layout :: () {
                                     old_size := get(child.size, layout_direction);
                                     if approximately_equal(old_size, largest) {
                                         min_size := get(child.min_size, layout_direction);
-                                        clamped_reduction := max(old_size - to_subtract, min_size) - old_size;
+                                        clamped_reduction := max(old_size - to_subtract, min_size)
+                                                           - old_size;
                                         add(*child.size, layout_direction, clamped_reduction);
                                         remaining -= clamped_reduction;
                                     }
@@ -6570,50 +7129,50 @@ layout :: () {
 
                         if node.style.text_wrapping == {
                             case .CHARACTER; {
-                                if     pen.x + glyph.advance.x > line_end
-                                    && it_index > line_start_index {
-                                    array_add(*lines, .{
-                                        start = line_start_index,
-                                        end = it_index - 1,
-                                    });
-                                    line_start_index = it_index;
-                                    pen.x = 0.0;
-                                    pen.y += line_height;
-                                }
+                                    if     pen.x + glyph.advance.x > line_end
+                                        && it_index > line_start_index {
+                                        array_add(*lines, .{
+                                            start = line_start_index,
+                                            end = it_index - 1,
+                                        });
+                                        line_start_index = it_index;
+                                        pen.x = 0.0;
+                                        pen.y += line_height;
+                                    }
 
-                                positions[it_index] = base + pen + glyph.offset;
-                                pen += glyph.advance;
+                                    positions[it_index] = base + pen + glyph.offset;
+                                    pen += glyph.advance;
                             }
                             case .WORD; {
-                                if can_wrap_before(glyph) && it_index > line_start_index {
-                                    last_break = it_index;
-                                }
-
-                                if pen.x + glyph.advance.x > line_end && last_break != -1 {
-                                    first_word_x := positions[last_break].x;
-                                    array_add(*lines, Line.{
-                                        start = line_start_index,
-                                        end = last_break - 1,
-                                    });
-                                    line_start_index = last_break;
-                                    pen.x = 0.0;
-                                    pen.y += line_height;
-
-                                    for reverse_index: last_break..(it_index - 1) {
-                                        positions[reverse_index].x -= first_word_x - base.x;
-                                        positions[reverse_index].y += line_height;
-
-                                        pen += glyphs[reverse_index].advance;
+                                    if can_wrap_before(glyph) && it_index > line_start_index {
+                                        last_break = it_index;
                                     }
-                                    last_break = -1;
-                                }
 
-                                positions[it_index] = base + pen + glyph.offset;
-                                pen += glyph.advance;
+                                    if pen.x + glyph.advance.x > line_end && last_break != -1 {
+                                        first_word_x := positions[last_break].x;
+                                        array_add(*lines, Line.{
+                                            start = line_start_index,
+                                            end = last_break - 1,
+                                        });
+                                        line_start_index = last_break;
+                                        pen.x = 0.0;
+                                        pen.y += line_height;
+
+                                        for reverse_index: last_break..(it_index - 1) {
+                                            positions[reverse_index].x -= first_word_x - base.x;
+                                            positions[reverse_index].y += line_height;
+
+                                            pen += glyphs[reverse_index].advance;
+                                        }
+                                        last_break = -1;
+                                    }
+
+                                    positions[it_index] = base + pen + glyph.offset;
+                                    pen += glyph.advance;
                             }
                         }
                     }
-                    if ends_with_hard_linebreak  pen.y += line_height;
+                    if ends_with_hard_linebreak pen.y += line_height;
 
                     if glyphs.count > 0 {
                         if lines.count > 0 {
@@ -6670,7 +7229,10 @@ layout :: () {
                     while child_index != -1 {
                         child := *node_tree[child_index];
                         defer child_index = child.next_sibling;
-                        if child.style.placement.kind == .FLOW && (node.style.height.kind == .FIT || node.style.height.kind == .GROW || should_fit_min(node, .VERTICAL)) {
+                        if     child.style.placement.kind == .FLOW
+                            && (   node.style.height.kind == .FIT
+                                || node.style.height.kind == .GROW
+                                || should_fit_min(node, .VERTICAL)) {
                             fit_child(node, child, .VERTICAL);
                         }
                     }
@@ -6715,17 +7277,22 @@ layout :: () {
                                 //
                                 // == cross-axis growth ==
                                 //
-                                child_opposite_margin := get(child.style.margin, opposite_direction);
+                                child_opposite_margin := get(
+                                    child.style.margin,
+                                    opposite_direction
+                                );
                                 available := get(node.size, opposite_direction)
-                                    - fitting_base(node, opposite_direction)
-                                    - child_opposite_margin.x - child_opposite_margin.y;
+                                           - fitting_base(node, opposite_direction)
+                                           - child_opposite_margin.x
+                                           - child_opposite_margin.y;
                                 preferred_size := get_preferred_size(child, opposite_direction);
                                 size := get(child.size, opposite_direction);
                                 min_size := get(child.min_size, opposite_direction);
                                 max_size := get(child.max_size, opposite_direction);
-                                if preferred_size.kind == .GROW ||
-                                    (child.style.placement.kind == .FLOW &&
-                                    size > available && min_size < size) {
+                                if     preferred_size.kind == .GROW
+                                    || (   child.style.placement.kind == .FLOW
+                                        && size > available
+                                        && min_size < size) {
                                     set(*child.size, opposite_direction, clamp(
                                         available, min_size, max_size
                                     ));
@@ -6736,11 +7303,14 @@ layout :: () {
                                 preferred_size := get_preferred_size(child, layout_direction);
                                 child_margin := get(child.style.margin, layout_direction);
 
-                                if (child.style.placement.kind == .RELATIVE || child.style.placement.kind == .FIXED)
+                                if     (   child.style.placement.kind == .RELATIVE
+                                        || child.style.placement.kind == .FIXED)
                                     && preferred_size.kind == .GROW {
                                     // Growing child that's placed RELATIVE or FIXED will have a size based on the parent solely without considering its
                                     // siblings.
-                                    available := inner_size(node, layout_direction) - child_margin.x - child_margin.y;
+                                    available := inner_size(node, layout_direction)
+                                               - child_margin.x
+                                               - child_margin.y;
                                     set(*child.size, layout_direction, clamp(
                                         available,
                                         get(child.min_size, layout_direction),
@@ -6777,7 +7347,8 @@ layout :: () {
                                     }
                                     preferred_size := get_preferred_size(child, layout_direction);
                                     total_factor += preferred_size.grow;
-                                    max_to_add = min(max_to_add, (max_size - size) / preferred_size.grow);
+                                    max_to_add = min(max_to_add, (  max_size
+                                                                  - size) / preferred_size.grow);
 
                                     index += 1;
                                 }
@@ -6787,7 +7358,10 @@ layout :: () {
                                     if to_add > 0.0 {
                                         remaining_before_loop := remaining;
                                         for child: changing {
-                                            preferred_size := get_preferred_size(child, layout_direction);
+                                            preferred_size := get_preferred_size(
+                                                child,
+                                                layout_direction
+                                            );
                                             size := get(child.size, layout_direction);
                                             min_size := get(child.min_size, layout_direction);
                                             max_size := get(child.max_size, layout_direction);
@@ -6819,10 +7393,18 @@ layout :: () {
             //
             // === place nodes and justifying them in both directions ===
             //
-            place_at_corner :: (corner: Corner, offset: Vector2, origin: Vector2, area: Vector2, size: Vector2) -> Vector2 {
+            place_at_corner :: (
+                corner: Corner,
+                offset: Vector2,
+                origin: Vector2,
+                area: Vector2,
+                size: Vector2
+            ) -> Vector2 {
                 result := origin + offset;
-                if corner == .TOP_RIGHT || corner == .BOTTOM_RIGHT   result.x = origin.x + area.x - size.x - offset.x;
-                if corner == .BOTTOM_LEFT || corner == .BOTTOM_RIGHT result.y = origin.y + area.y - size.y - offset.y;
+                if     corner == .TOP_RIGHT
+                    || corner == .BOTTOM_RIGHT result.x = origin.x + area.x - size.x - offset.x;
+                if     corner == .BOTTOM_LEFT
+                    || corner == .BOTTOM_RIGHT result.y = origin.y + area.y - size.y - offset.y;
                 return result;
             }
             viewport := get_viewport_size();
@@ -6841,7 +7423,8 @@ layout :: () {
                                 node.style.placement.corner,
                                 node.style.placement.relative,
                                 .{ margin.x.x, margin.y.x },
-                                viewport - Vector2.{ margin.x.x + margin.x.y, margin.y.x + margin.y.y },
+                                  viewport
+                                - Vector2.{ margin.x.x + margin.x.y, margin.y.x + margin.y.y },
                                 node.size,
                             ) + node.style.translate;
                     }
@@ -6868,12 +7451,16 @@ layout :: () {
                             case .FLOW;
                                 margin := get(child.style.margin, direction);
                                 add(*pen, direction, margin.x);
-                                child.position = pen + child.style.translate + node.style.children_offset;
+                                child.position = pen
+                                               + child.style.translate
+                                               + node.style.children_offset;
                                 add(*pen, direction, get(child.size, direction) + margin.y);
                                 opposite_margin := get(child.style.margin, opposite_direction);
                                 set(*node.content_size, opposite_direction, max(
                                     get(node.content_size, opposite_direction),
-                                    opposite_margin.x + get(child.size, opposite_direction) + opposite_margin.y,
+                                      opposite_margin.x
+                                    + get(child.size, opposite_direction)
+                                    + opposite_margin.y,
                                 ));
                         }
                         child_index = child.next_sibling;
@@ -6891,7 +7478,8 @@ layout :: () {
                             offset = available - content_size;
                     };
 
-                    available_opposite := get(node.size, opposite_direction) - fitting_base(node, opposite_direction);
+                    available_opposite := get(node.size, opposite_direction)
+                                        - fitting_base(node, opposite_direction);
                     justification_opposite := get_justification(node, opposite_direction);
                     child_index = node.first_child;
                     while child_index != -1 {
@@ -6919,13 +7507,13 @@ Draw_Instance :: struct {
     };
 
     position: Vector2;
-    size:     Vector2;
-    color:    u32;
-    kind:     Draw_Instance_Kind;
+    size: Vector2;
+    color: u32;
+    kind: Draw_Instance_Kind;
 
     // Node
-    border_width:  Vector4;
-    border_color:  u32;
+    border_width: Vector4;
+    border_color: u32;
     border_radius: float;
 
     // Glyph
@@ -6979,7 +7567,7 @@ gather_draw_instances :: () -> draw_instances: []Draw_Instance, clipping_interva
             scale := cast(float) window.scale;
             start := Vector2.{ floor(  node.position.x * scale
                                      + 0.5), floor(node.position.y * scale + 0.5) };
-            end   := Vector2.{
+            end := Vector2.{
                 floor((node.position.x + node.size.x) * scale + 0.5),
                 floor((node.position.y + node.size.y) * scale + 0.5),
             };
@@ -7031,8 +7619,19 @@ gather_draw_instances :: () -> draw_instances: []Draw_Instance, clipping_interva
 
             for glyph: node.shaping_run.glyphs {
                 glyph_position := node.glyph_positions[it_index];
-                pixel_x, subpixel_bin := glyph_subpixel_x(node.position.x, glyph_position.x, font_units_to_point, scale);
-                atlas_key := glyph_cache_key(node.style.font, xx glyph.index, rounded_font_size, node.style.font_weight, subpixel_bin);
+                pixel_x, subpixel_bin := glyph_subpixel_x(
+                    node.position.x,
+                    glyph_position.x,
+                    font_units_to_point,
+                    scale
+                );
+                atlas_key := glyph_cache_key(
+                    node.style.font,
+                    xx glyph.index,
+                    rounded_font_size,
+                    node.style.font_weight,
+                    subpixel_bin
+                );
                 entry := table_find_pointer(*glyph_atlas.table, atlas_key);
 
                 instance: Draw_Instance;
@@ -7041,7 +7640,9 @@ gather_draw_instances :: () -> draw_instances: []Draw_Instance, clipping_interva
                 // counted in the z buckets though, so it's left with no size
                 if entry != null {
                     using instance;
-                    baseline_y := node.position.y + (node.shaping_run.ascent + glyph_position.y) * font_units_to_point;
+                    baseline_y := node.position.y
+                                + (  node.shaping_run.ascent
+                                   + glyph_position.y) * font_units_to_point;
                     position.x = (pixel_x + entry.bearing.x) / scale;
                     position.y = (floor(baseline_y * scale + 0.5) + entry.bearing.y) / scale;
                     size = entry.size / scale;
@@ -7099,7 +7700,10 @@ draw :: (clearing_color := Vector4.{1.0, 1.0, 1.0, 1.0}) {
         glyph_atlas_reset(*glyph_atlas);
         while !glyph_atlas_fill() {
             if !glyph_atlas_grow(*glyph_atlas) {
-                log_error("the glyph atlas is full at its maximum size of %, some glyphs will not be rendered", Glyph_Atlas.MAX_SIZE);
+                log_error(
+                    "the glyph atlas is full at its maximum size of %, some glyphs will not be rendered",
+                    Glyph_Atlas.MAX_SIZE
+                );
                 break;
             }
         }
@@ -7129,7 +7733,13 @@ draw :: (clearing_color := Vector4.{1.0, 1.0, 1.0, 1.0}) {
             xx interval.rectangle.w
         );
         if gl.glDrawArraysInstancedBaseInstance != null {
-            glDrawArraysInstancedBaseInstance(GL_TRIANGLES, 0, 6, xx interval.count, xx interval.start);
+            glDrawArraysInstancedBaseInstance(
+                GL_TRIANGLES,
+                0,
+                6,
+                xx interval.count,
+                xx interval.start
+            );
         } else {
             stride :: size_of(Draw_Instance);
             base := interval.start * stride;
@@ -7165,27 +7775,39 @@ draw :: (clearing_color := Vector4.{1.0, 1.0, 1.0, 1.0}) {
     } else #if OS == .LINUX {
         glFlush();
 
-        send_wayland_message(*backend.connection, window.wl_surface_id, Wl_Surface_Request_Attach.{ buffer = window.buffers[window.current].wl_buffer_id, x = 0, y = 0 });
-        send_wayland_message(*backend.connection, window.wl_surface_id, Wl_Surface_Request_Damage_Buffer.{ x = 0, y = 0, width = window.width, height = window.height });
+        send_wayland_message(
+            *backend.connection,
+            window.wl_surface_id,
+            Wl_Surface_Request_Attach.{ buffer = window.buffers[window.current].wl_buffer_id, x = 0, y = 0 }
+        );
+        send_wayland_message(
+            *backend.connection,
+            window.wl_surface_id,
+            Wl_Surface_Request_Damage_Buffer.{ x = 0, y = 0, width = window.width, height = window.height }
+        );
         window.wl_frame_callback_id = new_wayland_client_object(*backend.connection, .WL_CALLBACK);
         send_wayland_message(*backend.connection, window.wl_surface_id, Wl_Surface_Request_Frame.{
             callback = window.wl_frame_callback_id,
         });
         window.waiting_for_vblank = true;
         window.buffers[window.current].busy = true;
-        send_wayland_message(*backend.connection, window.wl_surface_id, Wl_Surface_Request_Commit.{});
+        send_wayland_message(
+            *backend.connection,
+            window.wl_surface_id,
+            Wl_Surface_Request_Commit.{}
+        );
         window.current = (window.current + 1) % 2;
     }
 }
 prepare_for_next_frame :: () {
     using context.forbear;
-    now            := seconds_since_init();
-    delta_time      = xx min(now - last_frame_time, 1.0 / 30.0);
+    now := seconds_since_init();
+    delta_time = xx min(now - last_frame_time, 1.0 / 30.0);
     last_frame_time = now;
 
     window.keyboard_state.events.count = 0;
-    window.text.count                  = 0;
-    window.mouse_state.scroll_delta    = Vector2.{0.0, 0.0};
+    window.text.count = 0;
+    window.mouse_state.scroll_delta = Vector2.{0.0, 0.0};
     memset(*window.mouse_state.released, 0, size_of(type_of(window.mouse_state.released)));
     memset(*window.mouse_state.pressed, 0, size_of(type_of(window.mouse_state.pressed)));
 
@@ -7194,13 +7816,12 @@ prepare_for_next_frame :: () {
         mouse := window.mouse_state.position;
         top_z := 0;
         for node: node_trees[frame % 2] if node.kind == .ELEMENT {
-            inside :=
-                   mouse.x >= node.position.x
-                && mouse.x <= node.position.x + node.size.x
-                && mouse.y >= node.position.y
-                && mouse.y <= node.position.y + node.size.y;
+            inside := mouse.x >= node.position.x
+                   && mouse.x <= node.position.x + node.size.x
+                   && mouse.y >= node.position.y
+                   && mouse.y <= node.position.y + node.size.y;
             if inside && node.z >= top_z {
-                top_z  = node.z;
+                top_z = node.z;
                 cursor = node.style.cursor;
             }
         }
@@ -7213,15 +7834,19 @@ prepare_for_next_frame :: () {
             while now >= next_repeat {
                 add_key_event(*events, .REPEATED, repeating_key);
                 utf8: [64]u8;
-                append_text(key_text(backend.connection.key_state, repeating_key_code, utf8), *window.text, window.text_buffer);
+                append_text(
+                    key_text(backend.connection.key_state, repeating_key_code, utf8),
+                    *window.text,
+                    window.text_buffer
+                );
                 next_repeat += 1.0 / repeat_rate;
             }
         }
     }
-    state_used    = 0;
+    state_used = 0;
 
     for *slot: pool_slots.* {
-        if slot.pool.memory_base == null  break;
+        if slot.pool.memory_base == null break;
         if slot.used && slot.last_frame != frame {
             if slot.pool.current_point != slot.pool.memory_base {
                 #if OS == .WINDOWS {
