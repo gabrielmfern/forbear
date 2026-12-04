@@ -6936,35 +6936,15 @@ rgba8 :: (color: Vector4) -> u32 {
     a := cast(u32) (clamp(color.w, 0.0, 1.0) * 255.0 + 0.5);
     return r | (g << 8) | (b << 16) | (a << 24);
 }
-draw :: (clearing_color := Vector4.{1.0, 1.0, 1.0, 1.0}) {
+Clipping_Interval :: struct {
+    // Format: [x, y, width, height].
+    // Framebuffer pixels, with x and y from the lower-left corner, which is what glScissor expects.
+    rectangle: Vector4;
+    start: s64;
+    count: s64;
+};
+gather_draw_instances :: () -> draw_instances: []Draw_Instance, clipping_intervals: [..]Clipping_Interval {
     using context.forbear;
-    #if OS == .MACOS {
-        if backend.attached_view != window.view {
-            NSOpenGLContext.setView(backend.gl_context, window.view);
-            backend.attached_view = window.view;
-        }
-    } else #if OS == .LINUX {
-        glBindFramebuffer(GL_FRAMEBUFFER, window.buffers[window.current].fbo);
-    }
-
-    glViewport(0, 0, xx window.width, xx window.height);
-    glScissor(0, 0, xx window.width, xx window.height);
-    glClearColor(clearing_color.x, clearing_color.y, clearing_color.z, clearing_color.w);
-    glClear(GL_COLOR_BUFFER_BIT);
-
-    // Every glyph has to be in the atlas before any of the instances are gathered, so that resetting or growing
-    // the atlas can't invalidate UV's that were already written out
-    if !glyph_atlas_fill() {
-        // Glyphs that aren't used anymore may be what's filling it up, so start over with only this frame's
-        glyph_atlas_reset(*glyph_atlas);
-        while !glyph_atlas_fill() {
-            if !glyph_atlas_grow(*glyph_atlas) {
-                log_error("the glyph atlas is full at its maximum size of %, some glyphs will not be rendered", Glyph_Atlas.MAX_SIZE);
-                break;
-            }
-        }
-    }
-
     z_buckets: [..]u32;
     instance_count: s64;
     node_tree := node_trees[frame % 2];
@@ -7072,18 +7052,16 @@ draw :: (clearing_color := Vector4.{1.0, 1.0, 1.0, 1.0}) {
             }
         }
     }
-    Clipping_Interval :: struct {
-        rectangle: Vector4;
-        start: s64;
-        count: s64;
-    };
-    // Format: [x, y, width, height].
-    // Logical units, from the top-left corner. Converted to framebuffer pixels from the lower-left corner at glScissor.
+    scale := cast(float) window.scale;
     clipping_intervals: [..]Clipping_Interval;
-    array_reserve(*clipping_intervals, draw_instances.count);
-    for rect: clipping_rectangles {
-        if     clipping_intervals.count > 0
-            && (peek(clipping_intervals).rectangle == rect || rect.w == 0 || rect.z == 0) {
+    array_reserve(*clipping_intervals, clipping_rectangles.count);
+    for clipping_rectangles {
+        x0 := floor(it.x * scale);
+        y0 := floor(it.y * scale);
+        x1 := ceil((it.x + it.z) * scale);
+        y1 := ceil((it.y + it.w) * scale);
+        rect := Vector4.{x0, (cast(float) window.height) - y1, x1 - x0, y1 - y0};
+        if clipping_intervals.count > 0 && peek(clipping_intervals).rectangle == rect {
             peek_pointer(clipping_intervals).count += 1;
         } else {
             array_add(*clipping_intervals, {
@@ -7093,6 +7071,38 @@ draw :: (clearing_color := Vector4.{1.0, 1.0, 1.0, 1.0}) {
             });
         }
     }
+    return draw_instances, clipping_intervals;
+}
+draw :: (clearing_color := Vector4.{1.0, 1.0, 1.0, 1.0}) {
+    using context.forbear;
+    #if OS == .MACOS {
+        if backend.attached_view != window.view {
+            NSOpenGLContext.setView(backend.gl_context, window.view);
+            backend.attached_view = window.view;
+        }
+    } else #if OS == .LINUX {
+        glBindFramebuffer(GL_FRAMEBUFFER, window.buffers[window.current].fbo);
+    }
+
+    glViewport(0, 0, xx window.width, xx window.height);
+    glScissor(0, 0, xx window.width, xx window.height);
+    glClearColor(clearing_color.x, clearing_color.y, clearing_color.z, clearing_color.w);
+    glClear(GL_COLOR_BUFFER_BIT);
+
+    // Every glyph has to be in the atlas before any of the instances are gathered, so that resetting or growing
+    // the atlas can't invalidate UV's that were already written out
+    if !glyph_atlas_fill() {
+        // Glyphs that aren't used anymore may be what's filling it up, so start over with only this frame's
+        glyph_atlas_reset(*glyph_atlas);
+        while !glyph_atlas_fill() {
+            if !glyph_atlas_grow(*glyph_atlas) {
+                log_error("the glyph atlas is full at its maximum size of %, some glyphs will not be rendered", Glyph_Atlas.MAX_SIZE);
+                break;
+            }
+        }
+    }
+
+    draw_instances, clipping_intervals := gather_draw_instances();
 
     viewport_size := get_viewport_size();
 
@@ -7109,12 +7119,12 @@ draw :: (clearing_color := Vector4.{1.0, 1.0, 1.0, 1.0}) {
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, glyph_atlas.texture);
     for interval: clipping_intervals {
-        scale := cast(float) window.scale;
-        x0 := floor(interval.rectangle.x * scale);
-        y0 := floor(interval.rectangle.y * scale);
-        x1 := ceil((interval.rectangle.x + interval.rectangle.z) * scale);
-        y1 := ceil((interval.rectangle.y + interval.rectangle.w) * scale);
-        glScissor(xx x0, xx ((cast(float) window.height) - y1), xx (x1 - x0), xx (y1 - y0));
+        glScissor(
+            xx interval.rectangle.x,
+            xx interval.rectangle.y,
+            xx interval.rectangle.z,
+            xx interval.rectangle.w
+        );
         if gl.glDrawArraysInstancedBaseInstance != null {
             glDrawArraysInstancedBaseInstance(GL_TRIANGLES, 0, 6, xx interval.count, xx interval.start);
         } else {
