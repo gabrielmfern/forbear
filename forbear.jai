@@ -3893,6 +3893,9 @@ use_scrolling :: (using state: *Scrolling_State) {
             clamp(offset.y, 0, limit_y),
         };
     }
+    // TO-DO: even though this smooth transition is quite nice, we should provide some way to make a
+    // transition that mimics what the given operating system does. Ideally, it should equate
+    // completely.
     effective_offset = scope(use_spring_transition(offset, .{
         stiffness = 320.0,
         damping   = 32.0,
