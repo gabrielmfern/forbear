@@ -457,12 +457,6 @@ main :: () {
             window.height = previous_height;
         }
 
-        FULL_SCISSOR  :: Vector4.{0, 0, 1200, 900};
-        OUTER_SCISSOR :: Vector4.{150, 675, 300, 150};
-        OUTER       := Style.{ translate = .{100, 50}, width = fixed(200), height = fixed(100), overflow = .HIDDEN };
-        SMALL       := Style.{ width = fixed(10), height = fixed(10) };
-        OVERHANGING := Style.{ placement = relative(.{150, 60}), width = fixed(100), height = fixed(80) };
-
         scissor_of :: (intervals: []Clipping_Interval, instance: s64) -> Vector4 {
             for intervals  if it.start <= instance && instance < it.start + it.count  return it.rectangle;
             assert(false, "instance % is in no clipping interval", instance);
@@ -470,34 +464,36 @@ main :: () {
         }
 
         test("a sibling after a hidden subtree gets its parent's clip", #code {
-            element(OUTER, #code {
-                element(Style.{ placement = relative(.{20, 20}), width = fixed(40), height = fixed(40), overflow = .HIDDEN }, #code {
-                    element(SMALL);
+            element({ translate = .{100, 50}, width = fixed(200), height = fixed(100), overflow = .HIDDEN }, #code {
+                element({ placement = relative(.{20, 20}), width = fixed(40), height = fixed(40), overflow = .HIDDEN }, #code {
+                    element({ width = fixed(10), height = fixed(10) });
                 });
-                element(SMALL);
+                element({ width = fixed(10), height = fixed(10) });
             });
             layout();
             _, intervals := gather_draw_instances();
+            expected :: Vector4.{150, 675, 300, 150};
             scissor := scissor_of(intervals, 3);
-            assert(scissor == OUTER_SCISSOR, "expected %, got %", OUTER_SCISSOR, scissor);
+            assert(scissor == expected, "expected %, got %", expected, scissor);
         });
 
         test("a node that isn't hidden passes its hidden ancestor's clip to its children", #code {
-            element(OUTER, #code {
-                element(OVERHANGING, #code {
-                    element(SMALL);
+            element({ translate = .{100, 50}, width = fixed(200), height = fixed(100), overflow = .HIDDEN }, #code {
+                element({ placement = relative(.{150, 60}), width = fixed(100), height = fixed(80) }, #code {
+                    element({ width = fixed(10), height = fixed(10) });
                 });
             });
             layout();
             _, intervals := gather_draw_instances();
+            expected :: Vector4.{150, 675, 300, 150};
             scissor := scissor_of(intervals, 2);
-            assert(scissor == OUTER_SCISSOR, "expected %, got %", OUTER_SCISSOR, scissor);
+            assert(scissor == expected, "expected %, got %", expected, scissor);
         });
 
         test("nested hidden nodes clip their children to where both overlap", #code {
-            element(OUTER, #code {
-                element(Style.{ placement = relative(.{150, 60}), width = fixed(100), height = fixed(80), overflow = .HIDDEN }, #code {
-                    element(SMALL);
+            element({ translate = .{100, 50}, width = fixed(200), height = fixed(100), overflow = .HIDDEN }, #code {
+                element({ placement = relative(.{150, 60}), width = fixed(100), height = fixed(80), overflow = .HIDDEN }, #code {
+                    element({ width = fixed(10), height = fixed(10) });
                 });
             });
             layout();
@@ -508,57 +504,61 @@ main :: () {
         });
 
         test("a root node is clipped to the whole framebuffer", #code {
-            element(SMALL);
+            element({ width = fixed(10), height = fixed(10) });
             layout();
             _, intervals := gather_draw_instances();
+            expected :: Vector4.{0, 0, 1200, 900};
             scissor := scissor_of(intervals, 0);
-            assert(scissor == FULL_SCISSOR, "expected %, got %", FULL_SCISSOR, scissor);
+            assert(scissor == expected, "expected %, got %", expected, scissor);
         });
 
         test("a hidden node's own instance stays in its parent's run", #code {
-            element(OUTER, #code {
-                element(SMALL);
-                element(Style.{ placement = relative(.{50, 20}), width = fixed(40), height = fixed(40), overflow = .HIDDEN });
-                element(SMALL);
+            element({ translate = .{100, 50}, width = fixed(200), height = fixed(100), overflow = .HIDDEN }, #code {
+                element({ width = fixed(10), height = fixed(10) });
+                element({ placement = relative(.{50, 20}), width = fixed(40), height = fixed(40), overflow = .HIDDEN });
+                element({ width = fixed(10), height = fixed(10) });
             });
             layout();
             _, intervals := gather_draw_instances();
+            expected :: Vector4.{150, 675, 300, 150};
             assert(   intervals.count == 2
                    && intervals[1].start == 1
                    && intervals[1].count == 3
-                   && intervals[1].rectangle == OUTER_SCISSOR, "expected the outer node and one run of 3 instances clipped to %, got %", OUTER_SCISSOR, intervals);
+                   && intervals[1].rectangle == expected, "expected the outer node and one run of 3 instances clipped to %, got %", expected, intervals);
         });
 
         test("a child with a higher z than its hidden parent is still clipped by it", #code {
-            element(OUTER, #code {
-                element(Style.{ placement = relative(.{150, 60}), width = fixed(100), height = fixed(80), z_index = 2 });
+            element({ translate = .{100, 50}, width = fixed(200), height = fixed(100), overflow = .HIDDEN }, #code {
+                element({ placement = relative(.{150, 60}), width = fixed(100), height = fixed(80), z_index = 2 });
             });
-            element(SMALL);
+            element({ width = fixed(10), height = fixed(10) });
             layout();
             _, intervals := gather_draw_instances();
             above := scissor_of(intervals, 2);
             root  := scissor_of(intervals, 1);
-            assert(above == OUTER_SCISSOR, "the child above: expected %, got %", OUTER_SCISSOR, above);
-            assert(root == FULL_SCISSOR, "the root after it: expected %, got %", FULL_SCISSOR, root);
+            expected_above :: Vector4.{150, 675, 300, 150};
+            expected_root  :: Vector4.{0, 0, 1200, 900};
+            assert(above == expected_above, "the child above: expected %, got %", expected_above, above);
+            assert(root == expected_root, "the root after it: expected %, got %", expected_root, root);
         });
 
         test("text inside a hidden node is clipped to it in one run, glyphs included", #code {
-            element(Style.{ translate = .{100, 50}, width = fixed(20), height = fixed(10), overflow = .HIDDEN }, #code {
+            element({ translate = .{100, 50}, width = fixed(20), height = fixed(10), overflow = .HIDDEN }, #code {
                 text("abc");
             });
             layout();
             _, intervals := gather_draw_instances();
             expected :: Vector4.{150, 810, 30, 15};
             assert(   intervals.count == 2
-                   && intervals[0].rectangle == FULL_SCISSOR
+                   && intervals[0].rectangle == Vector4.{0, 0, 1200, 900}
                    && intervals[1].start == 1
                    && intervals[1].count == 4
                    && intervals[1].rectangle == expected, "expected the outer node unclipped, then the text node and its 3 glyphs clipped to %, got %", expected, intervals);
         });
 
         test("the scissor covers every pixel the clip touches, from the bottom of the framebuffer", #code {
-            element(Style.{ translate = .{100.4, 50.4}, width = fixed(99.8), height = fixed(39.8), overflow = .HIDDEN }, #code {
-                element(SMALL);
+            element({ translate = .{100.4, 50.4}, width = fixed(99.8), height = fixed(39.8), overflow = .HIDDEN }, #code {
+                element({ width = fixed(10), height = fixed(10) });
             });
             layout();
             _, intervals := gather_draw_instances();
@@ -568,10 +568,10 @@ main :: () {
         });
 
         test("content of a hidden node outside its parent's clip draws nothing", #code {
-            element(Style.{ width = fixed(10), height = fixed(10), z_index = 1 });
-            element(OUTER, #code {
-                element(Style.{ placement = relative(.{300, 0}), width = fixed(40), height = fixed(40), overflow = .HIDDEN }, #code {
-                    element(Style.{ width = fixed(10), height = fixed(10), z_index = 1 });
+            element({ width = fixed(10), height = fixed(10), z_index = 1 });
+            element({ translate = .{100, 50}, width = fixed(200), height = fixed(100), overflow = .HIDDEN }, #code {
+                element({ placement = relative(.{300, 0}), width = fixed(40), height = fixed(40), overflow = .HIDDEN }, #code {
+                    element({ width = fixed(10), height = fixed(10), z_index = 1 });
                 });
             });
             layout();
