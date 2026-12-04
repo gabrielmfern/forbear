@@ -41,11 +41,11 @@ U16_MAX :: Math.U16_MAX;
 U32_MAX :: Math.U32_MAX;
 U64_MAX :: Math.U64_MAX;
 floor :: Math.floor;
+ceil :: Math.ceil;
 abs :: Math.abs;
 isnan :: Math.isnan;
 make_vector2 :: Math.make_vector2;
 make_vector4 :: Math.make_vector4;
-
 isnan :: (value: Vector2) -> bool {
     return isnan(value.x) || isnan(value.y);
 }
@@ -3628,7 +3628,7 @@ Node :: struct {
     // Clipped rectangle inherited from ancestors that have constrained size with overflowing children.
     // Format: [x, y, width, height].
     // If NAN, no clipping is applied.
-    clipping_rectangle: Vector4 = VECTOR4_NAN; // TO-DO: implement the usage for this
+    clipping_rectangle: Vector4 = VECTOR4_NAN;
     state_offset: s64;
     state_size: s64;
     pool_slot: s64 = -1;
@@ -4275,6 +4275,7 @@ Input :: (
         padding = all(5),
         cursor = .TEXT,
         direction = .VERTICAL,
+        overflow = .HIDDEN,
         width = fixed(250),
         text_wrapping = .NONE,
         children_offset = -scrolling_state.effective_offset,
@@ -5961,44 +5962,44 @@ frame_arena_allocator_proc :: (mode: Allocator_Mode, requested_size: s64, old_si
     frame_arena := cast(*Frame_Arena) allocator_data;
     return flat_pool_allocator_proc(mode, requested_size, old_size, old_memory, *frame_arena.pools[frame_arena.current]);
 }
-push_frame_allocator :: () #expand {
-    old_allocator    := context.allocator;
+push_frame_allocator :: (caller := #scope_caller) #expand {
+    old_allocator := context.allocator;
     context.allocator = context.forbear.frame_arena.allocator;
-    `defer context.allocator = old_allocator;
+    defer,scope(caller) context.allocator = old_allocator;
 }
 
 static_state_buffers: [2][16 * 1024 * 1024]u8 #align 16;
-static_pool_slots:    [256]Pool_Slot;
+static_pool_slots: [256]Pool_Slot;
 Forbear :: struct {
     parent_allocator: Allocator;
-    frame_arena:      *Frame_Arena;
+    frame_arena: *Frame_Arena;
 
     node_trees: [2]Node_Tree;
 
-    frame:           s64;
-    delta_time:      float;
+    frame: s64;
+    delta_time: float;
     last_frame_time: float64;
 
-    parent_index: s64        = -1;
-    scope_key:    u64        = U64_MAX;
-    base_style:   Base_Style;
+    parent_index: s64 = -1;
+    scope_key: u64 = U64_MAX;
+    base_style: Base_Style;
 
     state_buffers := *static_state_buffers; // taking a pointer here makes this thread-safe, but
                                             // also lets us keep it in static memory
-    pool_slots    := *static_pool_slots;
-    state_used:    s64;
+    pool_slots := *static_pool_slots;
+    state_used: s64;
 
-    font_counter:          u16;
-    freetype_library:      FT_Library;
-    shaping_tables:        [2]Shaping_Table;
-    shaping_context:       *kbts_shape_context;
+    font_counter: u16;
+    freetype_library: FT_Library;
+    shaping_tables: [2]Shaping_Table;
+    shaping_context: *kbts_shape_context;
 
     shader_program: u32;
-    shader_vao:     u32;
-    node_vbo:       u32;
-    glyph_atlas:    Glyph_Atlas;
+    shader_vao: u32;
+    node_vbo: u32;
+    glyph_atlas: Glyph_Atlas;
 
-    window:  *Window;
+    window: *Window;
     backend: *Backend;
 };
 #add_context forbear: *Forbear;
@@ -6947,6 +6948,7 @@ draw :: (clearing_color := Vector4.{1.0, 1.0, 1.0, 1.0}) {
     }
 
     glViewport(0, 0, xx window.width, xx window.height);
+    glScissor(0, 0, xx window.width, xx window.height);
     glClearColor(clearing_color.x, clearing_color.y, clearing_color.z, clearing_color.w);
     glClear(GL_COLOR_BUFFER_BIT);
 
@@ -6976,6 +6978,7 @@ draw :: (clearing_color := Vector4.{1.0, 1.0, 1.0, 1.0}) {
     }
 
     draw_instances := NewArray(instance_count, Draw_Instance, false);
+    clipping_rectangles := NewArray(instance_count, Vector4, false);
 
     offset: u32;
     for *start: z_buckets {
@@ -6984,13 +6987,15 @@ draw :: (clearing_color := Vector4.{1.0, 1.0, 1.0, 1.0}) {
         offset += count;
     }
     assert(offset == draw_instances.count);
-    for node: node_tree if node.kind == .ELEMENT {
+
+    for *node: node_tree if node.kind == .ELEMENT {
         instance: Draw_Instance;
         {
             using instance;
             kind = .NODE;
             scale := cast(float) window.scale;
-            start := Vector2.{ floor(node.position.x * scale + 0.5), floor(node.position.y * scale + 0.5) };
+            start := Vector2.{ floor(  node.position.x * scale
+                                     + 0.5), floor(node.position.y * scale + 0.5) };
             end   := Vector2.{
                 floor((node.position.x + node.size.x) * scale + 0.5),
                 floor((node.position.y + node.size.y) * scale + 0.5),
@@ -7013,7 +7018,27 @@ draw :: (clearing_color := Vector4.{1.0, 1.0, 1.0, 1.0}) {
             border_color = rgba8(node.style.border_color);
             border_radius = min(node.style.border_radius, min(node.size.x, node.size.y));
         }
-        draw_instances[z_buckets[node.z]] = instance;
+        draw_instance_index := z_buckets[node.z];
+        inherited_clipping_rectangle := Vector4.{
+            0,
+            0,
+            cast(float) (window.width / window.scale),
+            cast(float) (window.height / window.scale),
+        };
+        if node.parent != -1 {
+            inherited_clipping_rectangle = node_tree[node.parent].clipping_rectangle;
+        }
+        node.clipping_rectangle = inherited_clipping_rectangle;
+        if node.style.overflow == .HIDDEN {
+            a := inherited_clipping_rectangle;
+            x0 := max(a.x, node.position.x);
+            y0 := max(a.y, node.position.y);
+            x1 := min(a.x + a.z, node.position.x + node.size.x);
+            y1 := min(a.y + a.w, node.position.y + node.size.y);
+            node.clipping_rectangle = .{x0, y0, max(0.0, x1 - x0), max(0.0, y1 - y0)};
+        }
+        clipping_rectangles[draw_instance_index] = inherited_clipping_rectangle;
+        draw_instances[draw_instance_index] = instance;
         z_buckets[node.z] += 1;
 
         if node.shaping_run.glyphs.count != 0 {
@@ -7040,9 +7065,32 @@ draw :: (clearing_color := Vector4.{1.0, 1.0, 1.0, 1.0}) {
                     color = rgba8(node.style.color);
                     texel_rect = entry.texel_rect;
                 }
-                draw_instances[z_buckets[node.z]] = instance;
+                draw_instance_index = z_buckets[node.z];
+                draw_instances[draw_instance_index] = instance;
+                clipping_rectangles[draw_instance_index] = node.clipping_rectangle;
                 z_buckets[node.z] += 1;
             }
+        }
+    }
+    Clipping_Interval :: struct {
+        rectangle: Vector4;
+        start: s64;
+        count: s64;
+    };
+    // Format: [x, y, width, height].
+    // Logical units, from the top-left corner. Converted to framebuffer pixels from the lower-left corner at glScissor.
+    clipping_intervals: [..]Clipping_Interval;
+    array_reserve(*clipping_intervals, draw_instances.count);
+    for rect: clipping_rectangles {
+        if     clipping_intervals.count > 0
+            && (peek(clipping_intervals).rectangle == rect || rect.w == 0 || rect.z == 0) {
+            peek_pointer(clipping_intervals).count += 1;
+        } else {
+            array_add(*clipping_intervals, {
+                rectangle = rect,
+                start = it_index,
+                count = 1,
+            });
         }
     }
 
@@ -7052,10 +7100,39 @@ draw :: (clearing_color := Vector4.{1.0, 1.0, 1.0, 1.0}) {
     glUniform2f(glGetUniformLocation(shader_program, "viewport"), viewport_size.x, viewport_size.y);
     glBindVertexArray(shader_vao);
     glBindBuffer(GL_ARRAY_BUFFER, node_vbo);
-    glBufferData(GL_ARRAY_BUFFER, draw_instances.count * size_of(Draw_Instance), draw_instances.data, GL_STREAM_DRAW);
+    glBufferData(
+        GL_ARRAY_BUFFER,
+        draw_instances.count * size_of(Draw_Instance),
+        draw_instances.data,
+        GL_STREAM_DRAW
+    );
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, glyph_atlas.texture);
-    glDrawArraysInstanced(GL_TRIANGLES, 0, 6, xx draw_instances.count);
+    for interval: clipping_intervals {
+        scale := cast(float) window.scale;
+        x0 := floor(interval.rectangle.x * scale);
+        y0 := floor(interval.rectangle.y * scale);
+        x1 := ceil((interval.rectangle.x + interval.rectangle.z) * scale);
+        y1 := ceil((interval.rectangle.y + interval.rectangle.w) * scale);
+        glScissor(xx x0, xx ((cast(float) window.height) - y1), xx (x1 - x0), xx (y1 - y0));
+        if gl.glDrawArraysInstancedBaseInstance != null {
+            glDrawArraysInstancedBaseInstance(GL_TRIANGLES, 0, 6, xx interval.count, xx interval.start);
+        } else {
+            stride :: size_of(Draw_Instance);
+            base := interval.start * stride;
+            glVertexAttribPointer (0, 2, GL_FLOAT, GL_FALSE, stride, cast(*void) (base + 0));
+            glVertexAttribPointer (1, 2, GL_FLOAT, GL_FALSE, stride, cast(*void) (base + 8));
+            glVertexAttribPointer (2, 4, GL_UNSIGNED_BYTE, GL_TRUE, stride, cast(*void) (  base
+                                                                                         + 16));
+            glVertexAttribIPointer(3, 1, GL_UNSIGNED_INT, stride, cast(*void) (base + 20));
+            glVertexAttribPointer (4, 4, GL_UNSIGNED_BYTE, GL_TRUE, stride, cast(*void) (  base
+                                                                                         + 40));
+            glVertexAttribPointer (5, 1, GL_FLOAT, GL_FALSE, stride, cast(*void) (base + 44));
+            glVertexAttribPointer (6, 4, GL_FLOAT, GL_FALSE, stride, cast(*void) (base + 24));
+            glVertexAttribIPointer(7, 4, GL_UNSIGNED_SHORT, stride, cast(*void) (base + 24));
+            glDrawArraysInstanced(GL_TRIANGLES, 0, 6, xx interval.count);
+        }
+    }
 
     #if OS == .WINDOWS {
         SwapBuffers(window.hdc);

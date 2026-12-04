@@ -1,7 +1,6 @@
 TO-DOs:
-- Children clipping;
-- Primitives that allow handling focus;
 - Use NSTextInputClient to capture input in macOS;
+- Primitives that allow handling focus;
 - Text selection hook and component;
 - Scroll bar component;
 - Handle nested scrolling containers;
