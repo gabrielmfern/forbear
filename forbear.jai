@@ -279,6 +279,8 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         unmarkText: *void;
         update: *void;
         validAttributesForMarkedText: *void;
+        windowDidChangeBackingProperties_: *void;
+        windowDidResize_: *void;
         windowWillClose_: *void;
     }
     selectors: Selectors;
@@ -1274,14 +1276,6 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         init_keyboard_state(*window.keyboard_state);
     }
     update_window :: (backend: *MacOS_GL_Backend, window: *MacOS_GL_Window) {
-        frame := get_rect(window.view, selectors.frame);
-        backing := convert_rect(window.view, selectors.convertRectToBacking_, frame);
-        if backing.size.width != window.width || backing.size.height != window.height {
-            window.width = backing.size.width;
-            window.height = backing.size.height;
-            window.scale = backing.size.width / frame.size.width;
-            objc_send(backend.gl_context, selectors.update);
-        }
         if objc_send(backend.app, selectors.keyWindow) != window.ns_window {
             memset(
                 window.keyboard_state.held.data,
@@ -1406,6 +1400,29 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                 window := (cast(**MacOS_GL_Window) (cast(*u8) self + window_delegate_forbear_window_offset)).*;
                 window.running = false;
             },
+            "v@:@"
+        );
+        update_size :: (self: *void, _cmd: *void, notification: *void) #c_call {
+            window := (cast(**MacOS_GL_Window) (cast(*u8) self + window_delegate_forbear_window_offset)).*;
+            push_context event_context.* {
+                frame := get_rect(window.view, selectors.frame);
+                backing := convert_rect(window.view, selectors.convertRectToBacking_, frame);
+                window.width = backing.size.width;
+                window.height = backing.size.height;
+                window.scale = backing.size.width / frame.size.width;
+                objc_send(context.forbear.backend.gl_context, selectors.update);
+            }
+        }
+        class_addMethod(
+            window_delegate_class,
+            selectors.windowDidResize_,
+            xx update_size,
+            "v@:@"
+        );
+        class_addMethod(
+            window_delegate_class,
+            selectors.windowDidChangeBackingProperties_,
+            xx update_size,
             "v@:@"
         );
         objc_registerClassPair(window_delegate_class);
