@@ -1463,6 +1463,8 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         objc_registerClassPair(window_delegate_class);
         window_delegate_forbear_window_offset = ivar_getOffset(class_getInstanceVariable(window_delegate_class, "forbear_window"));
 
+        // TO-DO: We should somehow support acceptsFirstMouse, since it's such a nice feature macOS
+        // provides to users. We should provide some sort of API around it, though.
         view_class = objc_allocateClassPair(classes.NSView, "Forbear_Content_View", 0);
         class_addIvar(view_class, "forbear_window", size_of(*MacOS_GL_Window), 3, "^v");
         class_addProtocol(view_class, protocols.NSTextInputClient);
