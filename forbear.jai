@@ -203,6 +203,7 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         activateIgnoringOtherApps_: *void;
         alloc: *void;
         array: *void;
+        arrayWithObject_: *void;
         arrowCursor: *void;
         attributedSubstringForProposedRange_actualRange_: *void;
         busyButClickableCursor: *void;
@@ -233,10 +234,13 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         initWithContentRect_styleMask_backing_defer_screen_: *void;
         initWithFormat_shareContext_: *void;
         insertText_replacementRange_: *void;
+        interpretKeyEvents_: *void;
         isARepeat: *void;
         isKindOfClass_: *void;
         keyCode: *void;
+        keyDown_: *void;
         keyWindow: *void;
+        isActive: *void;
         length: *void;
         mainScreen: *void;
         makeCurrentContext: *void;
@@ -321,7 +325,6 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
     NSEventTypeLeftMouseUp :: 2;
     NSEventTypeRightMouseDown :: 3;
     NSEventTypeRightMouseUp :: 4;
-    NSEventTypeKeyDown :: 10;
     NSEventTypeKeyUp :: 11;
     NSEventTypeFlagsChanged :: 12;
     NSEventTypeScrollWheel :: 22;
@@ -340,6 +343,7 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
 
     window_delegate_forbear_window_offset: s64;
     view_forbear_window_offset: s64;
+    event_context: *#Context;
 
     // Copied over from Carbon.framework/Frameworks/HIToolbox.framework/Headers/Events.h,
     // these are keycodes for keys that are independent of keyboard layout
@@ -1420,6 +1424,39 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         );
         class_addMethod(
             view_class,
+            selectors.keyDown_,
+            xx (self: *void, _cmd: *void, event: *void) #c_call {
+                window := (cast(**MacOS_GL_Window) (  cast(*u8) self
+                                                    + view_forbear_window_offset)).*;
+                push_context event_context.* {
+                    using window.keyboard_state;
+                    get_u16: (*void, *void) -> u16 #c_call = xx objc_msgSend;
+                    get_bool: (*void, *void) -> bool #c_call = xx objc_msgSend;
+                    array_with_object: (*void, *void, *void) -> *void #c_call = xx objc_msgSend;
+
+                    code := get_u16(event, selectors.keyCode);
+                    if get_bool(event, selectors.isARepeat) && held[code] != 0 {
+                        add_key_event(*events, .REPEATED, held[code]);
+                    } else {
+                        key := key_from_key_code(code);
+                        if key != 0 {
+                            add_key_event(*events, .PRESSED, key);
+                            held[code] = key;
+                        }
+                    }
+                    if !(get_u64(event, selectors.modifierFlags) & NSEventModifierFlagCommand) {
+                        set_object(
+                            self,
+                            selectors.interpretKeyEvents_,
+                            array_with_object(classes.NSArray, selectors.arrayWithObject_, event)
+                        );
+                    }
+                }
+            },
+            "v@:@"
+        );
+        class_addMethod(
+            view_class,
             selectors.insertText_replacementRange_,
             xx (self: *void, _cmd: *void, text: *void, replacement_range: NSRange) #c_call {
                 window := (cast(**MacOS_GL_Window) (  cast(*u8) self
@@ -1567,6 +1604,7 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
     update_backend :: (backend: *MacOS_GL_Backend) {
         pool := objc_send(objc_send(classes.NSAutoreleasePool, selectors.alloc), selectors.init);
         defer objc_send(pool, selectors.drain);
+        event_context = *context;
 
         window := context.forbear.window;
         using window.keyboard_state;
@@ -1671,29 +1709,6 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                         window.mouse_state.scroll_delta.y -= dy;
                         window.mouse_state.scroll_delta.x -= dx;
                         send_event(backend.app, selectors.sendEvent_, event);
-                    case NSEventTypeKeyDown;
-                        code := get_u16(event, selectors.keyCode);
-                        if get_bool(event, selectors.isARepeat) && held[code] != 0 {
-                            add_key_event(*events, .REPEATED, held[code]);
-                        } else {
-                            key := key_from_key_code(code);
-                            if key != 0 {
-                                add_key_event(*events, .PRESSED, key);
-                                held[code] = key;
-                            }
-                        }
-                        // if !(get_u64(event, selectors.modifierFlags) & NSEventModifierFlagCommand) {
-                        //     characters := objc_send(event, selectors.characters);
-                        //     if characters {
-                        //         text := to_string(cast(*u8) objc_send(characters, selectors.UTF8String));
-                        //         // TO-DO(bug): this is currently accepting the text version of stuff like CTRL, which doensn't make any sense.
-                        //         // We should be using NSTextInputClient instead.
-                        //         if     text.count != 3
-                        //             || text[0] == 0xEF && text[1] >= 0x9C && text[1] <= 0xA3 {
-                        //             append_text(text, *window.text, window.text_buffer);
-                        //         }
-                        //     }
-                        // }
                     case NSEventTypeKeyUp;
                         code := get_u16(event, selectors.keyCode);
                         key := held[code];
@@ -5064,7 +5079,7 @@ insert_into_input :: (
 // TO-DO: Multiline inputs.
 // TO-DO: Support masked inputs (such as a password input).
 // TO-DO: How can we report the contents inside of this input to screen readers?
-// TO-DO: once we implement the text selection hook for users, and the multiline Input component,
+// TO-DO: Once we implement the text selection hook for users, and the multiline Input component,
 // we should start figuring out what parts of which of those can become generic pieces of
 // code that can be shared between them and with users.
 Input :: (
@@ -5073,6 +5088,8 @@ Input :: (
     body: Code = "",
     input_character_filter: Input_Character_Filter = null
 ) #expand {
+    // TO-DO(bug): When typing fast enough, if watching in slow motion, the glyph shows up before
+    // the caret moves, because it's relying on the last frame's glyphs and such to position it.
     viewport := get_viewport_size();
     scrolling_state := state(Scrolling_State);
     element(overwrite(Style.{
