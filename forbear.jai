@@ -5310,6 +5310,8 @@ Input :: (
 ) #expand {
     // TO-DO(bug): When typing fast enough, if watching in slow motion, the glyph shows up before
     // the caret moves, because it's relying on the last frame's glyphs and such to position it.
+    // TO-DO(bug): When pressing the arrow to the right at the end of an input that has already been
+    // scrolled, the text jitters when it should not move at all.
     viewport := get_viewport_size();
     scrolling_state := state(Scrolling_State);
     element(overwrite(Style.{
@@ -8452,6 +8454,8 @@ draw :: (clearing_color := Vector4.{1.0, 1.0, 1.0, 1.0}) {
         window.current = (window.current + 1) % 2;
     }
 }
+// I really dislike the fact we have this function and its naming. It's doing lots of things right
+// now, but none of them are described in the name.
 prepare_for_next_frame :: () {
     using context.forbear;
     now := seconds_since_init();
@@ -8466,6 +8470,8 @@ prepare_for_next_frame :: () {
 
     cursor := Cursor.DEFAULT;
     if window.mouse_state.inside {
+        // TO-DO(bug): This is not taking node clipping into account. So a node that's clipped is
+        // affecting the cursor shown.
         mouse := window.mouse_state.position;
         top_z := 0;
         for node: node_trees[frame % 2] if node.kind == .ELEMENT {
