@@ -1020,6 +1020,30 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
             NO,
             NSScreen.mainScreen()
         );
+
+        Window_Delegate :: struct {
+            using #as nsobject: NSObject;
+            window: *MacOS_GL_Window;
+
+            window_will_close :: (
+                self: *Window_Delegate,
+                _cmd: Selector,
+                notification: id
+            ) #c_call {
+                self.window.running = false;
+            }
+        }
+        window_delegate_class := objc_create_class(Window_Delegate, NSObject);
+        objc_add_instance_method(
+            window_delegate_class,
+            Window_Delegate.window_will_close,
+            "windowWillClose:"
+        );
+        objc_finalize_class(window_delegate_class);
+        delegate := objc_new(Window_Delegate);
+        delegate.window = window;
+        NSWindow.setDelegate(window.ns_window, delegate);
+
         NSWindow.setReleasedWhenClosed(window.ns_window, NO);
         set_size: (*void, Selector, NSSize) -> void #c_call = xx objc_msgSend;
         set_size(window.ns_window, selector("setContentMinSize:"), .{
@@ -1051,11 +1075,6 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
     }
     update_window :: (backend: *MacOS_GL_Backend, window: *MacOS_GL_Window) {
         is_visible: (*void, Selector) -> BOOL #c_call = xx objc_msgSend;
-        // TO-DO: this isVisible is not the right way to do it, this also becomes true when
-        // the program is minimized so the program just stops then which is a bug.
-        if !is_visible(window.ns_window, selector("isVisible")) {
-            window.running = false;
-        }
 
         frame := NSView.frame(window.view);
         backing := NSView.convertRectToBacking(window.view, frame);
@@ -1143,6 +1162,14 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         NSApplication.setActivationPolicy(app, NSApplicationActivationPolicyRegular);
         NSApplication.finishLaunching(app);
         NSApplication.activateIgnoringOtherApps(app, YES);
+
+        App_Delegate :: struct {
+            using #as delegate: NSApplicationDelegate;
+        }
+        app_delegate_class := objc_create_class(App_Delegate, NSObject);
+        objc_finalize_class(app_delegate_class);
+        delegate := objc_new(App_Delegate);
+        NSApplication.setDelegate(app, delegate);
 
         attributes := NSOpenGLPixelFormatAttribute.[
             NSOpenGLPFADoubleBuffer,
