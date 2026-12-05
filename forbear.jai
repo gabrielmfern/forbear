@@ -1411,6 +1411,9 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                 window.height = backing.size.height;
                 window.scale = backing.size.width / frame.size.width;
                 objc_send(context.forbear.backend.gl_context, selectors.update);
+                if context.forbear.backend.render != null {
+                    context.forbear.backend.render(context.forbear.backend.render_data);
+                }
             }
         }
         class_addMethod(
