@@ -1721,9 +1721,10 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                         }
                         send_event(backend.app, selectors.sendEvent_, event);
                     case NSEventTypeScrollWheel;
-                        dy := cast(float) get_float64(event, selectors.scrollingDeltaX);
-                        dx := cast(float) get_float64(event, selectors.scrollingDeltaY);
+                        dx := cast(float) get_float64(event, selectors.scrollingDeltaX);
+                        dy := cast(float) get_float64(event, selectors.scrollingDeltaY);
                         if !get_bool(event, selectors.hasPreciseScrollingDeltas) {
+                            dx *= SCROLL_MULTIPLIER;
                             dy *= SCROLL_MULTIPLIER;
                         }
                         window.mouse_state.scroll_delta.y -= dy;
