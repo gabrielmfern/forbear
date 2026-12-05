@@ -3101,6 +3101,8 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                 case Wl_Keyboard_Event_Modifiers;
                     update_held_keys_by_modifiers(backend, *window.keyboard_state);
                 case Wl_Keyboard_Event_Key;
+                    // TO-DO(bug): I have my keyboard options set as `caps:ctrl_modifier` meant to map caps lock to
+                    // control. It works on most programs, but not on forbear for some reason.
                     key_event := cast(*Wl_Keyboard_Event_Key) event.data;
                     backend.clipboard_selection_serial = key_event.serial;
                     xkb_key_code := key_event.key + 8;
