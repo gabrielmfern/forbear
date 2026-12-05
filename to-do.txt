@@ -32,7 +32,7 @@ TO-DOs:
     - Support for writing tools:
         - NSWritingToolsCoordinator;
 - Support right to left text and interleaving right to left with left to right text;
-- Built-in component to define a menu bar in immediate mode for all operating systems:
+- Built-in component to define a window menu in immediate mode for all operating systems:
     - This would use the operating system API to define the menu bar, not render one of its own;
 - Support for rendering more than one window at runtime, and having one node tree render to them
   all:
