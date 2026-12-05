@@ -797,6 +797,7 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                             } / cast(float) window.scale;
                         case WM_MOUSEWHEEL;
                             wheel := cast,trunc(s16) ((wparam >> 16) & 0xFFFF);
+                            window.mouse_state.precise_scrolling = wheel % 120 != 0;
                             MK_SHIFT :: 0x0004;
                             if wparam & MK_SHIFT {
                                 window.mouse_state.scroll_delta.x -= (cast(float)wheel) / 120.0 * SCROLL_MULTIPLIER;
@@ -805,6 +806,7 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                             }
                         case WM_MOUSEHWHEEL;
                             wheel := cast,trunc(s16) ((wparam >> 16) & 0xFFFF);
+                            window.mouse_state.precise_scrolling = wheel % 120 != 0;
                             window.mouse_state.scroll_delta.x += (cast(float)wheel) / 120.0 * SCROLL_MULTIPLIER;
                         case WM_MOUSELEAVE;
                             window.mouse_state.inside = false;
@@ -1630,7 +1632,8 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                 get_bool: (*void, *void) -> bool #c_call = xx objc_msgSend;
                 dx := cast(float) get_float64(event, selectors.scrollingDeltaX);
                 dy := cast(float) get_float64(event, selectors.scrollingDeltaY);
-                if !get_bool(event, selectors.hasPreciseScrollingDeltas) {
+                window.mouse_state.precise_scrolling = get_bool(event, selectors.hasPreciseScrollingDeltas);
+                if !window.mouse_state.precise_scrolling {
                     dx *= SCROLL_MULTIPLIER;
                     dy *= SCROLL_MULTIPLIER;
                 }
@@ -2932,6 +2935,9 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                         }
                     }
                     backend.clipboard_selection_serial = button.serial;
+                case Wl_Pointer_Event_Axis_Source;
+                    source := (cast(*Wl_Pointer_Event_Axis_Source) event.data).axis_source;
+                    precise_scrolling = source == .FINGER || source == .CONTINUOUS;
                 case Wl_Pointer_Event_Axis;
                     axis := cast(*Wl_Pointer_Event_Axis) event.data;
                     if axis.axis == .HORIZONTAL_SCROLL {
@@ -2944,7 +2950,6 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                     // - wl_pointer::axis_value120
                     // - wl_pointer::axis_discrete
                     // - wl_pointer::axis_stop
-                    // - wl_pointer::axis_source
                     // - wl_pointer::axis_frame
             }
         } else if event.object_id == backend.connection.wl_keyboard_id {
@@ -4810,17 +4815,19 @@ use_scrolling :: (using state: *Scrolling_State) {
             clamp(offset.y, 0, limit_y),
         };
     }
-    // TO-DO: even though this smooth transition is quite nice, we should provide some way to make a
-    // transition that mimics what the given operating system does. Ideally, it should equate
-    // completely.
-    //
-    // Should this animation be disabled in macOS?
-    effective_offset = scope(use_spring_transition(offset, .{
-        stiffness = 320.0,
-        damping = 32.0,
-        mass = 1.0,
-        current = *effective_offset,
-    }));
+    if is_precise_scrolling() {
+        effective_offset = offset;
+    } else {
+        // TO-DO: even though this smooth transition is quite nice, we should provide some way to make a
+        // transition that mimics what the given operating system does. Ideally, it should equate
+        // completely.
+        effective_offset = scope(use_spring_transition(offset, .{
+            stiffness = 320.0,
+            damping = 32.0,
+            mass = 1.0,
+            current = *effective_offset,
+        }));
+    }
     if !isnan(limit_x) {
         assert(!isnan(limit_y));
         effective_offset = Vector2.{
@@ -5596,6 +5603,7 @@ Mouse_State :: struct {
     inside: bool;
     position: Vector2;
     scroll_delta: Vector2;
+    precise_scrolling: bool;
 
     cursor: Cursor;
 
@@ -5883,7 +5891,12 @@ is_mouse_held :: (button := Mouse_Button.LEFT) -> bool {
     return window.mouse_state.held[button] && window.mouse_state.inside;
 }
 get_scroll_delta :: () -> Vector2 {
-    return context.forbear.window.mouse_state.scroll_delta;
+    using context.forbear.window.mouse_state;
+    return scroll_delta;
+}
+is_precise_scrolling :: () -> bool {
+    using context.forbear.window.mouse_state;
+    return precise_scrolling;
 }
 on_mouse_down :: (button := Mouse_Button.LEFT, check_inside := true) -> bool {
     return context.forbear.window.mouse_state.pressed[button]
