@@ -148,6 +148,169 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
     CFDataGetBytePtr :: (data: *void) -> *void #foreign core_foundation;
     CFRelease :: (object: *void) #foreign core_foundation;
 
+    libobjc :: #library,system "libobjc";
+    appkit :: #library,system,link_always "AppKit";
+    foundation :: #library,system "Foundation";
+
+    objc_msgSend :: () #foreign libobjc;
+    objc_getClass :: (name: *u8) -> *void #foreign libobjc;
+    objc_allocateClassPair :: (superclass: *void, name: *u8, extra_bytes: u64) -> *void #foreign libobjc;
+    objc_registerClassPair :: (class: *void) #foreign libobjc;
+    class_addMethod :: (class: *void, name: *void, imp: *void, types: *u8) -> bool #foreign libobjc;
+    class_addIvar :: (class: *void, name: *u8, size: u64, log2_alignment: u8, types: *u8) -> bool #foreign libobjc;
+    class_getInstanceVariable :: (class: *void, name: *u8) -> *void #foreign libobjc;
+    ivar_getOffset :: (ivar: *void) -> s64 #foreign libobjc;
+    sel_registerName :: (name: *u8) -> *void #foreign libobjc;
+
+    NSPasteboardTypeString: *void #elsewhere appkit;
+    NSDefaultRunLoopMode: *void #elsewhere foundation;
+
+    objc_send :: (receiver: *void, selector: *void) -> *void {
+        send: (*void, *void) -> *void #c_call = xx objc_msgSend;
+        return send(receiver, selector);
+    }
+    set_object :: (receiver: *void, selector: *void, object: *void) {
+        send: (*void, *void, *void) #c_call = xx objc_msgSend;
+        send(receiver, selector, object);
+    }
+    set_bool :: (receiver: *void, selector: *void, value: bool) {
+        send: (*void, *void, bool) #c_call = xx objc_msgSend;
+        send(receiver, selector, value);
+    }
+    get_u64 :: (receiver: *void, selector: *void) -> u64 {
+        send: (*void, *void) -> u64 #c_call = xx objc_msgSend;
+        return send(receiver, selector);
+    }
+    get_rect :: (receiver: *void, selector: *void) -> NSRect {
+        send: (*void, *void) -> NSRect #c_call = xx objc_msgSend;
+        return send(receiver, selector);
+    }
+    convert_rect :: (receiver: *void, selector: *void, rect: NSRect) -> NSRect {
+        send: (*void, *void, NSRect) -> NSRect #c_call = xx objc_msgSend;
+        return send(receiver, selector, rect);
+    }
+    init_string :: (receiver: *void, selector: *void, bytes: *u8, length: u64, encoding: u64) -> *void {
+        send: (*void, *void, *u8, u64, u64) -> *void #c_call = xx objc_msgSend;
+        return send(receiver, selector, bytes, length, encoding);
+    }
+
+    Selectors :: struct {
+        IBeamCursor: *void;
+        UTF8String: *void;
+        activateIgnoringOtherApps_: *void;
+        alloc: *void;
+        arrowCursor: *void;
+        busyButClickableCursor: *void;
+        buttonNumber: *void;
+        center: *void;
+        changeCount: *void;
+        characters: *void;
+        clearContents: *void;
+        contentView: *void;
+        convertRectToBacking_: *void;
+        crosshairCursor: *void;
+        distantPast: *void;
+        doubleClickInterval: *void;
+        drain: *void;
+        finishLaunching: *void;
+        flushBuffer: *void;
+        frame: *void;
+        frameResizeCursorFromPosition_inDirections_: *void;
+        generalPasteboard: *void;
+        hasPreciseScrollingDeltas: *void;
+        init: *void;
+        initWithAttributes_: *void;
+        initWithBytes_length_encoding_: *void;
+        initWithContentRect_styleMask_backing_defer_screen_: *void;
+        initWithFormat_shareContext_: *void;
+        isARepeat: *void;
+        keyCode: *void;
+        keyWindow: *void;
+        mainScreen: *void;
+        makeCurrentContext: *void;
+        makeKeyAndOrderFront_: *void;
+        modifierFlags: *void;
+        mouseLocationOutsideOfEventStream: *void;
+        nextEventMatchingMask_untilDate_inMode_dequeue_: *void;
+        openHandCursor: *void;
+        operationNotAllowedCursor: *void;
+        pointingHandCursor: *void;
+        release: *void;
+        resizeLeftRightCursor: *void;
+        resizeUpDownCursor: *void;
+        respondsToSelector_: *void;
+        scrollingDeltaX: *void;
+        scrollingDeltaY: *void;
+        sendEvent_: *void;
+        set: *void;
+        setActivationPolicy_: *void;
+        setContentMaxSize_: *void;
+        setContentMinSize_: *void;
+        setDelegate_: *void;
+        setReleasedWhenClosed_: *void;
+        setString_forType_: *void;
+        setTitle_: *void;
+        setView_: *void;
+        setWantsBestResolutionOpenGLSurface_: *void;
+        sharedApplication: *void;
+        stringForType_: *void;
+        type: *void;
+        update: *void;
+        windowWillClose_: *void;
+    }
+    selectors: Selectors;
+
+    Classes :: struct {
+        NSApplication: *void;
+        NSAutoreleasePool: *void;
+        NSCursor: *void;
+        NSDate: *void;
+        NSEvent: *void;
+        NSObject: *void;
+        NSOpenGLContext: *void;
+        NSOpenGLPixelFormat: *void;
+        NSPasteboard: *void;
+        NSScreen: *void;
+        NSString: *void;
+        NSWindow: *void;
+    }
+    classes: Classes;
+
+    NSPoint :: struct { x, y: float64; }
+    NSSize :: struct { width, height: float64; }
+    NSRect :: struct { origin: NSPoint; size: NSSize; }
+
+    NSWindowStyleMaskTitled :: 1 << 0;
+    NSWindowStyleMaskClosable :: 1 << 1;
+    NSWindowStyleMaskMiniaturizable :: 1 << 2;
+    NSWindowStyleMaskResizable :: 1 << 3;
+    NSBackingStoreBuffered :: 2;
+    NSApplicationActivationPolicyRegular :: 0;
+    NSUTF8StringEncoding :: 4;
+    NSEventMaskAny :: 0xFFFF_FFFF_FFFF_FFFF;
+    NSEventTypeLeftMouseDown :: 1;
+    NSEventTypeLeftMouseUp :: 2;
+    NSEventTypeRightMouseDown :: 3;
+    NSEventTypeRightMouseUp :: 4;
+    NSEventTypeKeyDown :: 10;
+    NSEventTypeKeyUp :: 11;
+    NSEventTypeFlagsChanged :: 12;
+    NSEventTypeScrollWheel :: 22;
+    NSEventTypeOtherMouseDown :: 25;
+    NSEventTypeOtherMouseUp :: 26;
+    NSEventModifierFlagCapsLock :: 1 << 16;
+    NSEventModifierFlagShift :: 1 << 17;
+    NSEventModifierFlagCommand :: 1 << 20;
+    NSEventModifierFlagFunction :: 1 << 23;
+    NSOpenGLPFADoubleBuffer :: 5;
+    NSOpenGLPFAColorSize :: 8;
+    NSOpenGLPFAAlphaSize :: 11;
+    NSOpenGLPFAAccelerated :: 73;
+    NSOpenGLPFAOpenGLProfile :: 99;
+    NSOpenGLProfileVersion4_1Core :: 0x4100;
+
+    window_delegate_forbear_window_offset: s64;
+
     // Copied over from Carbon.framework/Frameworks/HIToolbox.framework/Headers/Events.h,
     // these are keycodes for keys that are independent of keyboard layout
     kVK_Return :: 0x24;
@@ -258,9 +421,8 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
             defer CFRelease(source);
             layout := TISGetInputSourceProperty(source, kTISPropertyUnicodeKeyLayoutData);
             if layout {
-                current_flags: (*void, Selector) -> NSEventModifierFlags #c_call = xx objc_msgSend;
-                flags := current_flags(xx class(NSEvent), selector("modifierFlags"));
-                modifiers: u32 = xx ifx flags & .NSEventModifierFlagShift then cast(u32)0x02 else 0;
+                flags := get_u64(classes.NSEvent, selectors.modifierFlags);
+                modifiers: u32 = xx ifx flags & NSEventModifierFlagShift then cast(u32)0x02 else 0;
                 dead_key_state: u32;
                 units: [4]u16;
                 length: u64;
@@ -971,8 +1133,7 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
     Backend :: Windows_GL_Backend;
     Window :: Windows_GL_Window;
 } else #if OS == .MACOS {
-    #import "Objective_C";
-    #import "Objective_C/AppKit";
+    // TO-DO(long-term): Ensure support for non-ARM Macs.
     #import "Process";
     #import "File";
     #import "File_Utilities";
@@ -983,8 +1144,8 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         scale: float64;
         theme: Preferred_Theme;
 
-        ns_window: *NSWindow;
-        view: *NSView;
+        ns_window: *void;
+        view: *void;
 
         text_buffer: [256]u8;
         text: string;
@@ -1008,63 +1169,64 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         rectangle := NSRect.{ size = .{ width = width, height = height } };
         window.theme = .LIGHT;
 
-        backend.pasteboard = NSPasteboard.generalPasteboard();
-        window.ns_window = NSWindow.initWithContentRect(
-            objc_alloc(NSWindow),
+        backend.pasteboard = objc_send(classes.NSPasteboard, selectors.generalPasteboard);
+        init_with_content_rect: (
+            *void,
+            *void,
+            NSRect,
+            u64,
+            u64,
+            bool,
+            *void
+        ) -> *void #c_call = xx objc_msgSend;
+        window.ns_window = init_with_content_rect(
+            objc_send(classes.NSWindow, selectors.alloc),
+            // We don't use initWithContentRect:styleMask:backing:defer: because it picks the
+            // primary screen (monitor), which might not be the active screen.
+            selectors.initWithContentRect_styleMask_backing_defer_screen_,
             rectangle,
               NSWindowStyleMaskTitled
             | NSWindowStyleMaskClosable
             | NSWindowStyleMaskMiniaturizable
             | NSWindowStyleMaskResizable,
             NSBackingStoreBuffered,
-            NO,
-            NSScreen.mainScreen()
+            false,
+            objc_send(classes.NSScreen, selectors.mainScreen)
         );
 
-        Window_Delegate :: struct {
-            using #as nsobject: NSObject;
-            window: *MacOS_GL_Window;
+        delegate := objc_send(objc_send(backend.window_delegate_class, selectors.alloc), selectors.init);
+        (cast(**MacOS_GL_Window) (cast(*u8) delegate + window_delegate_forbear_window_offset)).* = window;
+        set_object(window.ns_window, selectors.setDelegate_, delegate);
 
-            window_will_close :: (
-                self: *Window_Delegate,
-                _cmd: Selector,
-                notification: id
-            ) #c_call {
-                self.window.running = false;
-            }
-        }
-        window_delegate_class := objc_create_class(Window_Delegate, NSObject);
-        objc_add_instance_method(
-            window_delegate_class,
-            Window_Delegate.window_will_close,
-            "windowWillClose:"
-        );
-        objc_finalize_class(window_delegate_class);
-        delegate := objc_new(Window_Delegate);
-        delegate.window = window;
-        NSWindow.setDelegate(window.ns_window, delegate);
-
-        NSWindow.setReleasedWhenClosed(window.ns_window, NO);
-        set_size: (*void, Selector, NSSize) -> void #c_call = xx objc_msgSend;
-        set_size(window.ns_window, selector("setContentMinSize:"), .{
+        set_bool(window.ns_window, selectors.setReleasedWhenClosed_, false);
+        set_size: (*void, *void, NSSize) #c_call = xx objc_msgSend;
+        set_size(window.ns_window, selectors.setContentMinSize_, .{
             width = ifx isnan(min_width) then 0 else min_width,
             height = ifx isnan(min_height) then 0 else min_height,
         });
-        set_size(window.ns_window, selector("setContentMaxSize:"), .{
+        set_size(window.ns_window, selectors.setContentMaxSize_, .{
             width = ifx isnan(max_width) then Math.FLOAT32_MAX else max_width,
             height = ifx isnan(max_height) then Math.FLOAT32_MAX else max_height,
         });
-        NSWindow.setTitle(window.ns_window, title);
-        NSWindow.center(window.ns_window);
-        NSWindow.makeKeyAndOrderFront(window.ns_window, null);
+        ns_title := init_string(
+            objc_send(classes.NSString, selectors.alloc),
+            selectors.initWithBytes_length_encoding_,
+            title.data,
+            xx title.count,
+            NSUTF8StringEncoding
+        );
+        set_object(window.ns_window, selectors.setTitle_, ns_title);
+        objc_send(ns_title, selectors.release);
+        objc_send(window.ns_window, selectors.center);
+        set_object(window.ns_window, selectors.makeKeyAndOrderFront_, null);
 
-        window.view = NSWindow.contentView(window.ns_window);
-        NSView.setWantsBestResolutionOpenGLSurface(window.view, YES);
-        NSOpenGLContext.setView(backend.gl_context, window.view);
+        window.view = objc_send(window.ns_window, selectors.contentView);
+        set_bool(window.view, selectors.setWantsBestResolutionOpenGLSurface_, true);
+        set_object(backend.gl_context, selectors.setView_, window.view);
         backend.attached_view = window.view;
 
-        frame := NSView.frame(window.view);
-        backing := NSView.convertRectToBacking(window.view, frame);
+        frame := get_rect(window.view, selectors.frame);
+        backing := convert_rect(window.view, selectors.convertRectToBacking_, frame);
         window.width = backing.size.width;
         window.height = backing.size.height;
         window.scale = backing.size.width / frame.size.width;
@@ -1074,17 +1236,15 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         init_keyboard_state(*window.keyboard_state);
     }
     update_window :: (backend: *MacOS_GL_Backend, window: *MacOS_GL_Window) {
-        is_visible: (*void, Selector) -> BOOL #c_call = xx objc_msgSend;
-
-        frame := NSView.frame(window.view);
-        backing := NSView.convertRectToBacking(window.view, frame);
+        frame := get_rect(window.view, selectors.frame);
+        backing := convert_rect(window.view, selectors.convertRectToBacking_, frame);
         if backing.size.width != window.width || backing.size.height != window.height {
             window.width = backing.size.width;
             window.height = backing.size.height;
             window.scale = backing.size.width / frame.size.width;
-            NSOpenGLContext.update(backend.gl_context);
+            objc_send(backend.gl_context, selectors.update);
         }
-        if NSApplication.keyWindow(backend.app) != window.ns_window {
+        if objc_send(backend.app, selectors.keyWindow) != window.ns_window {
             memset(
                 window.keyboard_state.held.data,
                 0,
@@ -1103,75 +1263,106 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         render: Render_Proc;
         render_data: *void;
 
-        cursors: [CURSOR_COUNT]*NSCursor;
+        cursors: [CURSOR_COUNT]*void;
 
-        app: *NSApplication;
-        pixel_format: *NSOpenGLPixelFormat;
-        gl_context: *NSOpenGLContext;
+        app: *void;
+        window_delegate_class: *void;
+        pixel_format: *void;
+        gl_context: *void;
 
-        pasteboard: *NSPasteboard;
-        clipboard_change_count: NSInteger = -1;
+        pasteboard: *void;
+        clipboard_change_count: s64 = -1;
         clipboard_text_buffer: string;
         clipboard_text: string;
 
-        attached_view: *NSView;
+        attached_view: *void;
     };
     init_backend :: (backend: *MacOS_GL_Backend) {
-        init_objective_c();
-        init_app_kit();
         using backend;
 
-        cursors[Cursor.DEFAULT] = NSCursor.arrowCursor();
-        cursors[Cursor.TEXT] = NSCursor.IBeamCursor();
-        cursors[Cursor.POINTER] = NSCursor.pointingHandCursor();
-        cursors[Cursor.NOT_ALLOWED] = NSCursor.operationNotAllowedCursor();
-        cursors[Cursor.MOVE] = NSCursor.openHandCursor();
-        cursors[Cursor.EW_RESIZE] = NSCursor.resizeLeftRightCursor();
-        cursors[Cursor.NS_RESIZE] = NSCursor.resizeUpDownCursor();
+        #insert -> string {
+            builder: String_Builder;
+            init_string_builder(*builder);
 
-        get: (*void, Selector) -> *NSCursor #c_call = xx objc_msgSend;
-        cursors[Cursor.CROSSHAIR] = get(xx class(NSCursor), selector("crosshairCursor"));
+            selectors_type_info: Type_Info_Struct = type_info(Selectors);
+            for member: selectors_type_info.members {
+                name := copy_temporary_string(member.name);
+                for 0..name.count - 1 if name[it] == #char "_" name[it] = #char ":";
+                print_to_builder(
+                    *builder,
+                    "(cast(**void) (cast(*u8) *selectors + %)).* = sel_registerName(\"%\".data);",
+                    member.offset_in_bytes,
+                    name,
+                );
+            }
+            reset_temporary_storage();
+            classes_type_info: Type_Info_Struct = type_info(Classes);
+            for member: classes_type_info.members {
+                print_to_builder(
+                    *builder,
+                    "(cast(**void) (cast(*u8) *classes + %)).* = objc_getClass(\"%\".data);",
+                    member.offset_in_bytes,
+                    member.name,
+                );
+
+            }
+            return builder_to_string(*builder);
+        };
+
+        app = objc_send(classes.NSApplication, selectors.sharedApplication);
+
+        NSCursor := classes.NSCursor;
+        cursors[Cursor.DEFAULT] = objc_send(NSCursor, selectors.arrowCursor);
+        cursors[Cursor.TEXT] = objc_send(NSCursor, selectors.IBeamCursor);
+        cursors[Cursor.POINTER] = objc_send(NSCursor, selectors.pointingHandCursor);
+        cursors[Cursor.NOT_ALLOWED] = objc_send(NSCursor, selectors.operationNotAllowedCursor);
+        cursors[Cursor.MOVE] = objc_send(NSCursor, selectors.openHandCursor);
+        cursors[Cursor.EW_RESIZE] = objc_send(NSCursor, selectors.resizeLeftRightCursor);
+        cursors[Cursor.NS_RESIZE] = objc_send(NSCursor, selectors.resizeUpDownCursor);
+        cursors[Cursor.CROSSHAIR] = objc_send(NSCursor, selectors.crosshairCursor);
 
         cursors[Cursor.WAIT] = cursors[Cursor.DEFAULT];
         cursors[Cursor.PROGRESS] = cursors[Cursor.DEFAULT];
         cursors[Cursor.HELP] = cursors[Cursor.DEFAULT];
-        responds: (*void, Selector, Selector) -> BOOL #c_call = xx objc_msgSend;
-        if responds(
-            xx class(NSCursor),
-            selector("respondsToSelector:"),
-            selector("busyButClickableCursor")
-        ) {
-            cursors[Cursor.WAIT] = get(xx class(NSCursor), selector("busyButClickableCursor"));
+        responds: (*void, *void, *void) -> bool #c_call = xx objc_msgSend;
+        if responds(NSCursor, selectors.respondsToSelector_, selectors.busyButClickableCursor) {
+            cursors[Cursor.WAIT] = objc_send(NSCursor, selectors.busyButClickableCursor);
             cursors[Cursor.PROGRESS] = cursors[Cursor.WAIT];
         }
-        if responds(xx class(NSCursor), selector("respondsToSelector:"), selector("_helpCursor")) {
-            cursors[Cursor.HELP] = get(xx class(NSCursor), selector("_helpCursor"));
+        help_cursor := sel_registerName("_helpCursor");
+        if responds(NSCursor, selectors.respondsToSelector_, help_cursor) {
+            cursors[Cursor.HELP] = objc_send(NSCursor, help_cursor);
         }
 
-        frame_resize: (
-            *void,
-            Selector,
-            NSUInteger,
-            NSUInteger
-        ) -> *NSCursor #c_call = xx objc_msgSend;
-        sel := selector("frameResizeCursorFromPosition:inDirections:");
-        cursors[Cursor.NWSE_RESIZE] = frame_resize(xx class(NSCursor), sel, 1 | 2, 3);
-        cursors[Cursor.NESW_RESIZE] = frame_resize(xx class(NSCursor), sel, 1 | 8, 3);
+        frame_resize: (*void, *void, u64, u64) -> *void #c_call = xx objc_msgSend;
+        cursors[Cursor.NWSE_RESIZE] = frame_resize(NSCursor, selectors.frameResizeCursorFromPosition_inDirections_, 1 | 2, 3);
+        cursors[Cursor.NESW_RESIZE] = frame_resize(NSCursor, selectors.frameResizeCursorFromPosition_inDirections_, 1 | 8, 3);
 
-        app = NSApplication.sharedApplication();
-        NSApplication.setActivationPolicy(app, NSApplicationActivationPolicyRegular);
-        NSApplication.finishLaunching(app);
-        NSApplication.activateIgnoringOtherApps(app, YES);
+        set_policy: (*void, *void, s64) -> bool #c_call = xx objc_msgSend;
 
-        App_Delegate :: struct {
-            using #as delegate: NSApplicationDelegate;
-        }
-        app_delegate_class := objc_create_class(App_Delegate, NSObject);
-        objc_finalize_class(app_delegate_class);
-        delegate := objc_new(App_Delegate);
-        NSApplication.setDelegate(app, delegate);
+        set_policy(app, selectors.setActivationPolicy_, NSApplicationActivationPolicyRegular);
+        objc_send(app, selectors.finishLaunching);
+        set_bool(app, selectors.activateIgnoringOtherApps_, true);
 
-        attributes := NSOpenGLPixelFormatAttribute.[
+        app_delegate_class := objc_allocateClassPair(classes.NSObject, "Forbear_App_Delegate", 0);
+        objc_registerClassPair(app_delegate_class);
+        set_object(app, selectors.setDelegate_, objc_send(objc_send(app_delegate_class, selectors.alloc), selectors.init));
+
+        window_delegate_class = objc_allocateClassPair(classes.NSObject, "Forbear_Window_Delegate", 0);
+        class_addIvar(window_delegate_class, "forbear_window", size_of(*MacOS_GL_Window), 3, "^v");
+        class_addMethod(
+            window_delegate_class,
+            selectors.windowWillClose_,
+            xx (self: *void, _cmd: *void, notification: *void) #c_call {
+                window := (cast(**MacOS_GL_Window) (cast(*u8) self + window_delegate_forbear_window_offset)).*;
+                window.running = false;
+            },
+            "v@:@"
+        );
+        objc_registerClassPair(window_delegate_class);
+        window_delegate_forbear_window_offset = ivar_getOffset(class_getInstanceVariable(window_delegate_class, "forbear_window"));
+
+        attributes := u32.[
             NSOpenGLPFADoubleBuffer,
             NSOpenGLPFAAccelerated,
             NSOpenGLPFAColorSize, 24,
@@ -1179,27 +1370,32 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
             NSOpenGLPFAOpenGLProfile, NSOpenGLProfileVersion4_1Core,
             0,
         ];
-        pixel_format = NSOpenGLPixelFormat.initWithAttributes(
-            objc_alloc(NSOpenGLPixelFormat),
+        init_with_attributes: (*void, *void, *u32) -> *void #c_call = xx objc_msgSend;
+        pixel_format = init_with_attributes(
+            objc_send(classes.NSOpenGLPixelFormat, selectors.alloc),
+            selectors.initWithAttributes_,
             attributes.data
         );
-        gl_context = NSOpenGLContext.initWithFormat(
-            objc_alloc(NSOpenGLContext),
+        init_with_format: (*void, *void, *void, *void) -> *void #c_call = xx objc_msgSend;
+        gl_context = init_with_format(
+            objc_send(classes.NSOpenGLContext, selectors.alloc),
+            selectors.initWithFormat_shareContext_,
             pixel_format,
             null
         );
-        NSOpenGLContext.makeCurrentContext(gl_context);
+        objc_send(gl_context, selectors.makeCurrentContext);
         gl_load(*gl);
     }
     update_backend :: (backend: *MacOS_GL_Backend) {
-        pool := objc_init(objc_alloc(NSAutoreleasePool));
-        defer NSAutoreleasePool.drain(pool);
+        pool := objc_send(objc_send(classes.NSAutoreleasePool, selectors.alloc), selectors.init);
+        defer objc_send(pool, selectors.drain);
 
         window := context.forbear.window;
         using window.keyboard_state;
 
-        frame := NSView.frame(window.view);
-        location := NSWindow.mouseLocationOutsideOfEventStream(window.ns_window);
+        get_point: (*void, *void) -> NSPoint #c_call = xx objc_msgSend;
+        frame := get_rect(window.view, selectors.frame);
+        location := get_point(window.ns_window, selectors.mouseLocationOutsideOfEventStream);
 
         window.mouse_state.inside = location.x >= 0
                                  && location.y >= 0
@@ -1208,17 +1404,19 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         window.mouse_state.position = Vector2.{ xx location.x, xx (  frame.size.height
                                                                    - location.y) };
 
-        change_count: (*void, Selector) -> NSInteger #c_call = xx objc_msgSend;
-        count := change_count(backend.pasteboard, selector("changeCount"));
+        change_count: (*void, *void) -> s64 #c_call = xx objc_msgSend;
+        count := change_count(backend.pasteboard, selectors.changeCount);
         if count != backend.clipboard_change_count {
             backend.clipboard_text.count = 0;
             backend.clipboard_change_count = count;
-            nsstring := backend.pasteboard.stringForType(
+            string_for_type: (*void, *void, *void) -> *void #c_call = xx objc_msgSend;
+            nsstring := string_for_type(
                 backend.pasteboard,
+                selectors.stringForType_,
                 NSPasteboardTypeString
             );
             if nsstring != null {
-                utf8 := to_string(NSString.UTF8String(nsstring));
+                utf8 := to_string(cast(*u8) objc_send(nsstring, selectors.UTF8String));
                 if utf8.count > backend.clipboard_text_buffer.count {
                     backend.clipboard_text_buffer.data = realloc(
                         backend.clipboard_text_buffer.data,
@@ -1235,21 +1433,29 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
             }
         }
 
+        next_event: (*void, *void, u64, *void, *void, bool) -> *void #c_call = xx objc_msgSend;
+        send_event: (*void, *void, *void) #c_call = xx objc_msgSend;
+        get_s64: (*void, *void) -> s64 #c_call = xx objc_msgSend;
+        get_u16: (*void, *void) -> u16 #c_call = xx objc_msgSend;
+        get_bool: (*void, *void) -> bool #c_call = xx objc_msgSend;
+        get_float64: (*void, *void) -> float64 #c_call = xx objc_msgSend;
+        distant_past := objc_send(classes.NSDate, selectors.distantPast);
         while true {
-            event := NSApplication.nextEventMatchingMask(
+            event := next_event(
                 backend.app,
+                selectors.nextEventMatchingMask_untilDate_inMode_dequeue_,
                 NSEventMaskAny,
-                NSDate.distantPast(),
+                distant_past,
                 NSDefaultRunLoopMode,
-                YES
+                true
             );
             if event {
-                event_type := NSEvent.type(event);
+                event_type := get_u64(event, selectors.type);
                 if event_type == {
                     case NSEventTypeRightMouseDown; #through;
                     case NSEventTypeLeftMouseDown; #through;
                     case NSEventTypeOtherMouseDown;
-                        button := NSEvent.buttonNumber(event);
+                        button := get_s64(event, selectors.buttonNumber);
                         if window.mouse_state.inside {
                             if button < MOUSE_BUTTON_COUNT {
                                 mouse_press(
@@ -1264,11 +1470,11 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                                 );
                             }
                         }
-                        backend.app.sendEvent(backend.app, event);
+                        send_event(backend.app, selectors.sendEvent_, event);
                     case NSEventTypeLeftMouseUp; #through;
                     case NSEventTypeRightMouseUp; #through;
                     case NSEventTypeOtherMouseUp;
-                        button := NSEvent.buttonNumber(event);
+                        button := get_s64(event, selectors.buttonNumber);
                         if button < MOUSE_BUTTON_COUNT {
                             mouse_release(*window.mouse_state, xx button);
                         } else {
@@ -1277,22 +1483,19 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                                 button
                             );
                         }
-                        backend.app.sendEvent(backend.app, event);
+                        send_event(backend.app, selectors.sendEvent_, event);
                     case NSEventTypeScrollWheel;
-                        scrolling_delta: (*NSEvent, Selector) -> float64 #c_call = xx objc_msgSend;
-                        has_precise: (*NSEvent, Selector) -> BOOL #c_call = xx objc_msgSend;
-
-                        dy := cast(float) scrolling_delta(event, selector("scrollingDeltaX"));
-                        dx := cast(float) scrolling_delta(event, selector("scrollingDeltaY"));
-                        if !has_precise(event, selector("hasPreciseScrollingDeltas")) {
+                        dy := cast(float) get_float64(event, selectors.scrollingDeltaX);
+                        dx := cast(float) get_float64(event, selectors.scrollingDeltaY);
+                        if !get_bool(event, selectors.hasPreciseScrollingDeltas) {
                             dy *= SCROLL_MULTIPLIER;
                         }
                         window.mouse_state.scroll_delta.y -= dy;
                         window.mouse_state.scroll_delta.x -= dx;
-                        backend.app.sendEvent(backend.app, event);
+                        send_event(backend.app, selectors.sendEvent_, event);
                     case NSEventTypeKeyDown;
-                        code := NSEvent.keyCode(event);
-                        if NSEvent.isARepeat(event) && held[code] != 0 {
+                        code := get_u16(event, selectors.keyCode);
+                        if get_bool(event, selectors.isARepeat) && held[code] != 0 {
                             add_key_event(*events, .REPEATED, held[code]);
                         } else {
                             key := key_from_key_code(code);
@@ -1301,10 +1504,10 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                                 held[code] = key;
                             }
                         }
-                        if !(NSEvent.modifierFlags(event) & .NSEventModifierFlagCommand) {
-                            characters := NSEvent.characters(event);
+                        if !(get_u64(event, selectors.modifierFlags) & NSEventModifierFlagCommand) {
+                            characters := objc_send(event, selectors.characters);
                             if characters {
-                                text := to_string(NSString.UTF8String(characters));
+                                text := to_string(cast(*u8) objc_send(characters, selectors.UTF8String));
                                 // TO-DO(bug): this is currently accepting the text version of stuff like CTRL, which doensn't make any sense.
                                 // We should be using NSTextInputClient instead.
                                 if     text.count != 3
@@ -1314,21 +1517,21 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                             }
                         }
                     case NSEventTypeKeyUp;
-                        code := NSEvent.keyCode(event);
+                        code := get_u16(event, selectors.keyCode);
                         key := held[code];
                         if key != 0 {
                             add_key_event(*events, .RELEASED, held[code]);
                             held[code] = 0;
                         }
                     case NSEventTypeFlagsChanged;
-                        code := NSEvent.keyCode(event);
+                        code := get_u16(event, selectors.keyCode);
                         key := key_from_key_code(code);
                         if key != 0 {
-                            flags := cast(u64) NSEvent.modifierFlags(event);
+                            flags := get_u64(event, selectors.modifierFlags);
                             down: bool;
                             if key == {
-                                case .CAPS_LOCK; down = (flags & cast(u64) NSEventModifierFlags.NSEventModifierFlagCapsLock) != 0;
-                                case .FUNCTION; down = (flags & cast(u64) NSEventModifierFlags.NSEventModifierFlagFunction) != 0;
+                                case .CAPS_LOCK; down = (flags & NSEventModifierFlagCapsLock) != 0;
+                                case .FUNCTION; down = (flags & NSEventModifierFlagFunction) != 0;
                                 case .CONTROL_LEFT; down = (flags & 0x00000001) != 0;
                                 case .SHIFT_LEFT; down = (flags & 0x00000002) != 0;
                                 case .SHIFT_RIGHT; down = (flags & 0x00000004) != 0;
@@ -1348,9 +1551,9 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                             }
                         }
                         update_held_keys_by_modifiers(backend, *window.keyboard_state);
-                        backend.app.sendEvent(backend.app, event);
+                        send_event(backend.app, selectors.sendEvent_, event);
                     case;
-                        backend.app.sendEvent(backend.app, event);
+                        send_event(backend.app, selectors.sendEvent_, event);
                 }
             } else {
                 break;
@@ -5114,8 +5317,8 @@ mouse_press :: (using state: *Mouse_State, button: Mouse_Button, new_position: V
     #if OS == .WINDOWS {
         interval = (cast(float64)GetDoubleClickTime()) / 1000.0;
     } else #if OS == .MACOS {
-        double_click_interval: (*void, Selector) -> float64 #c_call = xx objc_msgSend;
-        interval = double_click_interval(xx class(NSEvent), selector("doubleClickInterval"));
+        double_click_interval: (*void, *void) -> float64 #c_call = xx objc_msgSend;
+        interval = double_click_interval(classes.NSEvent, selectors.doubleClickInterval);
     } else {
         // See https://docs.gtk.org/gtk4/property.Settings.gtk-double-click-time.html and
         // https://doc.qt.io/qt-6/qapplication.html.
@@ -5184,8 +5387,7 @@ current_modifiers :: () -> Modifiers {
         if GetKeyState(VK_LWIN) < 0 modifiers |= .SUPER_LEFT;
         if GetKeyState(VK_RWIN) < 0 modifiers |= .SUPER_RIGHT;
     } else #if OS == .MACOS {
-        current_flags: (*void, Selector) -> u64 #c_call = xx objc_msgSend;
-        flags := current_flags(xx class(NSEvent), selector("modifierFlags"));
+        flags := get_u64(classes.NSEvent, selectors.modifierFlags);
         if flags & 0x00000001 modifiers |= .CONTROL_LEFT;
         if flags & 0x00002000 modifiers |= .CONTROL_RIGHT;
         if flags & 0x00000002 modifiers |= .SHIFT_LEFT;
@@ -5471,21 +5673,24 @@ copy_to_clipboard :: (text: string) {
             GlobalFree(memory);
         }
     } else #if OS == .MACOS {
-        pool := objc_init(objc_alloc(NSAutoreleasePool));
-        defer NSAutoreleasePool.drain(pool);
+        pool := objc_send(objc_send(classes.NSAutoreleasePool, selectors.alloc), selectors.init);
+        defer objc_send(pool, selectors.drain);
 
         // TO-DO(depessimization): this also applies in other places where we use Apple's APIs, but we should be looking
         // for ways to minimize the amount of stupid heap allocations Apple forces us to do. This is kind of impossible
         // because of Objective C, though.
-        nsstring := NSString.initWithBytes(
-            objc_alloc(NSString),
+        nsstring := init_string(
+            objc_send(classes.NSString, selectors.alloc),
+            selectors.initWithBytes_length_encoding_,
             text.data,
             xx text.count,
             NSUTF8StringEncoding
         );
-        defer release(nsstring);
-        backend.clipboard_change_count = backend.pasteboard.clearContents(backend.pasteboard);
-        backend.pasteboard.setString(backend.pasteboard, nsstring, NSPasteboardTypeString);
+        defer objc_send(nsstring, selectors.release);
+        clear_contents: (*void, *void) -> s64 #c_call = xx objc_msgSend;
+        backend.clipboard_change_count = clear_contents(backend.pasteboard, selectors.clearContents);
+        set_string: (*void, *void, *void, *void) -> bool #c_call = xx objc_msgSend;
+        set_string(backend.pasteboard, selectors.setString_forType_, nsstring, NSPasteboardTypeString);
 
         if text.count > backend.clipboard_text_buffer.count {
             backend.clipboard_text_buffer.data = realloc(
@@ -5559,7 +5764,7 @@ is_window_focused :: () -> bool {
     #if OS == .WINDOWS {
         return GetForegroundWindow() == window.hwnd;
     } else #if OS == .MACOS {
-        return NSApplication.keyWindow(backend.app) == window.ns_window;
+        return objc_send(backend.app, selectors.keyWindow) == window.ns_window;
     } else #if OS == .LINUX {
         return window.keyboard_state.inside;
     }
@@ -5572,7 +5777,7 @@ set_cursor :: (cursor: Cursor) {
             #if OS == .WINDOWS {
                 SetCursor(window.backend.cursors[cursor]);
             } else #if OS == .MACOS {
-                NSCursor.set(backend.cursors[cursor]);
+                objc_send(backend.cursors[cursor], selectors.set);
             } else #if OS == .LINUX {
                 if backend.connection.wp_cursor_shape_device_id != 0 {
                     send_wayland_message(
@@ -7708,7 +7913,7 @@ draw :: (clearing_color := Vector4.{1.0, 1.0, 1.0, 1.0}) {
     using context.forbear;
     #if OS == .MACOS {
         if backend.attached_view != window.view {
-            NSOpenGLContext.setView(backend.gl_context, window.view);
+            set_object(backend.gl_context, selectors.setView_, window.view);
             backend.attached_view = window.view;
         }
     } else #if OS == .LINUX {
@@ -7794,7 +7999,7 @@ draw :: (clearing_color := Vector4.{1.0, 1.0, 1.0, 1.0}) {
             window.running = false;
         }
     } else #if OS == .MACOS {
-        NSOpenGLContext.flushBuffer(backend.gl_context);
+        objc_send(backend.gl_context, selectors.flushBuffer);
         if EXIT_ON_FIRST_FRAME {
             glFinish();
             window.running = false;
