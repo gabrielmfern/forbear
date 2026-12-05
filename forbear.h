@@ -884,7 +884,7 @@ _Static_assert(FB_OFFSETOF(fb_Shadow, color) == 24, "fb_Shadow.color");
 
 typedef fb_u8 fb_Overflow;
 #define FB_OVERFLOW_VISIBLE 0
-#define FB_OVERFLOW_WRAP 1
+#define FB_OVERFLOW_HIDDEN 1
 
 typedef struct fb_Placement fb_Placement;
 typedef fb_u8 fb_Placement_Kind;
@@ -2615,7 +2615,7 @@ _Static_assert(FB_OFFSETOF(fb_Shadow, color) == 24, "fb_Shadow.color");
 
 typedef fb_u8 fb_Overflow;
 #define FB_OVERFLOW_VISIBLE 0
-#define FB_OVERFLOW_WRAP 1
+#define FB_OVERFLOW_HIDDEN 1
 
 typedef struct fb_Placement fb_Placement;
 typedef fb_u8 fb_Placement_Kind;
@@ -4544,7 +4544,7 @@ _Static_assert(FB_OFFSETOF(fb_Shadow, color) == 24, "fb_Shadow.color");
 
 typedef fb_u8 fb_Overflow;
 #define FB_OVERFLOW_VISIBLE 0
-#define FB_OVERFLOW_WRAP 1
+#define FB_OVERFLOW_HIDDEN 1
 
 typedef struct fb_Placement fb_Placement;
 typedef fb_u8 fb_Placement_Kind;
@@ -5019,6 +5019,8 @@ struct fb_MacOS_GL_Backend {
     void * render_data;
     void * cursors[13];
     void * app;
+    void * window_delegate_class;
+    void * view_class;
     void * pixel_format;
     void * gl_context;
     void * pasteboard;
@@ -5027,18 +5029,20 @@ struct fb_MacOS_GL_Backend {
     fb_String clipboard_text;
     void * attached_view;
 };
-_Static_assert(sizeof(fb_MacOS_GL_Backend) == 200, "fb_MacOS_GL_Backend");
+_Static_assert(sizeof(fb_MacOS_GL_Backend) == 216, "fb_MacOS_GL_Backend");
 _Static_assert(FB_OFFSETOF(fb_MacOS_GL_Backend, render) == 0, "fb_MacOS_GL_Backend.render");
 _Static_assert(FB_OFFSETOF(fb_MacOS_GL_Backend, render_data) == 8, "fb_MacOS_GL_Backend.render_data");
 _Static_assert(FB_OFFSETOF(fb_MacOS_GL_Backend, cursors) == 16, "fb_MacOS_GL_Backend.cursors");
 _Static_assert(FB_OFFSETOF(fb_MacOS_GL_Backend, app) == 120, "fb_MacOS_GL_Backend.app");
-_Static_assert(FB_OFFSETOF(fb_MacOS_GL_Backend, pixel_format) == 128, "fb_MacOS_GL_Backend.pixel_format");
-_Static_assert(FB_OFFSETOF(fb_MacOS_GL_Backend, gl_context) == 136, "fb_MacOS_GL_Backend.gl_context");
-_Static_assert(FB_OFFSETOF(fb_MacOS_GL_Backend, pasteboard) == 144, "fb_MacOS_GL_Backend.pasteboard");
-_Static_assert(FB_OFFSETOF(fb_MacOS_GL_Backend, clipboard_change_count) == 152, "fb_MacOS_GL_Backend.clipboard_change_count");
-_Static_assert(FB_OFFSETOF(fb_MacOS_GL_Backend, clipboard_text_buffer) == 160, "fb_MacOS_GL_Backend.clipboard_text_buffer");
-_Static_assert(FB_OFFSETOF(fb_MacOS_GL_Backend, clipboard_text) == 176, "fb_MacOS_GL_Backend.clipboard_text");
-_Static_assert(FB_OFFSETOF(fb_MacOS_GL_Backend, attached_view) == 192, "fb_MacOS_GL_Backend.attached_view");
+_Static_assert(FB_OFFSETOF(fb_MacOS_GL_Backend, window_delegate_class) == 128, "fb_MacOS_GL_Backend.window_delegate_class");
+_Static_assert(FB_OFFSETOF(fb_MacOS_GL_Backend, view_class) == 136, "fb_MacOS_GL_Backend.view_class");
+_Static_assert(FB_OFFSETOF(fb_MacOS_GL_Backend, pixel_format) == 144, "fb_MacOS_GL_Backend.pixel_format");
+_Static_assert(FB_OFFSETOF(fb_MacOS_GL_Backend, gl_context) == 152, "fb_MacOS_GL_Backend.gl_context");
+_Static_assert(FB_OFFSETOF(fb_MacOS_GL_Backend, pasteboard) == 160, "fb_MacOS_GL_Backend.pasteboard");
+_Static_assert(FB_OFFSETOF(fb_MacOS_GL_Backend, clipboard_change_count) == 168, "fb_MacOS_GL_Backend.clipboard_change_count");
+_Static_assert(FB_OFFSETOF(fb_MacOS_GL_Backend, clipboard_text_buffer) == 176, "fb_MacOS_GL_Backend.clipboard_text_buffer");
+_Static_assert(FB_OFFSETOF(fb_MacOS_GL_Backend, clipboard_text) == 192, "fb_MacOS_GL_Backend.clipboard_text");
+_Static_assert(FB_OFFSETOF(fb_MacOS_GL_Backend, attached_view) == 208, "fb_MacOS_GL_Backend.attached_view");
 
 struct fb_Forbear {
     fb_Allocator parent_allocator;

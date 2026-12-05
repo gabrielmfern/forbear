@@ -1064,7 +1064,7 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                     backend.clipboard_text_buffer.data = realloc(
                         backend.clipboard_text_buffer.data,
                         count,
-                        backend.clipboard_text_buffer.count,
+                        backend.clipboard_text_buffer.count,,
                         context.forbear.parent_allocator
                     );
                     backend.clipboard_text_buffer.count = count;
