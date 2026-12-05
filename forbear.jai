@@ -201,6 +201,7 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         UTF8String: *void;
         acceptsFirstResponder: *void;
         activateIgnoringOtherApps_: *void;
+        addTrackingArea_: *void;
         alloc: *void;
         array: *void;
         arrayWithObject_: *void;
@@ -233,6 +234,7 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         initWithBytes_length_encoding_: *void;
         initWithContentRect_styleMask_backing_defer_screen_: *void;
         initWithFormat_shareContext_: *void;
+        initWithRect_options_owner_userInfo_: *void;
         insertText_replacementRange_: *void;
         interpretKeyEvents_: *void;
         isARepeat: *void;
@@ -242,21 +244,33 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         keyWindow: *void;
         isActive: *void;
         length: *void;
+        locationInWindow: *void;
         mainScreen: *void;
         makeCurrentContext: *void;
         makeFirstResponder_: *void;
         makeKeyAndOrderFront_: *void;
         markedRange: *void;
         modifierFlags: *void;
-        mouseLocationOutsideOfEventStream: *void;
+        mouseDown_: *void;
+        mouseDragged_: *void;
+        mouseEntered_: *void;
+        mouseExited_: *void;
+        mouseMoved_: *void;
+        mouseUp_: *void;
         nextEventMatchingMask_untilDate_inMode_dequeue_: *void;
         openHandCursor: *void;
         operationNotAllowedCursor: *void;
+        otherMouseDown_: *void;
+        otherMouseDragged_: *void;
+        otherMouseUp_: *void;
         pointingHandCursor: *void;
         release: *void;
         resizeLeftRightCursor: *void;
         resizeUpDownCursor: *void;
         respondsToSelector_: *void;
+        rightMouseDown_: *void;
+        rightMouseDragged_: *void;
+        rightMouseUp_: *void;
         scrollingDeltaX: *void;
         scrollingDeltaY: *void;
         selectedRange: *void;
@@ -300,6 +314,7 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         NSPasteboard: *void;
         NSScreen: *void;
         NSString: *void;
+        NSTrackingArea: *void;
         NSView: *void;
         NSWindow: *void;
     }
@@ -324,19 +339,17 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
     NSApplicationActivationPolicyRegular :: 0;
     NSUTF8StringEncoding :: 4;
     NSEventMaskAny :: 0xFFFF_FFFF_FFFF_FFFF;
-    NSEventTypeLeftMouseDown :: 1;
-    NSEventTypeLeftMouseUp :: 2;
-    NSEventTypeRightMouseDown :: 3;
-    NSEventTypeRightMouseUp :: 4;
     NSEventTypeKeyUp :: 11;
     NSEventTypeFlagsChanged :: 12;
     NSEventTypeScrollWheel :: 22;
-    NSEventTypeOtherMouseDown :: 25;
-    NSEventTypeOtherMouseUp :: 26;
     NSEventModifierFlagCapsLock :: 1 << 16;
     NSEventModifierFlagShift :: 1 << 17;
     NSEventModifierFlagCommand :: 1 << 20;
     NSEventModifierFlagFunction :: 1 << 23;
+    NSTrackingMouseEnteredAndExited :: 0x01;
+    NSTrackingMouseMoved :: 0x02;
+    NSTrackingActiveAlways :: 0x80;
+    NSTrackingInVisibleRect :: 0x200;
     NSOpenGLPFADoubleBuffer :: 5;
     NSOpenGLPFAColorSize :: 8;
     NSOpenGLPFAAlphaSize :: 11;
@@ -1262,6 +1275,20 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         set_object(window.ns_window, selectors.setContentView_, window.view);
         set_object(window.ns_window, selectors.makeFirstResponder_, window.view);
         objc_send(window.view, selectors.release);
+        init_tracking_area: (*void, *void, NSRect, u64, *void, *void) -> *void #c_call = xx objc_msgSend;
+        tracking_area := init_tracking_area(
+            objc_send(classes.NSTrackingArea, selectors.alloc),
+            selectors.initWithRect_options_owner_userInfo_,
+            .{},
+              NSTrackingMouseEnteredAndExited
+            | NSTrackingMouseMoved
+            | NSTrackingActiveAlways
+            | NSTrackingInVisibleRect,
+            window.view,
+            null
+        );
+        set_object(window.view, selectors.addTrackingArea_, tracking_area);
+        objc_send(tracking_area, selectors.release);
         set_bool(window.view, selectors.setWantsBestResolutionOpenGLSurface_, true);
         set_object(backend.gl_context, selectors.setView_, window.view);
         backend.attached_view = window.view;
@@ -1480,6 +1507,70 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
             },
             "v@:@"
         );
+        update_mouse_position :: (self: *void, _cmd: *void, event: *void) #c_call {
+            window := (cast(**MacOS_GL_Window) (cast(*u8) self + view_forbear_window_offset)).*;
+            push_context event_context.* {
+                get_point: (*void, *void) -> NSPoint #c_call = xx objc_msgSend;
+                location := get_point(event, selectors.locationInWindow);
+                frame := get_rect(self, selectors.frame);
+                window.mouse_state.inside = location.x >= 0
+                                         && location.y >= 0
+                                         && location.x < frame.size.width
+                                         && location.y < frame.size.height;
+                window.mouse_state.position = Vector2.{ xx location.x, xx (  frame.size.height
+                                                                           - location.y) };
+            }
+        }
+        class_addMethod(view_class, selectors.mouseEntered_, xx update_mouse_position, "v@:@");
+        class_addMethod(view_class, selectors.mouseMoved_, xx update_mouse_position, "v@:@");
+        class_addMethod(view_class, selectors.mouseDragged_, xx update_mouse_position, "v@:@");
+        class_addMethod(view_class, selectors.rightMouseDragged_, xx update_mouse_position, "v@:@");
+        class_addMethod(view_class, selectors.otherMouseDragged_, xx update_mouse_position, "v@:@");
+        mouse_down :: (self: *void, _cmd: *void, event: *void) #c_call {
+            update_mouse_position(self, _cmd, event);
+            window := (cast(**MacOS_GL_Window) (cast(*u8) self + view_forbear_window_offset)).*;
+            push_context event_context.* {
+                button := cast(s64) get_u64(event, selectors.buttonNumber);
+                if button < MOUSE_BUTTON_COUNT {
+                    mouse_press(*window.mouse_state, xx button, window.mouse_state.position);
+                } else {
+                    log_error(
+                        "received a button that's bigger than what we expected to receive. in theory this can go to 31 button, but we only have LEFT, RIGHT, MIDDLE, BACK and FORWARD. button: %",
+                        button
+                    );
+                }
+            }
+        }
+        class_addMethod(view_class, selectors.mouseDown_, xx mouse_down, "v@:@");
+        class_addMethod(view_class, selectors.rightMouseDown_, xx mouse_down, "v@:@");
+        class_addMethod(view_class, selectors.otherMouseDown_, xx mouse_down, "v@:@");
+        mouse_up :: (self: *void, _cmd: *void, event: *void) #c_call {
+            update_mouse_position(self, _cmd, event);
+            window := (cast(**MacOS_GL_Window) (cast(*u8) self + view_forbear_window_offset)).*;
+            push_context event_context.* {
+                button := cast(s64) get_u64(event, selectors.buttonNumber);
+                if button < MOUSE_BUTTON_COUNT {
+                    mouse_release(*window.mouse_state, xx button);
+                } else {
+                    log_error(
+                        "received a button that's bigger than what we expected to receive. in theory this can go to 31 button, but we only have LEFT, RIGHT, MIDDLE, BACK and FORWARD. button: %",
+                        button
+                    );
+                }
+            }
+        }
+        class_addMethod(view_class, selectors.mouseUp_, xx mouse_up, "v@:@");
+        class_addMethod(view_class, selectors.rightMouseUp_, xx mouse_up, "v@:@");
+        class_addMethod(view_class, selectors.otherMouseUp_, xx mouse_up, "v@:@");
+        class_addMethod(
+            view_class,
+            selectors.mouseExited_,
+            xx (self: *void, _cmd: *void, event: *void) #c_call {
+                window := (cast(**MacOS_GL_Window) (cast(*u8) self + view_forbear_window_offset)).*;
+                window.mouse_state.inside = false;
+            },
+            "v@:@"
+        );
         class_addMethod(
             view_class,
             selectors.insertText_replacementRange_,
@@ -1634,17 +1725,6 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         window := context.forbear.window;
         using window.keyboard_state;
 
-        get_point: (*void, *void) -> NSPoint #c_call = xx objc_msgSend;
-        frame := get_rect(window.view, selectors.frame);
-        location := get_point(window.ns_window, selectors.mouseLocationOutsideOfEventStream);
-
-        window.mouse_state.inside = location.x >= 0
-                                 && location.y >= 0
-                                 && location.x < frame.size.width
-                                 && location.y < frame.size.height;
-        window.mouse_state.position = Vector2.{ xx location.x, xx (  frame.size.height
-                                                                   - location.y) };
-
         change_count: (*void, *void) -> s64 #c_call = xx objc_msgSend;
         count := change_count(backend.pasteboard, selectors.changeCount);
         if count != backend.clipboard_change_count {
@@ -1676,7 +1756,6 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
 
         next_event: (*void, *void, u64, *void, *void, bool) -> *void #c_call = xx objc_msgSend;
         send_event: (*void, *void, *void) #c_call = xx objc_msgSend;
-        get_s64: (*void, *void) -> s64 #c_call = xx objc_msgSend;
         get_u16: (*void, *void) -> u16 #c_call = xx objc_msgSend;
         get_bool: (*void, *void) -> bool #c_call = xx objc_msgSend;
         get_float64: (*void, *void) -> float64 #c_call = xx objc_msgSend;
@@ -1693,38 +1772,6 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
             if event {
                 event_type := get_u64(event, selectors.type);
                 if event_type == {
-                    case NSEventTypeRightMouseDown; #through;
-                    case NSEventTypeLeftMouseDown; #through;
-                    case NSEventTypeOtherMouseDown;
-                        button := get_s64(event, selectors.buttonNumber);
-                        if window.mouse_state.inside {
-                            if button < MOUSE_BUTTON_COUNT {
-                                mouse_press(
-                                    *window.mouse_state,
-                                    xx button,
-                                    window.mouse_state.position
-                                );
-                            } else {
-                                log_error(
-                                    "received a button that's bigger than what we expected to receive. in theory this can go to 31 button, but we only have LEFT, RIGHT, MIDDLE, BACK and FORWARD. button: %",
-                                    button
-                                );
-                            }
-                        }
-                        send_event(backend.app, selectors.sendEvent_, event);
-                    case NSEventTypeLeftMouseUp; #through;
-                    case NSEventTypeRightMouseUp; #through;
-                    case NSEventTypeOtherMouseUp;
-                        button := get_s64(event, selectors.buttonNumber);
-                        if button < MOUSE_BUTTON_COUNT {
-                            mouse_release(*window.mouse_state, xx button);
-                        } else {
-                            log_error(
-                                "received a button that's bigger than what we expected to receive. in theory this can go to 31 button, but we only have LEFT, RIGHT, MIDDLE, BACK and FORWARD. button: %",
-                                button
-                            );
-                        }
-                        send_event(backend.app, selectors.sendEvent_, event);
                     case NSEventTypeScrollWheel;
                         dx := cast(float) get_float64(event, selectors.scrollingDeltaX);
                         dy := cast(float) get_float64(event, selectors.scrollingDeltaY);
