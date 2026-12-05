@@ -221,6 +221,7 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         doubleClickInterval: *void;
         drain: *void;
         finishLaunching: *void;
+        flagsChanged_: *void;
         firstRectForCharacterRange_actualRange_: *void;
         flushBuffer: *void;
         frame: *void;
@@ -241,6 +242,7 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         isKindOfClass_: *void;
         keyCode: *void;
         keyDown_: *void;
+        keyUp_: *void;
         keyWindow: *void;
         isActive: *void;
         length: *void;
@@ -341,7 +343,6 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
     NSUTF8StringEncoding :: 4;
     NSEventMaskAny :: 0xFFFF_FFFF_FFFF_FFFF;
     NSEventTypeKeyUp :: 11;
-    NSEventTypeFlagsChanged :: 12;
     NSEventModifierFlagCapsLock :: 1 << 16;
     NSEventModifierFlagShift :: 1 << 17;
     NSEventModifierFlagCommand :: 1 << 20;
@@ -1566,6 +1567,62 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         class_addMethod(view_class, selectors.otherMouseUp_, xx mouse_up, "v@:@");
         class_addMethod(
             view_class,
+            selectors.keyUp_,
+            xx (self: *void, _cmd: *void, event: *void) #c_call {
+                window := (cast(**MacOS_GL_Window) (cast(*u8) self + view_forbear_window_offset)).*;
+                push_context event_context.* {
+                    using window.keyboard_state;
+                    get_u16: (*void, *void) -> u16 #c_call = xx objc_msgSend;
+                    code := get_u16(event, selectors.keyCode);
+                    if held[code] != 0 {
+                        add_key_event(*events, .RELEASED, held[code]);
+                        held[code] = 0;
+                    }
+                }
+            },
+            "v@:@"
+        );
+        class_addMethod(
+            view_class,
+            selectors.flagsChanged_,
+            xx (self: *void, _cmd: *void, event: *void) #c_call {
+                window := (cast(**MacOS_GL_Window) (cast(*u8) self + view_forbear_window_offset)).*;
+                push_context event_context.* {
+                    using window.keyboard_state;
+                    get_u16: (*void, *void) -> u16 #c_call = xx objc_msgSend;
+                    code := get_u16(event, selectors.keyCode);
+                    key := key_from_key_code(code);
+                    if key != 0 {
+                        flags := get_u64(event, selectors.modifierFlags);
+                        down: bool;
+                        if key == {
+                            case .CAPS_LOCK; down = (flags & NSEventModifierFlagCapsLock) != 0;
+                            case .FUNCTION; down = (flags & NSEventModifierFlagFunction) != 0;
+                            case .CONTROL_LEFT; down = (flags & 0x00000001) != 0;
+                            case .SHIFT_LEFT; down = (flags & 0x00000002) != 0;
+                            case .SHIFT_RIGHT; down = (flags & 0x00000004) != 0;
+                            case .SUPER_LEFT; down = (flags & 0x00000008) != 0;
+                            case .SUPER_RIGHT; down = (flags & 0x00000010) != 0;
+                            case .ALT_LEFT; down = (flags & 0x00000020) != 0;
+                            case .ALT_RIGHT; down = (flags & 0x00000040) != 0;
+                            case .CONTROL_RIGHT; down = (flags & 0x00002000) != 0;
+                        }
+
+                        if down && held[code] == 0 {
+                            add_key_event(*events, .PRESSED, key);
+                            held[code] = key;
+                        } else if !down && held[code] != 0 {
+                            add_key_event(*events, .RELEASED, key);
+                            held[code] = 0;
+                        }
+                    }
+                    update_held_keys_by_modifiers(context.forbear.backend, *window.keyboard_state);
+                }
+            },
+            "v@:@"
+        );
+        class_addMethod(
+            view_class,
             selectors.scrollWheel_,
             xx (self: *void, _cmd: *void, event: *void) #c_call {
                 window := (cast(**MacOS_GL_Window) (cast(*u8) self + view_forbear_window_offset)).*;
@@ -1742,9 +1799,6 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         defer objc_send(pool, selectors.drain);
         event_context = *context;
 
-        window := context.forbear.window;
-        using window.keyboard_state;
-
         change_count: (*void, *void) -> s64 #c_call = xx objc_msgSend;
         count := change_count(backend.pasteboard, selectors.changeCount);
         if count != backend.clipboard_change_count {
@@ -1776,7 +1830,6 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
 
         next_event: (*void, *void, u64, *void, *void, bool) -> *void #c_call = xx objc_msgSend;
         send_event: (*void, *void, *void) #c_call = xx objc_msgSend;
-        get_u16: (*void, *void) -> u16 #c_call = xx objc_msgSend;
         distant_past := objc_send(classes.NSDate, selectors.distantPast);
         while true {
             event := next_event(
@@ -1788,46 +1841,13 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                 true
             );
             if event {
-                event_type := get_u64(event, selectors.type);
-                if event_type == {
-                    case NSEventTypeKeyUp;
-                        code := get_u16(event, selectors.keyCode);
-                        key := held[code];
-                        if key != 0 {
-                            add_key_event(*events, .RELEASED, held[code]);
-                            held[code] = 0;
-                        }
-                    case NSEventTypeFlagsChanged;
-                        code := get_u16(event, selectors.keyCode);
-                        key := key_from_key_code(code);
-                        if key != 0 {
-                            flags := get_u64(event, selectors.modifierFlags);
-                            down: bool;
-                            if key == {
-                                case .CAPS_LOCK; down = (flags & NSEventModifierFlagCapsLock) != 0;
-                                case .FUNCTION; down = (flags & NSEventModifierFlagFunction) != 0;
-                                case .CONTROL_LEFT; down = (flags & 0x00000001) != 0;
-                                case .SHIFT_LEFT; down = (flags & 0x00000002) != 0;
-                                case .SHIFT_RIGHT; down = (flags & 0x00000004) != 0;
-                                case .SUPER_LEFT; down = (flags & 0x00000008) != 0;
-                                case .SUPER_RIGHT; down = (flags & 0x00000010) != 0;
-                                case .ALT_LEFT; down = (flags & 0x00000020) != 0;
-                                case .ALT_RIGHT; down = (flags & 0x00000040) != 0;
-                                case .CONTROL_RIGHT; down = (flags & 0x00002000) != 0;
-                            }
-
-                            if down && held[code] == 0 {
-                                add_key_event(*events, .PRESSED, key);
-                                held[code] = key;
-                            } else if !down && held[code] != 0 {
-                                add_key_event(*events, .RELEASED, key);
-                                held[code] = 0;
-                            }
-                        }
-                        update_held_keys_by_modifiers(backend, *window.keyboard_state);
-                        send_event(backend.app, selectors.sendEvent_, event);
-                    case;
-                        send_event(backend.app, selectors.sendEvent_, event);
+                if get_u64(event, selectors.type) == NSEventTypeKeyUp
+                && get_u64(event, selectors.modifierFlags) & NSEventModifierFlagCommand {
+                    // This is a workaround because macOS drops key up events when Command is held,
+                    // which would break how forbear does things.
+                    send_event(objc_send(backend.app, selectors.keyWindow), selectors.sendEvent_, event);
+                } else {
+                    send_event(backend.app, selectors.sendEvent_, event);
                 }
             } else {
                 break;
