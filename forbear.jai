@@ -154,9 +154,11 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
 
     objc_msgSend :: () #foreign libobjc;
     objc_getClass :: (name: *u8) -> *void #foreign libobjc;
+    objc_getProtocol :: (name: *u8) -> *void #foreign libobjc;
     objc_allocateClassPair :: (superclass: *void, name: *u8, extra_bytes: u64) -> *void #foreign libobjc;
     objc_registerClassPair :: (class: *void) #foreign libobjc;
     class_addMethod :: (class: *void, name: *void, imp: *void, types: *u8) -> bool #foreign libobjc;
+    class_addProtocol :: (class: *void, protocol: *void) -> bool #foreign libobjc;
     class_addIvar :: (class: *void, name: *u8, size: u64, log2_alignment: u8, types: *u8) -> bool #foreign libobjc;
     class_getInstanceVariable :: (class: *void, name: *u8) -> *void #foreign libobjc;
     ivar_getOffset :: (ivar: *void) -> s64 #foreign libobjc;
@@ -197,38 +199,50 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
     Selectors :: struct {
         IBeamCursor: *void;
         UTF8String: *void;
+        acceptsFirstResponder: *void;
         activateIgnoringOtherApps_: *void;
         alloc: *void;
+        array: *void;
         arrowCursor: *void;
+        attributedSubstringForProposedRange_actualRange_: *void;
         busyButClickableCursor: *void;
         buttonNumber: *void;
         center: *void;
         changeCount: *void;
+        characterIndexForPoint_: *void;
         characters: *void;
         clearContents: *void;
-        contentView: *void;
         convertRectToBacking_: *void;
         crosshairCursor: *void;
         distantPast: *void;
+        doCommandBySelector_: *void;
         doubleClickInterval: *void;
         drain: *void;
         finishLaunching: *void;
+        firstRectForCharacterRange_actualRange_: *void;
         flushBuffer: *void;
         frame: *void;
         frameResizeCursorFromPosition_inDirections_: *void;
         generalPasteboard: *void;
+        getBytes_maxLength_usedLength_encoding_options_range_remainingRange_: *void;
+        hasMarkedText: *void;
         hasPreciseScrollingDeltas: *void;
         init: *void;
         initWithAttributes_: *void;
         initWithBytes_length_encoding_: *void;
         initWithContentRect_styleMask_backing_defer_screen_: *void;
         initWithFormat_shareContext_: *void;
+        insertText_replacementRange_: *void;
         isARepeat: *void;
+        isKindOfClass_: *void;
         keyCode: *void;
         keyWindow: *void;
+        length: *void;
         mainScreen: *void;
         makeCurrentContext: *void;
+        makeFirstResponder_: *void;
         makeKeyAndOrderFront_: *void;
+        markedRange: *void;
         modifierFlags: *void;
         mouseLocationOutsideOfEventStream: *void;
         nextEventMatchingMask_untilDate_inMode_dequeue_: *void;
@@ -241,12 +255,15 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         respondsToSelector_: *void;
         scrollingDeltaX: *void;
         scrollingDeltaY: *void;
+        selectedRange: *void;
         sendEvent_: *void;
         set: *void;
         setActivationPolicy_: *void;
         setContentMaxSize_: *void;
         setContentMinSize_: *void;
+        setContentView_: *void;
         setDelegate_: *void;
+        setMarkedText_selectedRange_replacementRange_: *void;
         setReleasedWhenClosed_: *void;
         setString_forType_: *void;
         setTitle_: *void;
@@ -255,13 +272,17 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         sharedApplication: *void;
         stringForType_: *void;
         type: *void;
+        unmarkText: *void;
         update: *void;
+        validAttributesForMarkedText: *void;
         windowWillClose_: *void;
     }
     selectors: Selectors;
 
     Classes :: struct {
         NSApplication: *void;
+        NSArray: *void;
+        NSAttributedString: *void;
         NSAutoreleasePool: *void;
         NSCursor: *void;
         NSDate: *void;
@@ -272,13 +293,21 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         NSPasteboard: *void;
         NSScreen: *void;
         NSString: *void;
+        NSView: *void;
         NSWindow: *void;
     }
     classes: Classes;
 
+    Protocols :: struct {
+        NSTextInputClient: *void;
+    };
+    protocols: Protocols;
+
     NSPoint :: struct { x, y: float64; }
     NSSize :: struct { width, height: float64; }
     NSRect :: struct { origin: NSPoint; size: NSSize; }
+    NSRange :: struct { location, length: u64; }
+    NSNotFound :: 0x7FFF_FFFF_FFFF_FFFF;
 
     NSWindowStyleMaskTitled :: 1 << 0;
     NSWindowStyleMaskClosable :: 1 << 1;
@@ -310,6 +339,7 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
     NSOpenGLProfileVersion4_1Core :: 0x4100;
 
     window_delegate_forbear_window_offset: s64;
+    view_forbear_window_offset: s64;
 
     // Copied over from Carbon.framework/Frameworks/HIToolbox.framework/Headers/Events.h,
     // these are keycodes for keys that are independent of keyboard layout
@@ -1220,7 +1250,11 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         objc_send(window.ns_window, selectors.center);
         set_object(window.ns_window, selectors.makeKeyAndOrderFront_, null);
 
-        window.view = objc_send(window.ns_window, selectors.contentView);
+        window.view = objc_send(objc_send(backend.view_class, selectors.alloc), selectors.init);
+        (cast(**MacOS_GL_Window) (cast(*u8) window.view + view_forbear_window_offset)).* = window;
+        set_object(window.ns_window, selectors.setContentView_, window.view);
+        set_object(window.ns_window, selectors.makeFirstResponder_, window.view);
+        objc_send(window.view, selectors.release);
         set_bool(window.view, selectors.setWantsBestResolutionOpenGLSurface_, true);
         set_object(backend.gl_context, selectors.setView_, window.view);
         backend.attached_view = window.view;
@@ -1267,6 +1301,7 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
 
         app: *void;
         window_delegate_class: *void;
+        view_class: *void;
         pixel_format: *void;
         gl_context: *void;
 
@@ -1305,6 +1340,16 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                     member.name,
                 );
 
+            }
+            reset_temporary_storage();
+            protocols_type_info: Type_Info_Struct = type_info(Protocols);
+            for member: protocols_type_info.members {
+                print_to_builder(
+                    *builder,
+                    "(cast(**void) (cast(*u8) *protocols + %)).* = objc_getProtocol(\"%\".data);",
+                    member.offset_in_bytes,
+                    member.name,
+                );
             }
             return builder_to_string(*builder);
         };
@@ -1361,6 +1406,139 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         );
         objc_registerClassPair(window_delegate_class);
         window_delegate_forbear_window_offset = ivar_getOffset(class_getInstanceVariable(window_delegate_class, "forbear_window"));
+
+        view_class = objc_allocateClassPair(classes.NSView, "Forbear_Content_View", 0);
+        class_addIvar(view_class, "forbear_window", size_of(*MacOS_GL_Window), 3, "^v");
+        class_addProtocol(view_class, protocols.NSTextInputClient);
+        class_addMethod(
+            view_class,
+            selectors.acceptsFirstResponder,
+            xx (self: *void, _cmd: *void) -> bool #c_call {
+                return true;
+            },
+            "B@:"
+        );
+        class_addMethod(
+            view_class,
+            selectors.insertText_replacementRange_,
+            xx (self: *void, _cmd: *void, text: *void, replacement_range: NSRange) #c_call {
+                window := (cast(**MacOS_GL_Window) (  cast(*u8) self
+                                                    + view_forbear_window_offset)).*;
+                send: (*void, *void) -> *void #c_call = xx objc_msgSend;
+                is_kind_of_class: (*void, *void, *void) -> bool #c_call = xx objc_msgSend;
+                get_length: (*void, *void) -> u64 #c_call = xx objc_msgSend;
+                get_bytes: (
+                    *void,
+                    *void,
+                    *u8,
+                    u64,
+                    *u64,
+                    u64,
+                    u64,
+                    NSRange,
+                    *NSRange
+                ) -> bool #c_call = xx objc_msgSend;
+
+                characters := text;
+                if is_kind_of_class(text, selectors.isKindOfClass_, classes.NSAttributedString) {
+                    characters = send(text, sel_registerName("string"));
+                }
+                used: u64;
+                get_bytes(
+                    characters,
+                    selectors.getBytes_maxLength_usedLength_encoding_options_range_remainingRange_,
+                    window.text.data + window.text.count,
+                    xx (window.text_buffer.count - window.text.count),
+                    *used,
+                    NSUTF8StringEncoding,
+                    0,
+                    .{0, get_length(characters, selectors.length)},
+                    null
+                );
+                window.text.count += xx used;
+            },
+            "v@:@{_NSRange=QQ}"
+        );
+        class_addMethod(
+            view_class,
+            selectors.doCommandBySelector_,
+            xx (self: *void, _cmd: *void, selector: *void) #c_call {
+            },
+            "v@::"
+        );
+        class_addMethod(
+            view_class,
+            selectors.setMarkedText_selectedRange_replacementRange_,
+            xx (self: *void, _cmd: *void, text: *void, selected_range: NSRange, replacement_range: NSRange) #c_call {
+            },
+            "v@:@{_NSRange=QQ}{_NSRange=QQ}"
+        );
+        class_addMethod(
+            view_class,
+            selectors.unmarkText,
+            xx (self: *void, _cmd: *void) #c_call {
+            },
+            "v@:"
+        );
+        class_addMethod(
+            view_class,
+            selectors.selectedRange,
+            xx (self: *void, _cmd: *void) -> NSRange #c_call {
+                return NSRange.{NSNotFound, 0};
+            },
+            "{_NSRange=QQ}@:"
+        );
+        class_addMethod(
+            view_class,
+            selectors.markedRange,
+            xx (self: *void, _cmd: *void) -> NSRange #c_call {
+                return NSRange.{NSNotFound, 0};
+            },
+            "{_NSRange=QQ}@:"
+        );
+        class_addMethod(
+            view_class,
+            selectors.hasMarkedText,
+            xx (self: *void, _cmd: *void) -> bool #c_call {
+                return false;
+            },
+            "B@:"
+        );
+        class_addMethod(
+            view_class,
+            selectors.attributedSubstringForProposedRange_actualRange_,
+            xx (self: *void, _cmd: *void, range: NSRange, actual_range: *NSRange) -> *void #c_call {
+                return null;
+            },
+            "@@:{_NSRange=QQ}^{_NSRange=QQ}"
+        );
+        class_addMethod(
+            view_class,
+            selectors.validAttributesForMarkedText,
+            xx (self: *void, _cmd: *void) -> *void #c_call {
+                send: (*void, *void) -> *void #c_call = xx objc_msgSend;
+                return send(classes.NSArray, selectors.array);
+            },
+            "@@:"
+        );
+        class_addMethod(
+            view_class,
+            selectors.firstRectForCharacterRange_actualRange_,
+            xx (self: *void, _cmd: *void, range: NSRange, actual_range: *NSRange) -> NSRect #c_call {
+                return NSRect.{};
+            },
+            "{CGRect={CGPoint=dd}{CGSize=dd}}@:{_NSRange=QQ}^{_NSRange=QQ}"
+        );
+        class_addMethod(
+            view_class,
+            selectors.characterIndexForPoint_,
+            xx (self: *void, _cmd: *void, point: NSPoint) -> u64 #c_call {
+                return 0;
+            },
+            "Q@:{CGPoint=dd}"
+        );
+        objc_registerClassPair(view_class);
+        view_forbear_window_offset = ivar_getOffset(class_getInstanceVariable(view_class, "forbear_window"));
 
         attributes := u32.[
             NSOpenGLPFADoubleBuffer,
@@ -1504,18 +1682,18 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                                 held[code] = key;
                             }
                         }
-                        if !(get_u64(event, selectors.modifierFlags) & NSEventModifierFlagCommand) {
-                            characters := objc_send(event, selectors.characters);
-                            if characters {
-                                text := to_string(cast(*u8) objc_send(characters, selectors.UTF8String));
-                                // TO-DO(bug): this is currently accepting the text version of stuff like CTRL, which doensn't make any sense.
-                                // We should be using NSTextInputClient instead.
-                                if     text.count != 3
-                                    || text[0] == 0xEF && text[1] >= 0x9C && text[1] <= 0xA3 {
-                                    append_text(text, *window.text, window.text_buffer);
-                                }
-                            }
-                        }
+                        // if !(get_u64(event, selectors.modifierFlags) & NSEventModifierFlagCommand) {
+                        //     characters := objc_send(event, selectors.characters);
+                        //     if characters {
+                        //         text := to_string(cast(*u8) objc_send(characters, selectors.UTF8String));
+                        //         // TO-DO(bug): this is currently accepting the text version of stuff like CTRL, which doensn't make any sense.
+                        //         // We should be using NSTextInputClient instead.
+                        //         if     text.count != 3
+                        //             || text[0] == 0xEF && text[1] >= 0x9C && text[1] <= 0xA3 {
+                        //             append_text(text, *window.text, window.text_buffer);
+                        //         }
+                        //     }
+                        // }
                     case NSEventTypeKeyUp;
                         code := get_u16(event, selectors.keyCode);
                         key := held[code];

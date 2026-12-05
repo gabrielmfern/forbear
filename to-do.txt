@@ -1,5 +1,4 @@
 TO-DOs:
-- Use NSTextInputClient to capture input in macOS;
 - Primitives that allow handling focus;
 - Text selection hook and component;
 - Scroll bar component;
@@ -18,12 +17,12 @@ TO-DOs:
 - Windowing completion:
     - macOS:
         - Use proper event handlers instead of polling;
-        - Handle re-rendering during resizing;
-        - Currently minimizing the window stops running the program; and
+        - Handle re-rendering during resizing; and
         - Menu bar:
             - We need to at least have command+q working;
     - Handle the menu bar protocol in Wayland, and render the Gnome menu bar; and
     - API to set the window to full screen and not;
+    - Add other utility functions to manage a window;
 - Implement the Style fields that are currently no-ops:
     - Draw background gradient;
     - Draw background images;
