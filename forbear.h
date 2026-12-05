@@ -5344,7 +5344,6 @@ fb_Vector2 fb_to_top_left(void);
 fb_Vector2 fb_to_top_right(void);
 fb_Sides fb_top_sides(float value);
 void fb_update_backend(fb_MacOS_GL_Backend * backend);
-void fb_update_window(fb_MacOS_GL_Backend * backend, fb_MacOS_GL_Window * window);
 fb_Input_State * fb_use_input_state(const char * initial_value, fb_s64 initial_cursor, fb_s64 initial_selection_anchor);
 void fb_use_scrolling(fb_Scrolling_State * state);
 typedef struct fb_Spring_Config_float fb_Spring_Config_float;

@@ -356,10 +356,7 @@ Math :: #import "Math";
         #program_export
         fb_update_backend :: (backend: *Backend) #c_call { push_context frame_context { update_backend(backend); } }
     }
-    #if OS == .MACOS {
-        #program_export
-        fb_update_window :: (backend: *Backend, window: *Window) #c_call { push_context frame_context { update_window(backend, window); } }
-    } else #if OS == .LINUX {
+    #if OS == .LINUX {
         #program_export
         fb_next_event :: (connection: *Wayland_Connection, wait: bool) -> Wayland_Event #c_call { push_context frame_context { return next_event(connection, wait); } }
         #program_export

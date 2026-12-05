@@ -150,11 +150,8 @@ int main(void) {
 #endif
 
     while (window.running) {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(__APPLE__)
         fb_update_backend(&backend);
-#elif defined(__APPLE__)
-        fb_update_backend(&backend);
-        fb_update_window(&backend, &window);
 #elif defined(__linux__)
         while (true) {
             fb_Wayland_Event event = fb_next_event(&backend.connection, !fb_can_draw(window));

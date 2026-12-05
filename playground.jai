@@ -124,10 +124,7 @@ main :: () {
                 update_backend(*backend, event);
                 update_window(*backend, *window, event);
             }
-        } else #if OS == .MACOS {
-            update_backend(*backend);
-            update_window(*backend, *window);
-        } else #if OS == .WINDOWS {
+        } else {
             update_backend(*backend);
         }
 

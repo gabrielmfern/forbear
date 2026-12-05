@@ -280,6 +280,7 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         update: *void;
         validAttributesForMarkedText: *void;
         windowDidChangeBackingProperties_: *void;
+        windowDidResignKey_: *void;
         windowDidResize_: *void;
         windowWillClose_: *void;
     }
@@ -1275,15 +1276,6 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
 
         init_keyboard_state(*window.keyboard_state);
     }
-    update_window :: (backend: *MacOS_GL_Backend, window: *MacOS_GL_Window) {
-        if objc_send(backend.app, selectors.keyWindow) != window.ns_window {
-            memset(
-                window.keyboard_state.held.data,
-                0,
-                size_of(type_of(window.keyboard_state.held))
-            );
-        }
-    }
 
     MacOS_GL_Backend :: struct {
         #if C_ABI {
@@ -1426,6 +1418,19 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
             window_delegate_class,
             selectors.windowDidChangeBackingProperties_,
             xx update_size,
+            "v@:@"
+        );
+        class_addMethod(
+            window_delegate_class,
+            selectors.windowDidResignKey_,
+            xx (self: *void, _cmd: *void, notification: *void) #c_call {
+                window := (cast(**MacOS_GL_Window) (cast(*u8) self + window_delegate_forbear_window_offset)).*;
+                memset(
+                    window.keyboard_state.held.data,
+                    0,
+                    size_of(type_of(window.keyboard_state.held))
+                );
+            },
             "v@:@"
         );
         objc_registerClassPair(window_delegate_class);
