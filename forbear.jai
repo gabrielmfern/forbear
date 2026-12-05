@@ -271,6 +271,7 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         rightMouseDown_: *void;
         rightMouseDragged_: *void;
         rightMouseUp_: *void;
+        scrollWheel_: *void;
         scrollingDeltaX: *void;
         scrollingDeltaY: *void;
         selectedRange: *void;
@@ -341,7 +342,6 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
     NSEventMaskAny :: 0xFFFF_FFFF_FFFF_FFFF;
     NSEventTypeKeyUp :: 11;
     NSEventTypeFlagsChanged :: 12;
-    NSEventTypeScrollWheel :: 22;
     NSEventModifierFlagCapsLock :: 1 << 16;
     NSEventModifierFlagShift :: 1 << 17;
     NSEventModifierFlagCommand :: 1 << 20;
@@ -1566,6 +1566,24 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         class_addMethod(view_class, selectors.otherMouseUp_, xx mouse_up, "v@:@");
         class_addMethod(
             view_class,
+            selectors.scrollWheel_,
+            xx (self: *void, _cmd: *void, event: *void) #c_call {
+                window := (cast(**MacOS_GL_Window) (cast(*u8) self + view_forbear_window_offset)).*;
+                get_float64: (*void, *void) -> float64 #c_call = xx objc_msgSend;
+                get_bool: (*void, *void) -> bool #c_call = xx objc_msgSend;
+                dx := cast(float) get_float64(event, selectors.scrollingDeltaX);
+                dy := cast(float) get_float64(event, selectors.scrollingDeltaY);
+                if !get_bool(event, selectors.hasPreciseScrollingDeltas) {
+                    dx *= SCROLL_MULTIPLIER;
+                    dy *= SCROLL_MULTIPLIER;
+                }
+                window.mouse_state.scroll_delta.y -= dy;
+                window.mouse_state.scroll_delta.x -= dx;
+            },
+            "v@:@"
+        );
+        class_addMethod(
+            view_class,
             selectors.mouseExited_,
             xx (self: *void, _cmd: *void, event: *void) #c_call {
                 window := (cast(**MacOS_GL_Window) (cast(*u8) self + view_forbear_window_offset)).*;
@@ -1759,8 +1777,6 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         next_event: (*void, *void, u64, *void, *void, bool) -> *void #c_call = xx objc_msgSend;
         send_event: (*void, *void, *void) #c_call = xx objc_msgSend;
         get_u16: (*void, *void) -> u16 #c_call = xx objc_msgSend;
-        get_bool: (*void, *void) -> bool #c_call = xx objc_msgSend;
-        get_float64: (*void, *void) -> float64 #c_call = xx objc_msgSend;
         distant_past := objc_send(classes.NSDate, selectors.distantPast);
         while true {
             event := next_event(
@@ -1774,16 +1790,6 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
             if event {
                 event_type := get_u64(event, selectors.type);
                 if event_type == {
-                    case NSEventTypeScrollWheel;
-                        dx := cast(float) get_float64(event, selectors.scrollingDeltaX);
-                        dy := cast(float) get_float64(event, selectors.scrollingDeltaY);
-                        if !get_bool(event, selectors.hasPreciseScrollingDeltas) {
-                            dx *= SCROLL_MULTIPLIER;
-                            dy *= SCROLL_MULTIPLIER;
-                        }
-                        window.mouse_state.scroll_delta.y -= dy;
-                        window.mouse_state.scroll_delta.x -= dx;
-                        send_event(backend.app, selectors.sendEvent_, event);
                     case NSEventTypeKeyUp;
                         code := get_u16(event, selectors.keyCode);
                         key := held[code];
@@ -4787,6 +4793,8 @@ use_scrolling :: (using state: *Scrolling_State) {
     // TO-DO: even though this smooth transition is quite nice, we should provide some way to make a
     // transition that mimics what the given operating system does. Ideally, it should equate
     // completely.
+    //
+    // Should this animation be disabled in macOS?
     effective_offset = scope(use_spring_transition(offset, .{
         stiffness = 320.0,
         damping = 32.0,
