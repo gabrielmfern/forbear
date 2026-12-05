@@ -131,7 +131,11 @@ int main(void) {
     fclose(file);
 
     fb_Backend backend;
+#if defined(__APPLE__)
+    fb_init_backend(&backend, "quick start");
+#else
     fb_init_backend(&backend);
+#endif
     fb_Window window;
     fb_init_window(&backend, &window, 800, 600, "quick start", FB_FLOAT64_NAN, FB_FLOAT64_NAN, FB_FLOAT64_NAN, FB_FLOAT64_NAN);
 

@@ -330,11 +330,21 @@ Math :: #import "Math";
             frame_context.allocator = frame_arena.allocator;
         }
     }
-    #program_export
-    fb_init_backend :: (backend: *Backend) #c_call {
-        push_context frame_context {
-            backend.* = .{};
-            init_backend(backend);
+    #if OS == .MACOS {
+        #program_export
+        fb_init_backend :: (backend: *Backend, application_name: *u8) #c_call {
+            push_context frame_context {
+                backend.* = .{};
+                init_backend(backend, to_string(application_name));
+            }
+        }
+    } else {
+        #program_export
+        fb_init_backend :: (backend: *Backend) #c_call {
+            push_context frame_context {
+                backend.* = .{};
+                init_backend(backend);
+            }
         }
     }
     #program_export

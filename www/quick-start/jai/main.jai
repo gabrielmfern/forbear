@@ -124,7 +124,11 @@ render :: (data: *void) {
 main :: () {
     backend: Backend;
     window: Window;
-    init_backend(*backend);
+    #if OS == .MACOS {
+        init_backend(*backend, "quick start");
+    } else {
+        init_backend(*backend);
+    }
     init_window(*backend, *window, 800, 600, "quick start");
 
     inter := #run create_font(read_entire_file(tprint("%Inter.ttf", #filepath)));

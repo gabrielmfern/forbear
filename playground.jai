@@ -93,7 +93,11 @@ render :: (data: *void) {
 main :: () {
     backend: Backend;
     window: Window;
-    init_backend(*backend);
+    #if OS == .MACOS {
+        init_backend(*backend, "playground");
+    } else {
+        init_backend(*backend);
+    }
     init_window(*backend, *window, 800, 600, "playground");
 
     inter := #run create_font(read_entire_file(tprint("%Inter.ttf", #filepath)));

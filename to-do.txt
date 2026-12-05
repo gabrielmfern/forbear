@@ -15,19 +15,14 @@ TO-DOs:
 - Subpixel text rendering;
 - Create Twitch/YouTube chat viewer using the JavaScript adapter and C in the backend;
 - Windowing completion:
-    - macOS:
-        - Use proper event handlers instead of polling;
-        - Handle re-rendering during resizing; and
-        - Menu bar:
-            - We need to at least have command+q working;
     - Handle the menu bar protocol in Wayland, and render the Gnome menu bar; and
-    - API to set the window to full screen and not;
+    - API to set the window to full screen and not; and
     - Add other utility functions to manage a window;
 - Implement the Style fields that are currently no-ops:
     - Draw background gradient;
     - Draw background images;
-    - shadow; and
-    - border_style DASHED;
+    - `shadow`; and
+    - `border_style` DASHED;
 - Documentation;
 - Accessibility features:
     - Keyboard navigation through tab/shift+tab/arrow keys;
@@ -37,6 +32,8 @@ TO-DOs:
     - Support for writing tools:
         - NSWritingToolsCoordinator;
 - Support right to left text and interleaving right to left with left to right text;
+- Built-in component to define a menu bar in immediate mode for all operating systems:
+    - This would use the operating system API to define the menu bar, not render one of its own;
 - Support for rendering more than one window at runtime, and having one node tree render to them
   all:
     - We're going to need an API for multiple windows instead of just one. Perhaps some sort of
@@ -50,7 +47,7 @@ TO-DOs:
   consistent way, and then adds in ways for you to add notes, highlight, and add summaries while you
   read;
 - Async code primitives:
-    - map these to adapters;
+    - Map these to adapters;
 - Explore a Rust adapter;
 - Support for overflow: .WRAP;
 - Multiple text runs per text node:

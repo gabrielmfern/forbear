@@ -41,7 +41,11 @@ main :: () {
         return true;
     };
 
-    init_backend(*backend);
+    #if OS == .MACOS {
+        init_backend(*backend, "forbear tests");
+    } else {
+        init_backend(*backend);
+    }
     init_window(*backend, *window, 1280, 728, "forbear tests");
 
     forbear: Forbear;

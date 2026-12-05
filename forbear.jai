@@ -201,8 +201,11 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         UTF8String: *void;
         acceptsFirstResponder: *void;
         activateIgnoringOtherApps_: *void;
+        addItem_: *void;
         addTrackingArea_: *void;
         alloc: *void;
+        applicationShouldTerminate_: *void;
+        arrangeInFront_: *void;
         array: *void;
         arrayWithObject_: *void;
         arrowCursor: *void;
@@ -230,12 +233,16 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         getBytes_maxLength_usedLength_encoding_options_range_remainingRange_: *void;
         hasMarkedText: *void;
         hasPreciseScrollingDeltas: *void;
+        hide_: *void;
+        hideOtherApplications_: *void;
         init: *void;
         initWithAttributes_: *void;
         initWithBytes_length_encoding_: *void;
         initWithContentRect_styleMask_backing_defer_screen_: *void;
         initWithFormat_shareContext_: *void;
         initWithRect_options_owner_userInfo_: *void;
+        initWithTitle_: *void;
+        initWithTitle_action_keyEquivalent_: *void;
         insertText_replacementRange_: *void;
         interpretKeyEvents_: *void;
         isARepeat: *void;
@@ -262,10 +269,15 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         nextEventMatchingMask_untilDate_inMode_dequeue_: *void;
         openHandCursor: *void;
         operationNotAllowedCursor: *void;
+        orderFrontStandardAboutPanel_: *void;
         otherMouseDown_: *void;
         otherMouseDragged_: *void;
         otherMouseUp_: *void;
+        performMiniaturize_: *void;
+        performZoom_: *void;
         pointingHandCursor: *void;
+        processInfo: *void;
+        processName: *void;
         release: *void;
         resizeLeftRightCursor: *void;
         resizeUpDownCursor: *void;
@@ -277,6 +289,7 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         scrollingDeltaX: *void;
         scrollingDeltaY: *void;
         selectedRange: *void;
+        separatorItem: *void;
         sendEvent_: *void;
         set: *void;
         setActivationPolicy_: *void;
@@ -284,15 +297,22 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         setContentMinSize_: *void;
         setContentView_: *void;
         setDelegate_: *void;
+        setKeyEquivalentModifierMask_: *void;
+        setMainMenu_: *void;
         setMarkedText_selectedRange_replacementRange_: *void;
         setReleasedWhenClosed_: *void;
+        setServicesMenu_: *void;
         setString_forType_: *void;
+        setSubmenu_: *void;
         setTitle_: *void;
         setView_: *void;
         setWantsBestResolutionOpenGLSurface_: *void;
+        setWindowsMenu_: *void;
         sharedApplication: *void;
         stringForType_: *void;
+        terminate_: *void;
         type: *void;
+        unhideAllApplications_: *void;
         unmarkText: *void;
         update: *void;
         validAttributesForMarkedText: *void;
@@ -311,10 +331,13 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         NSCursor: *void;
         NSDate: *void;
         NSEvent: *void;
+        NSMenu: *void;
+        NSMenuItem: *void;
         NSObject: *void;
         NSOpenGLContext: *void;
         NSOpenGLPixelFormat: *void;
         NSPasteboard: *void;
+        NSProcessInfo: *void;
         NSScreen: *void;
         NSString: *void;
         NSTrackingArea: *void;
@@ -340,11 +363,13 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
     NSWindowStyleMaskResizable :: 1 << 3;
     NSBackingStoreBuffered :: 2;
     NSApplicationActivationPolicyRegular :: 0;
+    NSTerminateCancel :: 0;
     NSUTF8StringEncoding :: 4;
     NSEventMaskAny :: 0xFFFF_FFFF_FFFF_FFFF;
     NSEventTypeKeyUp :: 11;
     NSEventModifierFlagCapsLock :: 1 << 16;
     NSEventModifierFlagShift :: 1 << 17;
+    NSEventModifierFlagOption :: 1 << 19;
     NSEventModifierFlagCommand :: 1 << 20;
     NSEventModifierFlagFunction :: 1 << 23;
     NSTrackingMouseEnteredAndExited :: 0x01;
@@ -1332,7 +1357,9 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
 
         attached_view: *void;
     };
-    init_backend :: (backend: *MacOS_GL_Backend) {
+    // The application_name is used for the default menu that is shown for every forbear macOS
+    // program.
+    init_backend :: (backend: *MacOS_GL_Backend, application_name: string) {
         using backend;
 
         #insert -> string {
@@ -1406,10 +1433,90 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         set_policy: (*void, *void, s64) -> bool #c_call = xx objc_msgSend;
 
         set_policy(app, selectors.setActivationPolicy_, NSApplicationActivationPolicyRegular);
+
+        alloc_ns_string :: (text: string) -> *void {
+            return init_string(
+                objc_send(classes.NSString, selectors.alloc),
+                selectors.initWithBytes_length_encoding_,
+                text.data,
+                xx text.count,
+                NSUTF8StringEncoding
+            );
+        }
+        alloc_ns_menu :: (title: string) -> *void {
+            ns_title := alloc_ns_string(title);
+            defer objc_send(ns_title, selectors.release);
+            init_menu: (*void, *void, *void) -> *void #c_call = xx objc_msgSend;
+            return init_menu(objc_send(classes.NSMenu, selectors.alloc), selectors.initWithTitle_, ns_title);
+        }
+        alloc_add_menu_item :: (menu: *void, title: string, action: *void, key: string) -> *void {
+            ns_title := alloc_ns_string(title);
+            defer objc_send(ns_title, selectors.release);
+            ns_key := alloc_ns_string(key);
+            defer objc_send(ns_key, selectors.release);
+            init_item: (*void, *void, *void, *void, *void) -> *void #c_call = xx objc_msgSend;
+            item := init_item(
+                objc_send(classes.NSMenuItem, selectors.alloc),
+                selectors.initWithTitle_action_keyEquivalent_,
+                ns_title,
+                action,
+                ns_key
+            );
+            set_object(menu, selectors.addItem_, item);
+            objc_send(item, selectors.release);
+            return item;
+        }
+
+        main_menu := alloc_ns_menu("");
+
+        app_menu := alloc_ns_menu("");
+        set_object(alloc_add_menu_item(main_menu, "", null, ""), selectors.setSubmenu_, app_menu);
+        alloc_add_menu_item(app_menu, tprint("About %", application_name), selectors.orderFrontStandardAboutPanel_, "");
+        set_object(app_menu, selectors.addItem_, objc_send(classes.NSMenuItem, selectors.separatorItem));
+        services_menu := alloc_ns_menu("Services");
+        set_object(alloc_add_menu_item(app_menu, "Services", null, ""), selectors.setSubmenu_, services_menu);
+        set_object(app, selectors.setServicesMenu_, services_menu);
+        set_object(app_menu, selectors.addItem_, objc_send(classes.NSMenuItem, selectors.separatorItem));
+        alloc_add_menu_item(app_menu, tprint("Hide %", application_name), selectors.hide_, "h");
+        set_mask: (*void, *void, u64) #c_call = xx objc_msgSend;
+        set_mask(
+            alloc_add_menu_item(app_menu, "Hide Others", selectors.hideOtherApplications_, "h"),
+            selectors.setKeyEquivalentModifierMask_,
+            NSEventModifierFlagOption | NSEventModifierFlagCommand
+        );
+        alloc_add_menu_item(app_menu, "Show All", selectors.unhideAllApplications_, "");
+        set_object(app_menu, selectors.addItem_, objc_send(classes.NSMenuItem, selectors.separatorItem));
+        alloc_add_menu_item(app_menu, tprint("Quit %", application_name), selectors.terminate_, "q");
+
+        window_menu := alloc_ns_menu("Window");
+        set_object(alloc_add_menu_item(main_menu, "", null, ""), selectors.setSubmenu_, window_menu);
+        alloc_add_menu_item(window_menu, "Minimize", selectors.performMiniaturize_, "m");
+        alloc_add_menu_item(window_menu, "Zoom", selectors.performZoom_, "");
+        set_object(window_menu, selectors.addItem_, objc_send(classes.NSMenuItem, selectors.separatorItem));
+        alloc_add_menu_item(window_menu, "Bring All to Front", selectors.arrangeInFront_, "");
+        set_object(app, selectors.setWindowsMenu_, window_menu);
+
+        set_object(app, selectors.setMainMenu_, main_menu);
+        objc_send(main_menu, selectors.release);
+        objc_send(app_menu, selectors.release);
+        objc_send(services_menu, selectors.release);
+        objc_send(window_menu, selectors.release);
+
         objc_send(app, selectors.finishLaunching);
         set_bool(app, selectors.activateIgnoringOtherApps_, true);
 
         app_delegate_class := objc_allocateClassPair(classes.NSObject, "Forbear_App_Delegate", 0);
+        class_addMethod(
+            app_delegate_class,
+            selectors.applicationShouldTerminate_,
+            xx (self: *void, _cmd: *void, sender: *void) -> u64 #c_call {
+                push_context event_context.* {
+                    context.forbear.window.running = false;
+                }
+                return NSTerminateCancel;
+            },
+            "Q@:@"
+        );
         objc_registerClassPair(app_delegate_class);
         set_object(app, selectors.setDelegate_, objc_send(objc_send(app_delegate_class, selectors.alloc), selectors.init));
 
@@ -1861,7 +1968,7 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
     Backend :: MacOS_GL_Backend;
     Window :: MacOS_GL_Window;
 
-    create_application :: (name: string, executable: string, icon: string) {
+    create_application :: (name: string, identifier: string, executable: string, icon: string) {
         app := tprint("%/%.app", get_working_directory(), name);
         make_directory_if_it_does_not_exist(tprint("%/Contents/MacOS", app), recursive = true);
         make_directory_if_it_does_not_exist(tprint("%/Contents/Resources", app), recursive = true);
@@ -1879,13 +1986,14 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         );
         write_entire_file(
             tprint("%/Contents/Info.plist", app),
-            tprint(#string PLIST
+            tprint(
+                #string PLIST
                 <?xml version="1.0" encoding="UTF-8"?>
                 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
                 <plist version="1.0">
                 <dict>
                 <key>CFBundleExecutable</key><string>%1</string>
-                <key>CFBundleIdentifier</key><string>com.forbear.%1</string>
+                <key>CFBundleIdentifier</key><string>%2</string>
                 <key>CFBundleName</key><string>%1</string>
                 <key>CFBundleIconFile</key><string>icon.icns</string>
                 <key>CFBundlePackageType</key><string>APPL</string>
@@ -1893,7 +2001,9 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
                 </dict>
                 </plist>
                 PLIST,
-                name)
+                name,
+                identifier
+            )
         );
         run_command("codesign", "--force", "--deep", "-s", "-", app);
     }

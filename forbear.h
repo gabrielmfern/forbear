@@ -5301,7 +5301,7 @@ fb_Vector2 fb_get_viewport_size(void);
 fb_Background fb_gradient(fb_Linear_Gradient value);
 fb_Sizing fb_grow(float value);
 fb_Sides fb_in_line_sides(float value);
-void fb_init_backend(fb_MacOS_GL_Backend * backend);
+void fb_init_backend(fb_MacOS_GL_Backend * backend, const char * application_name);
 void fb_init_font(fb_Font * font);
 void fb_init_forbear(fb_Forbear * forbear, fb_MacOS_GL_Backend * program_backend, fb_MacOS_GL_Window * program_window, fb_Base_Style program_base_style);
 void fb_init_window(fb_MacOS_GL_Backend * backend, fb_MacOS_GL_Window * window, double width, double height, const char * title, double min_width, double min_height, double max_width, double max_height);
