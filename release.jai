@@ -56,12 +56,14 @@ release :: () {
 
     exists := run_command("gh", "release", "view", tag, working_directory = root).exit_code == 0;
     if !exists {
+        date  := to_calendar(current_time_consensus(), .LOCAL);
+        title := tprint("%-%-%-%", date.year, formatInt(date.month_starting_at_0 + 1, minimum_digits = 2), formatInt(date.day_of_month_starting_at_0 + 1, minimum_digits = 2), tag);
         run(root,
             "gh",
             "release",
             "create", tag,
             "--target", commit,
-            "--title", tag,
+            "--title", title,
             "--latest");
     }
 
