@@ -525,6 +525,9 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
         return key;
     }
 } else #if OS == .LINUX {
+    libc :: #library,system "libc";
+    libc_free :: (memory: *void) #foreign libc "free";
+
     key_text :: (state: *xkb_state, key_code: u32, utf8: []u8) -> string {
         text: string;
         if     xkb_state_mod_name_is_active(state, XKB_MOD_NAME_ALT.data, .XKB_STATE_MODS_EFFECTIVE) == 0
@@ -6640,6 +6643,11 @@ create_font :: (memory: string) -> Font #c_call {
 init_font :: (using font: *Font) {
     if context.forbear.freetype_library == null {
         FT_Init_FreeType(*context.forbear.freetype_library);
+        #if OS == .LINUX {
+            freetype := dlopen("libfreetype.so.6", RTLD_LAZY);
+            context.forbear.ft_done_mm_var = xx dlsym(freetype, "FT_Done_MM_Var");
+            context.forbear.ft_get_var_design_coordinates = xx dlsym(freetype, "FT_Get_Var_Design_Coordinates");
+        }
         no_stem_darkening: FT_Bool = 0;
         FT_Property_Set(
             context.forbear.freetype_library,
@@ -6674,15 +6682,33 @@ set_weight :: (font: *Font, weight: u16) {
     // TO-DO: cache that this was already set so that we can avoid work
     mm: *FT_MM_Var;
     err := FT_Get_MM_Var(font.raster_face, *mm);
-    if err == xx FT_Err.Invalid_Argument {
+    if err != 0 {
         log_error("cannot set weight - font does not support multiple masters. this is most likely not a variable font, doing nothing.");
         return;
     }
-    defer FT_Done_MM_Var(context.forbear.freetype_library, mm);
+    defer {
+        #if OS == .LINUX {
+            if context.forbear.ft_done_mm_var {
+                context.forbear.ft_done_mm_var(context.forbear.freetype_library, mm);
+            } else {
+                libc_free(mm);
+            }
+        } else {
+            FT_Done_MM_Var(context.forbear.freetype_library, mm);
+        }
+    }
 
     coords := NewArray(xx mm.num_axis, FT_Fixed);
     defer free(coords.data);
-    FT_Get_Var_Design_Coordinates(font.raster_face, mm.num_axis, coords.data);
+    #if OS == .LINUX {
+        if context.forbear.ft_get_var_design_coordinates {
+            context.forbear.ft_get_var_design_coordinates(font.raster_face, mm.num_axis, coords.data);
+        } else {
+            for i: 0..mm.num_axis - 1 coords[i] = mm.axis[i].def;
+        }
+    } else {
+        FT_Get_Var_Design_Coordinates(font.raster_face, mm.num_axis, coords.data);
+    }
 
     for i: 0..mm.*.num_axis - 1 {
         a := *mm.*.axis[i];
@@ -7180,6 +7206,10 @@ Forbear :: struct {
 
     font_counter: u16;
     freetype_library: FT_Library;
+    #if OS == .LINUX {
+        ft_done_mm_var: (library: FT_Library, amaster: *FT_MM_Var) -> FT_Error #c_call;
+        ft_get_var_design_coordinates: (face: FT_Face, num_coords: FT_UInt, coords: *FT_Fixed) -> FT_Error #c_call;
+    }
     shaping_tables: [2]Shaping_Table;
     shaping_context: *kbts_shape_context;
 

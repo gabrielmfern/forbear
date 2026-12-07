@@ -103,53 +103,61 @@ generate :: () {
 
     {
         // freetype bindings
-        build_freetype_ok := build_cpp_static_lib(
-            tprint("vendor/freetype-%", platform),
-            "vendor/freetype/src/base/ftsystem.c",
-            "vendor/freetype/src/base/ftinit.c",
-            "vendor/freetype/src/base/ftdebug.c",
-            "vendor/freetype/src/base/ftbase.c",
-            "vendor/freetype/src/base/ftbbox.c",
-            "vendor/freetype/src/base/ftglyph.c",
-            "vendor/freetype/src/base/ftbitmap.c",
-            "vendor/freetype/src/base/ftmm.c",
-            "vendor/freetype/src/autofit/autofit.c",
-            "vendor/freetype/src/truetype/truetype.c",
-            "vendor/freetype/src/type1/type1.c",
-            "vendor/freetype/src/cff/cff.c",
-            "vendor/freetype/src/cid/type1cid.c",
-            "vendor/freetype/src/pfr/pfr.c",
-            "vendor/freetype/src/type42/type42.c",
-            "vendor/freetype/src/winfonts/winfnt.c",
-            "vendor/freetype/src/pcf/pcf.c",
-            "vendor/freetype/src/bdf/bdf.c",
-            "vendor/freetype/src/psaux/psaux.c",
-            "vendor/freetype/src/psnames/psnames.c",
-            "vendor/freetype/src/pshinter/pshinter.c",
-            "vendor/freetype/src/sfnt/sfnt.c",
-            "vendor/freetype/src/smooth/smooth.c",
-            "vendor/freetype/src/raster/raster.c",
-            "vendor/freetype/src/sdf/sdf.c",
-            "vendor/freetype/src/svg/svg.c",
-            "vendor/freetype/src/gzip/ftgzip.c",
-            "vendor/freetype/src/lzw/ftlzw.c",
-            extra = .["-fPIC", "-DFT2_BUILD_LIBRARY", "-Ivendor/freetype/include"],
-        );
-        assert(build_freetype_ok, "could not compile freetype");
         freetype_bindings_opts: Generate_Bindings_Options;
         array_add(*freetype_bindings_opts.system_include_paths, ..get_default_system_include_paths());
-        array_add(*freetype_bindings_opts.include_paths, "vendor/freetype/include");
-        array_add(*freetype_bindings_opts.library_search_paths, "vendor");
-        array_add(*freetype_bindings_opts.libraries, .{ filename = tprint("freetype-%", platform), identifier = "freetype" });
-        array_add(*freetype_bindings_opts.source_files, "vendor/freetype/include/freetype/freetype.h", "vendor/freetype/include/freetype/ftmm.h", "vendor/freetype/include/freetype/ftmodapi.h");
-        freetype_bindings_opts.generate_library_declarations = false;
+        #if OS == .LINUX {
+            array_add(*freetype_bindings_opts.system_libraries, Library.{ filename = "libfreetype", identifier = "freetype" });
+            array_add(*freetype_bindings_opts.include_paths, "/usr/include/freetype2");
+            array_add(*freetype_bindings_opts.path_fragments_to_treat_as_non_system_paths, "freetype2/");
+            array_add(*freetype_bindings_opts.source_files, "/usr/include/freetype2/freetype/freetype.h", "/usr/include/freetype2/freetype/ftmm.h", "/usr/include/freetype2/freetype/ftmodapi.h");
+        } else {
+            build_freetype_ok := build_cpp_static_lib(
+                tprint("vendor/freetype-%", platform),
+                "vendor/freetype/src/base/ftsystem.c",
+                "vendor/freetype/src/base/ftinit.c",
+                "vendor/freetype/src/base/ftdebug.c",
+                "vendor/freetype/src/base/ftbase.c",
+                "vendor/freetype/src/base/ftbbox.c",
+                "vendor/freetype/src/base/ftglyph.c",
+                "vendor/freetype/src/base/ftbitmap.c",
+                "vendor/freetype/src/base/ftmm.c",
+                "vendor/freetype/src/autofit/autofit.c",
+                "vendor/freetype/src/truetype/truetype.c",
+                "vendor/freetype/src/type1/type1.c",
+                "vendor/freetype/src/cff/cff.c",
+                "vendor/freetype/src/cid/type1cid.c",
+                "vendor/freetype/src/pfr/pfr.c",
+                "vendor/freetype/src/type42/type42.c",
+                "vendor/freetype/src/winfonts/winfnt.c",
+                "vendor/freetype/src/pcf/pcf.c",
+                "vendor/freetype/src/bdf/bdf.c",
+                "vendor/freetype/src/psaux/psaux.c",
+                "vendor/freetype/src/psnames/psnames.c",
+                "vendor/freetype/src/pshinter/pshinter.c",
+                "vendor/freetype/src/sfnt/sfnt.c",
+                "vendor/freetype/src/smooth/smooth.c",
+                "vendor/freetype/src/raster/raster.c",
+                "vendor/freetype/src/sdf/sdf.c",
+                "vendor/freetype/src/svg/svg.c",
+                "vendor/freetype/src/gzip/ftgzip.c",
+                "vendor/freetype/src/lzw/ftlzw.c",
+                extra = .["-fPIC", "-DFT2_BUILD_LIBRARY", "-Ivendor/freetype/include"],
+            );
+            assert(build_freetype_ok, "could not compile freetype");
+            array_add(*freetype_bindings_opts.include_paths, "vendor/freetype/include");
+            array_add(*freetype_bindings_opts.library_search_paths, "vendor");
+            array_add(*freetype_bindings_opts.libraries, .{ filename = tprint("freetype-%", platform), identifier = "freetype" });
+            array_add(*freetype_bindings_opts.source_files, "vendor/freetype/include/freetype/freetype.h", "vendor/freetype/include/freetype/ftmm.h", "vendor/freetype/include/freetype/ftmodapi.h");
+            freetype_bindings_opts.generate_library_declarations = false;
+        }
         freetype_bindings_opts.add_generator_command = false;
         freetype_bindings_opts.generate_compile_time_struct_checks = false;
         freetype_bindings_opts.auto_detect_enum_prefixes = true;
         freetype_builder, freetype_ok := generate_bindings(freetype_bindings_opts);
         assert(freetype_ok, "could not generate freetype bindings");
         append_and_steal_buffers(*bindings_builder, *freetype_builder);
-        print_to_builder(*bindings_builder, "\nfreetype :: #library,no_dll \"vendor/freetype-%\";\nptrdiff_t :: s64;\n", platform);
+        #if OS != .LINUX print_to_builder(*bindings_builder, "\nfreetype :: #library,no_dll \"vendor/freetype-%\";\n", platform);
+        append(*bindings_builder, "ptrdiff_t :: s64;\n");
         append(*bindings_builder, "\n#scope_export\n");
         #if OS == .LINUX {
             generate_wayland_bindings(*bindings_builder);

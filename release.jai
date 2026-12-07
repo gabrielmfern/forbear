@@ -42,10 +42,12 @@ release :: () {
 
     jai := tprint("%forbear-jai-%/", stage, platform);
     copy(join(root, "forbear.jai"), join(jai, "module.jai"));
-    for string.["bindings.jai",
-                tprint("vendor/freetype-%.%", platform, static_lib),
-                tprint("vendor/kb_text_shape-%.%", platform, static_lib)] {
+    for string.["bindings.jai", tprint("vendor/kb_text_shape-%.%", platform, static_lib)] {
         copy(join(root, it), join(jai, it));
+    }
+    #if OS != .LINUX {
+        freetype := tprint("vendor/freetype-%.%", platform, static_lib);
+        copy(join(root, freetype), join(jai, freetype));
     }
     copy(join(root, "LICENSE"), join(jai, "LICENSE"));
 
