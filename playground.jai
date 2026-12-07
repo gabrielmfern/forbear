@@ -5,7 +5,7 @@ BUILD_FLAGS :: "-output_path .build";
 #import "Basic"()(MEMORY_DEBUGGER = MEMORY_DEBUGGING);
 #import "File";
 #import "GL";
-#import "forbear";
+#import,file "forbear.jai";
 
 Fps_Monitor :: () {
     frames := state(float64);

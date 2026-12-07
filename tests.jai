@@ -2,7 +2,7 @@ BUILD_FLAGS :: "-output_path .build";
 
 #import "Basic";
 #import "File";
-#import "forbear";
+#import,file "forbear.jai";
 
 backend: Backend;
 window:  Window;
