@@ -5589,7 +5589,6 @@ Input :: (
             cursor
         else
             selection_anchor;
-        // TO-DO(next): control characters are currently typed in on macOS and that's unusable
         // TO-DO(multiline): Handle `Enter` by inserting a new line.
         // TO-DO(multiline): Nothing filters line breaks out of what is typed or pasted, so a single
         // line Input needs to strip them. Pasted text from Windows also brings "\r\n".
