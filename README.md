@@ -16,7 +16,7 @@ Major features:
 
 <table>
 <tr>
-<td><a href="https://github.com/gabrielmfern/Calculator"><img alt="Calculator, built with forbear: typing 12.5*(78-9) shows 862.5 as you type" src="www/assets/2026-11-18-calculator.gif" width="281"></a></td>
+<td><a href="https://github.com/gabrielmfern/Calculator"><img alt="Calculator, built with forbear: typing 12.5*(78-9) shows 862.5 as you type" src="https://www.forbear.dev/assets/2026-11-18-calculator.gif" width="281"></a></td>
 <td>
 <ul>
 <li>3.9 MB executable, a single file</li>
@@ -46,7 +46,7 @@ It ends by printing the commands to build your program.
 
 The quickstart program should show this:
 
-<img alt="The quickstart program: a counter with an Increase button and an FPS monitor" src="www/assets/2026-10-28-quick-start.png">
+<img alt="The quickstart program: a counter with an Increase button and an FPS monitor" src="https://www.forbear.dev/assets/2026-10-28-quick-start.png">
 
 ### At a glance
 
@@ -138,8 +138,8 @@ Bug reports and questions are welcome in [issues](https://github.com/gabrielmfer
 ---
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="www/assets/forbear-definition-dark.png">
-  <img alt="forbear: to politely or patiently restrain an impulse to do something" src="www/assets/forbear-definition-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="https://www.forbear.dev/assets/forbear-definition-dark.png">
+  <img alt="forbear: to politely or patiently restrain an impulse to do something" src="https://www.forbear.dev/assets/forbear-definition-light.png">
 </picture>
 
 
