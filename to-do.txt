@@ -6,6 +6,7 @@ TO-DOs:
       like that;
 - Colorful fonts rendering;
 - Subpixel text rendering;
+- Support mixing nodes and text in shaping(or wrapping?) runs;
 - Create Twitch/YouTube chat viewer using the JavaScript adapter and C in the backend;
 - Primitives that allow handling focus;
 - Handle nested scrolling containers;
