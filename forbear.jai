@@ -6995,6 +6995,13 @@ shaping_key_equals :: (a: Shaping_Key, b: Shaping_Key) -> bool {
         && a.text == b.text;
 }
 Shaping_Table :: Table(Shaping_Key, Shaping_Run, shaping_key_hash, shaping_key_equals);
+// TO-DO(long-term): Implement our own text shaping. It can be by porting the parts of kbts that
+// we're using here, or by writing one of our own.
+//
+// Possible learning material:
+// - https://learn.microsoft.com/en-us/typography/opentype/spec/
+// - https://www.youtube.com/watch?v=tVVcMHwQbJs
+// - https://www.youtube.com/watch?v=7Tr0ty9-yeQ
 shape_text :: (style: Complete_Style, text: string) -> Shaping_Run {
     using context.forbear;
     font := style.font;
