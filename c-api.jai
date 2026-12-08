@@ -440,7 +440,7 @@ Math :: #import "Math";
         push_context frame_context { return realloc(memory, size, old_size,, node_pool()); }
     }
     #program_export
-    fb_close_scope :: (data: Node_Opening_Data) #c_call { push_context frame_context { close_scope(data, 0); } }
+    fb_close_scope :: (data: Node_Opening_Data) #c_call { push_context frame_context { close_scope(data); } }
 
     #program_export
     fb_stext :: (style: Style, content: *u8, key: *u8) #c_call {

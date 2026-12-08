@@ -4510,8 +4510,6 @@ Style :: struct {
 
     cursor: Cursor = UNSET;
 
-    // TO-DO: use this. We're currently not using this for anything I think this can wrap, without having to flow with text.
-    // Flowing with text is meant for text decorations and such, which can be done with a text builder API
     overflow: Overflow = UNSET;
     placement: Placement = Placement.{ kind = UNSET };
     z_index: u16 = U16_MAX;
@@ -4691,6 +4689,9 @@ get_previous_node :: (specified_node_index: s64 = -1, include_scopes := false) -
     } else {
         return null;
     }
+}
+get_base_style :: () -> *Base_Style {
+    return *context.forbear.base_style;
 }
 // Beware that this pointer might be come invalid if you define one more element
 get_node :: (node_index: s64) -> *Node {
@@ -5011,23 +5012,29 @@ find_grapheme_closest_to :: (node: *Node, position: Vector2) -> s64 {
         shaping_run := node.shaping_run;
 
         font_units_to_pixel := get_font_units_to_pixel(node.style.font, node.style.font_size);
+        line_height := shaping_run.line_height * font_units_to_pixel;
         closest_distance: float;
         for glyph: shaping_run.glyphs {
             glyph_position := node.glyph_positions[it_index];
-            left_edge := node.position.x + glyph_position.x * font_units_to_pixel;
-            x_distance := Math.abs(left_edge - position.x);
-            // TO-DO(multiline): Handle finding the closest line of glyphs first, then finding the
-            // closest glyph in said line.
-            if starts_grapheme(glyph) && (cursor == -1 || x_distance < closest_distance) {
-                closest_distance = x_distance;
-                cursor = glyph.text_index;
-            }
-            if it_index == shaping_run.glyphs.count - 1 {
-                right_edge := left_edge + glyph.advance.x * font_units_to_pixel;
-                x_distance = Math.abs(right_edge - position.x);
-                if x_distance < closest_distance {
+            // TO-DO: Is this y in the position, the top line of the glyph or is it the top of the
+            // glyph?
+            top_edge := node.position.y + glyph_position.y * font_units_to_pixel;
+            bottom_edge := node.position.y + glyph_position.y * font_units_to_pixel + line_height;
+            if top_edge < position.y && bottom_edge > position.y {
+                left_edge := node.position.x + glyph_position.x * font_units_to_pixel;
+                x_distance := Math.abs(left_edge - position.x);
+
+                if starts_grapheme(glyph) && (cursor == -1 || x_distance < closest_distance) {
                     closest_distance = x_distance;
-                    cursor = glyph.text_index + glyph.byte_count;
+                    cursor = glyph.text_index;
+                }
+                if it_index == shaping_run.glyphs.count - 1 {
+                    right_edge := left_edge + glyph.advance.x * font_units_to_pixel;
+                    x_distance = Math.abs(right_edge - position.x);
+                    if x_distance < closest_distance {
+                        closest_distance = x_distance;
+                        cursor = glyph.text_index + glyph.byte_count;
+                    }
                 }
             }
         }
@@ -5054,16 +5061,143 @@ find_cursor_position :: (node: *Node, cursor: s64) -> Vector2 {
     return position * get_font_units_to_pixel(node.style.font, node.style.font_size);
 }
 Selection_State :: struct {
-    cursor: s64;
+    cursor: s64 = -1;
     selection_anchor: s64 = -1;
 
     dragging_origin: s64;
     dragging_type: Selection_Dragging_Type;
 };
-Selection :: (style: Style, using selection_state: *Selection_State, text_node: s64) {
-    previous_input_node := get_previous_node();
+// TO-DO: Make use_selection support selecting multiple text nodes instead of just one
+// TO-DO(next): Make use_selection support multiline text.
+use_selection :: (using selection_state: *Selection_State, text_node: s64) -> changed: bool {
+    /*
+    The text selection, differently from the input selection:
+    - Does not draw a caret at the cursor;
+    - When there's no selection already defined, there's no way to manipulate it with the keyboard;
+    - It doesn't have a way to schedule scrolling to the cursor.
+
+    Handling ctrl+a seems to be a more complex design problem than I thought. On the brwoser, ctrl+a
+    selects all of the content on the entire page, which I don't find very useful at all. THe problem,
+    is that there's basically no other behavior it can have, if the user is not the one to define it.
+    With the input, we know it can be "focused" which means we can simply select only the text inside
+    it, with standard text selection there's no such thing as focus, there's only the fact that there
+    might be some selection active, in which case ctrl+a can expand it to the fullest extent possible.
+
+    I only ever find ctrl+a useful, when selecting all the text inside an editable element, or selecting
+    the full extent of an article. So, our Selection should apply itself in the given text node, but,
+    ideally, it should also let the user overwrite what certain commands should do. I am unsure, how
+    this overwriting should be done, though.
+    */
+    changed := false;
+
     previous_text_node := get_previous_node(text_node);
-    if previous_input_node != null && previous_text_node != null && selection_anchor != -1 {
+    if previous_text_node != null {
+        shaping_run := previous_text_node.shaping_run;
+        text := shaping_run.text;
+
+        shift := is_key_held(.SHIFT_LEFT) || is_key_held(.SHIFT_RIGHT);
+        ctrl := is_key_held(.CONTROL_LEFT) || is_key_held(.CONTROL_RIGHT);
+        alt := is_key_held(.ALT_LEFT) || is_key_held(.ALT_RIGHT);
+        super := is_key_held(.SUPER_LEFT) || is_key_held(.SUPER_RIGHT);
+        command := #ifx OS == .MACOS then super else ctrl;
+        by_word := #ifx OS == .MACOS then alt else ctrl;
+        // TO-DO(multiline): Once these go by the current line, we also need a way to go to the start
+        // and end of the whole text: Ctrl+Home and Ctrl+End, or Cmd+Up and Cmd+Down on macOS. Page
+        // Up and Page Down are missing as well.
+        by_line := (#ifx OS == .MACOS then super else false) || on_key_down(.HOME) || on_key_down(.END);
+
+        if selection_anchor != -1 {
+            // handle keyboard events to change selection
+        }
+
+        cursor_closest_to_mouse := find_grapheme_closest_to(
+            previous_text_node,
+            get_mouse_position()
+        );
+        if on_mouse_down() {
+            dragging_origin = find_grapheme_closest_to(
+                previous_text_node,
+                get_press_position()
+            );
+            if get_press_count() == {
+                case 3; dragging_type = .LINE;
+                case 2; dragging_type = .WORD;
+                case; dragging_type = .GRAPHEME;
+            }
+        }
+        dragging := is_dragging(.LEFT);
+        clicked := on_click(movement_threshold = true);
+        dragging_target := ifx dragging then cursor_closest_to_mouse else dragging_origin;
+        if     (dragging || (clicked && dragging_type != .GRAPHEME))
+            && dragging_origin != -1
+            && dragging_target != -1 {
+            origin_start := dragging_origin;
+            origin_end := dragging_origin;
+            start := dragging_target;
+            end := dragging_target;
+            if dragging_type == {
+                case .WORD;
+                    origin_start, origin_end = word_surrounding(
+                        text,
+                        shaping_run.glyphs,
+                        dragging_origin
+                    );
+                    start, end = word_surrounding(
+                        text,
+                        shaping_run.glyphs,
+                        dragging_target
+                    );
+                case .LINE;
+                    // TO-DO(multiline): find the start and end of the line at the glyph closest
+                    // to the cursor, and use the boundaries for it instead.
+                    origin_start = 0;
+                    origin_end = text.count;
+                    start = 0;
+                    end = text.count;
+            }
+            backward := start < origin_start
+                     || (   start == origin_start
+                         && dragging_origin - origin_start <= origin_end - dragging_origin);
+            if backward {
+                selection_anchor = origin_end;
+                cursor = start;
+            } else {
+                selection_anchor = origin_start;
+                cursor = end;
+            }
+            changed = true;
+        } else if clicked && dragging_type == .GRAPHEME {
+            if !shift {
+                selection_anchor = -1;
+            } else if selection_anchor == -1 {
+                selection_anchor = cursor;
+            }
+            if cursor_closest_to_mouse != -1 {
+                cursor = cursor_closest_to_mouse;
+                changed = true;
+            }
+        }
+        if cursor < 0 || cursor > text.count {
+            cursor = clamp(cursor, 0, text.count);
+        }
+        if selection_anchor > text.count {
+            selection_anchor = text.count;
+        }
+        if selection_anchor == cursor && !dragging {
+            // TO-DO: figure out how we can keep this selection if the user is "dragging" with the keyboard
+            selection_anchor = -1;
+        }
+    }
+    return changed;
+}
+Selection :: (
+    style: Style,
+    using selection_state: *Selection_State,
+    text_node: s64,
+) {
+    previous_node := get_previous_node();
+    previous_text_node := get_previous_node(text_node);
+    if previous_node != null && previous_text_node != null && selection_anchor != -1 {
         shaping_run := previous_text_node.shaping_run;
         glyph_positions := previous_text_node.glyph_positions;
         selection_anchor_glyph_index := find_glyph_index_at_byte(
@@ -5099,7 +5233,9 @@ Selection :: (style: Style, using selection_state: *Selection_State, text_node: 
                     x0 := glyph_positions[line_start].x;
                     x1 := glyph_positions[last].x + shaping_run.glyphs[last].advance.x;
                     array_add(*selection_rectangles, Selection_Rectangle.{
-                        position = Vector2.{ x0, line * shaping_run.line_height } * font_units_to_pixel,
+                        position = Vector2.{ x0, line * shaping_run.line_height } * font_units_to_pixel
+                                 + previous_text_node.position
+                                 - previous_node.position,
                         width = (x1 - x0) * font_units_to_pixel,
                     });
                     line_start = it;
@@ -5109,25 +5245,14 @@ Selection :: (style: Style, using selection_state: *Selection_State, text_node: 
         }
 
         line_height := shaping_run.line_height * font_units_to_pixel;
-        input_inner_height := previous_input_node.size.y
-                            - previous_input_node.style.padding.y.x
-                            - previous_input_node.style.padding.y.y
-                            - previous_input_node.style.border_width.y.x
-                            - previous_input_node.style.border_width.y.y;
-        offset := previous_input_node.style.children_offset;
-        offset.x += previous_input_node.style.padding.x.x
-                  + previous_input_node.style.border_width.x.x;
-        offset.y += previous_input_node.style.padding.y.x
-                  + previous_input_node.style.border_width.y.x
-                  + (input_inner_height - previous_text_node.size.y) / 2;
         for rect: selection_rectangles {
             element(overwrite(Style.{
                 // TO-DO: we should query the selection color of the operating system here
                 background = color(hex("#3399FF")),
-                placement = relative(rect.position + offset),
+                placement = relative(rect.position),
                 width = fixed(rect.width),
                 height = fixed(line_height),
-            }, style), it_index);
+            }, style), key = sprint("%", it_index));
         }
     }
 }
@@ -5151,7 +5276,8 @@ Selection_Dragging_Type :: enum {
 Input_State :: struct {
     value: [..]u8;
     last_edit_kind: Input_Edit_Kind;
-    // Firstly used for deleted text, secondly for inserted text on the `undo_history`
+    // Firstly used for deleted text, secondly for inserted text on the `undo_history`.
+    // Never freed in any way.
     history_storage: [..]u8;
     edit_history: [..]Input_Edit;
     undo_history: [..]Input_Edit;
@@ -5168,19 +5294,19 @@ use_input_state :: (
         cursor = initial_cursor,
         selection_anchor = initial_selection_anchor,
     });
-    allocator := node_pool();
+    node_pool_allocator := node_pool();
 
     using input_state;
-    value.allocator = allocator;
+    value.allocator = node_pool_allocator;
     if first_frame && initial_value.count > 0 {
         initial_bytes: []u8 = ---;
         initial_bytes.data = initial_value.data;
         initial_bytes.count = initial_value.count;
         array_add(*value, ..initial_bytes);
     }
-    history_storage.allocator = allocator;
-    edit_history.allocator = allocator;
-    undo_history.allocator = allocator;
+    history_storage.allocator = node_pool_allocator;
+    edit_history.allocator = node_pool_allocator;
+    undo_history.allocator = node_pool_allocator;
     return input_state;
 }
 array_insert_at :: (array: *[..]$T, insertion_index: s64, to_insert: []T) {
@@ -5307,6 +5433,8 @@ insert_into_input :: (
 // TO-DO: Once we implement the text selection hook for users, and the multiline Input component,
 // we should start figuring out what parts of which of those can become generic pieces of
 // code that can be shared between them and with users.
+// TO-DO: The API for Input_Character_Filter is not very ergonomic and filtering by bytes doesn't
+// fit all use cases.
 Input :: (
     style: Style,
     using input_state: *Input_State,
@@ -5333,7 +5461,7 @@ Input :: (
         children_offset = -scrolling_state.effective_offset,
     }, style), #code {
         text_node_index := text(
-            Style.{ z_index = 2, },
+            Style.{ z_index = 1 },
             to_string(value.data, value.count)
         );
         previous_input_node := get_previous_node();
@@ -5575,7 +5703,6 @@ Input :: (
             }
             if cursor < 0 || cursor > value.count {
                 cursor = clamp(cursor, 0, value.count);
-                scheduled_scroll_to_cursor = true;
             }
             if selection_anchor > value.count {
                 selection_anchor = value.count;
@@ -6643,7 +6770,9 @@ create_font :: (memory: string) -> Font #c_call {
     font.memory = memory;
     return font;
 }
-// TO-DO: handle errors for all the FreeType calls
+// TO-DO: Handle errors for all the FreeType calls
+// TO-DO: How about loading fonts from the person's system instead? We can pick from a set of fonts
+// defined as the default fonts for each operating system.
 init_font :: (using font: *Font) {
     if context.forbear.freetype_library == null {
         FT_Init_FreeType(*context.forbear.freetype_library);

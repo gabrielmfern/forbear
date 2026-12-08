@@ -501,7 +501,7 @@ forbear_open_scope :: (adapter: *Javascript_Adapter, key_data: *u8, key_count: s
 
 #program_export
 forbear_close_scope :: (adapter: *Javascript_Adapter) #c_call {
-    push_context adapter.frame_context { close_scope(pop(*adapter.openings_stack), 0); }
+    push_context adapter.frame_context { close_scope(pop(*adapter.openings_stack)); }
 }
 
 #program_export

@@ -41,7 +41,7 @@ Fps_Monitor :: () {
     });
 }
 
-SAM_QUOTE :: "I know. It's all wrong. I know. It's all wrong. I know. It's all wrong. I know. It's all wrong. I know. It's all wrong. I know. It's all wrong. I know. It's all wrong.";
+SAM_QUOTE :: "There's some good in this world, Mr. Frodo, and it's worth fighting for. Back home the gardens will be green again, the kettle will be on, and nobody will ask us to carry anything heavier than a basket of taters. So we keep walking, one step and then the next, until the road gives up before we do.";
 
 render :: (data: *void) {
     push_frame_allocator();
@@ -54,11 +54,8 @@ render :: (data: *void) {
         color = rgb(0, 0, 0),
         font_size = 16,
         padding = all(8),
-        text_wrapping = .CHARACTER,
         direction = .VERTICAL,
     }, #code {
-        input := state([..]u8);
-
         scope(use_scrolling());
         scope(Fps_Monitor());
         element(Style.{
@@ -75,12 +72,24 @@ render :: (data: *void) {
             }
         });
 
-        input_state := scope(use_input_state(
-            initial_value = SAM_QUOTE,
-            initial_cursor = SAM_QUOTE.count,
-            initial_selection_anchor = 0
-        ));
-        scope(Input(Style.{ width = fixed(500) }, input_state));
+        scope(#code {
+            sam_quote_selection_state := state(Selection_State);
+            text_node := text(Style.{ z_index = 1 }, SAM_QUOTE);
+            // TO-DO: How can we reduce the amount of code required to add selection like this?
+            // Perhaps a utility component wrapping text that makes it selectable?
+            scope(use_selection(sam_quote_selection_state, text_node));
+            scope(Selection(Style.{}, sam_quote_selection_state, text_node));
+        });
+
+        scope(#code {
+            input := state([..]u8);
+            input_state := use_input_state(
+                initial_value = SAM_QUOTE,
+                initial_cursor = SAM_QUOTE.count,
+                initial_selection_anchor = 0
+            );
+            scope(Input(Style.{ width = fixed(500) }, input_state));
+        });
     });
 
     layout();
