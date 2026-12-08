@@ -5580,7 +5580,7 @@ Input :: (
             if selection_anchor > value.count {
                 selection_anchor = value.count;
             }
-            if on_key_down(.ESCAPE) || (selection_anchor == cursor && !dragging) {
+            if selection_anchor == cursor && !dragging {
                 selection_anchor = -1;
             }
         }
