@@ -6617,10 +6617,12 @@ close_scope :: (using opening_data: Node_Opening_Data, value: $T) -> T {
     return value;
 }
 scope :: (key: string, $body: Code = #code {}, location := #caller_location) -> body.type #expand {
-    return close_scope(open_scope(key, location), void);
+    opening_data := open_scope(key, location);
+    return close_scope(opening_data, void);
 }
 scope :: ($body: Code, location := #caller_location) -> body.type #expand {
-    return close_scope(open_scope(location = location), #insert body);
+    opening_data := open_scope(location = location);
+    return close_scope(opening_data, #insert body);
 }
 
 Font :: struct {
