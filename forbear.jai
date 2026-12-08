@@ -6618,7 +6618,7 @@ close_scope :: (using opening_data: Node_Opening_Data, value: $T) -> T {
 }
 scope :: (key: string, $body: Code = #code {}, location := #caller_location) -> body.type #expand {
     opening_data := open_scope(key, location);
-    return close_scope(opening_data, void);
+    return close_scope(opening_data, #insert body);
 }
 scope :: ($body: Code, location := #caller_location) -> body.type #expand {
     opening_data := open_scope(location = location);
