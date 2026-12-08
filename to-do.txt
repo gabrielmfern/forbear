@@ -1,19 +1,19 @@
 TO-DOs:
-- Primitives that allow handling focus;
 - Text selection hook and component;
 - Scroll bar component;
-- Handle nested scrolling containers;
 - Support for font fallbacks when some Unicode doesn't have a glyph in the font:
     - This is the case for emojis, where you might want to fallback to Segoe UI Emoji or something
       like that;
+- Colorful fonts rendering;
+- Subpixel text rendering;
+- Create Twitch/YouTube chat viewer using the JavaScript adapter and C in the backend;
+- Primitives that allow handling focus;
+- Handle nested scrolling containers;
 - JavaScript adapter completion:
     - Support state;
     - Support fonts;
     - Add missing utilities; and
     - Add it to the quickstart, and code samples;
-- Colorful fonts rendering;
-- Subpixel text rendering;
-- Create Twitch/YouTube chat viewer using the JavaScript adapter and C in the backend;
 - Windowing completion:
     - Handle the menu bar protocol in Wayland, and render the Gnome menu bar; and
     - API to set the window to full screen and not; and
