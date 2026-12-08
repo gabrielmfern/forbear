@@ -6605,7 +6605,7 @@ open_scope :: (key := "", location := #caller_location) -> Node_Opening_Data {
     }
     return open_scope(key_hash);
 }
-close_scope :: (using opening_data: Node_Opening_Data, value: $T) -> T {
+close_scope :: (using opening_data: Node_Opening_Data) {
     previous_node := get_previous_node(include_scopes = true);
     assert(
         previous_node == null || context.forbear.node_trees[context.forbear.frame % 2][node_index].state_size == previous_node.state_size,
@@ -6614,15 +6614,18 @@ close_scope :: (using opening_data: Node_Opening_Data, value: $T) -> T {
 
     context.forbear.parent_index = parent_index;
     context.forbear.scope_key = scope_key;
-    return value;
 }
-scope :: (key: string, $body: Code = #code {}, location := #caller_location) -> body.type #expand {
+scope :: (key: string, $body: Code, location := #caller_location) -> body.type #expand {
     opening_data := open_scope(key, location);
-    return close_scope(opening_data, #insert body);
+    defer close_scope(opening_data);
+    #if body.type == void {
+        #insert body;
+    } else {
+        return #insert body;
+    }
 }
 scope :: ($body: Code, location := #caller_location) -> body.type #expand {
-    opening_data := open_scope(location = location);
-    return close_scope(opening_data, #insert body);
+    return scope("", body, location);
 }
 
 Font :: struct {
