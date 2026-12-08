@@ -4973,6 +4973,23 @@ word_surrounding :: (text: string, glyphs: []Glyph, byte_index: s64) -> start: s
     }
     return start, end;
 }
+line_surrounding :: (text: string, glyphs: []Glyph, glyph_positions: []Vector2, byte_index: s64) -> start: s64, end: s64 {
+    start, end: s64;
+    if glyphs.count > 0 {
+        glyph_index := min(find_glyph_index_at_byte(glyphs, byte_index), glyphs.count - 1);
+        y := glyph_positions[glyph_index].y;
+
+        first := glyph_index;
+        while first > 0 && glyph_positions[first - 1].y == y { first -= 1; }
+
+        last := glyph_index + 1;
+        while last < glyphs.count && glyph_positions[last].y == y { last += 1; }
+
+        start = glyphs[first].text_index;
+        end = ifx last < glyphs.count then glyphs[last].text_index else text.count;
+    }
+    return start, end;
+}
 previous_word_boundary :: (text: string, glyphs: []Glyph, cursor: s64) -> s64 {
     glyph_index := find_glyph_index_at_byte(glyphs, cursor);
 
@@ -5107,7 +5124,59 @@ use_selection :: (using selection_state: *Selection_State, text_node: s64) -> ch
         by_line := (#ifx OS == .MACOS then super else false) || on_key_down(.HOME) || on_key_down(.END);
 
         if selection_anchor != -1 {
-            // handle keyboard events to change selection
+            //
+            // === keyboard movements ===
+            //
+            left := on_key_down(.ARROW_LEFT, true) || on_key_down(.HOME);
+            right := on_key_down(.ARROW_RIGHT, true) || on_key_down(.END);
+            // TO-DO(multiline): arrow up and arrow down should navigate lines. They need to
+            // remember the x they started from in the `Selection_State`, so that the caret keeps
+            // its column when it goes through shorter lines.
+
+            if (left || right) && !shift && selection_anchor != -1 {
+                cursor = ifx left then min(cursor, selection_anchor) else max(cursor, selection_anchor);
+            }
+
+            glyph_index := find_glyph_index_at_byte(shaping_run.glyphs, cursor);
+
+            previous, next: s64;
+            if shaping_run.glyphs.count > 0 {
+                previous = max(glyph_index - 1, 0);
+                while  previous > 0
+                    && !starts_grapheme(shaping_run.glyphs[previous]) { previous -= 1; }
+                previous = shaping_run.glyphs[previous].text_index;
+
+                next = min(glyph_index + 1, shaping_run.glyphs.count);
+                while  next < shaping_run.glyphs.count
+                    && !starts_grapheme(shaping_run.glyphs[next]) { next += 1; }
+                next = ifx next < shaping_run.glyphs.count then
+                    shaping_run.glyphs[next].text_index
+                else
+                    text.count;
+            }
+            if by_word {
+                previous = previous_word_boundary(text, shaping_run.glyphs, cursor);
+                next = next_word_boundary(text, shaping_run.glyphs, cursor);
+            }
+            if by_line {
+                previous, next = line_surrounding(
+                    text,
+                    shaping_run.glyphs,
+                    previous_text_node.glyph_positions,
+                    cursor
+                );
+            }
+
+            if left || right {
+                cursor = ifx left then previous else next;
+                changed = true;
+            }
+
+            if command && on_key_down(.A) {
+                selection_anchor = 0;
+                cursor = text.count;
+                changed = true;
+            }
         }
 
         cursor_closest_to_mouse := find_grapheme_closest_to(
@@ -5148,12 +5217,18 @@ use_selection :: (using selection_state: *Selection_State, text_node: s64) -> ch
                         dragging_target
                     );
                 case .LINE;
-                    // TO-DO(multiline): find the start and end of the line at the glyph closest
-                    // to the cursor, and use the boundaries for it instead.
-                    origin_start = 0;
-                    origin_end = text.count;
-                    start = 0;
-                    end = text.count;
+                    origin_start, origin_end = line_surrounding(
+                        text,
+                        shaping_run.glyphs,
+                        previous_text_node.glyph_positions,
+                        dragging_origin
+                    );
+                    start, end = line_surrounding(
+                        text,
+                        shaping_run.glyphs,
+                        previous_text_node.glyph_positions,
+                        dragging_target
+                    );
             }
             backward := start < origin_start
                      || (   start == origin_start
@@ -5228,10 +5303,12 @@ Selection :: (
                 }
                 if it_line != line {
                     last := it - 1;
-                    // TO-DO(multiline): A line break glyph has no advance, so the selection
-                    // wouldn't show, we should define some width for it here.
                     x0 := glyph_positions[line_start].x;
-                    x1 := glyph_positions[last].x + shaping_run.glyphs[last].advance.x;
+                    x1 := glyph_positions[last].x
+                        + max(
+                            shaping_run.glyphs[last].advance.x,
+                            previous_text_node.style.font.raster_face.units_per_EM / 4.0
+                        );
                     array_add(*selection_rectangles, Selection_Rectangle.{
                         position = Vector2.{ x0, line * shaping_run.line_height } * font_units_to_pixel
                                  + previous_text_node.position
@@ -5516,8 +5593,10 @@ Input :: (
         scope(use_scrolling(scrolling_state));
 
         shaping_run: Shaping_Run;
+        glyph_positions: []Vector2;
         if previous_text_node != null {
             shaping_run = previous_text_node.shaping_run;
+            glyph_positions = previous_text_node.glyph_positions;
         }
         if     scheduled_scroll_to_cursor
             && shaping_run.glyphs.count > 0
@@ -5588,12 +5667,12 @@ Input :: (
                 next = next_word_boundary(value_string, shaping_run.glyphs, cursor);
             }
             if by_line {
-                // TO-DO(multiline): We need this to go to the start of the current line, not to the
-                // start of the entire piece of text.
-                previous = 0;
-                // TO-DO(multiline): We need this to go to the end of the current line, not to the
-                // start of the entire piece of text.
-                next = value.count;
+                previous, next = line_surrounding(
+                    to_string(value.data, value.count),
+                    shaping_run.glyphs,
+                    glyph_positions,
+                    cursor
+                );
             }
 
             if left || right {
@@ -5672,12 +5751,18 @@ Input :: (
                             dragging_target
                         );
                     case .LINE;
-                        // TO-DO(multiline): find the start and end of the line at the glyph closest
-                        // to the cursor, and use the boundaries for it instead.
-                        origin_start = 0;
-                        origin_end = value.count;
-                        start = 0;
-                        end = value.count;
+                        origin_start, origin_end = line_surrounding(
+                            value_string,
+                            shaping_run.glyphs,
+                            glyph_positions,
+                            dragging_origin
+                        );
+                        start, end = line_surrounding(
+                            value_string,
+                            shaping_run.glyphs,
+                            glyph_positions,
+                            dragging_target
+                        );
                 }
                 backward := start < origin_start
                          || (   start == origin_start
