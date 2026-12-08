@@ -5087,24 +5087,6 @@ Selection_State :: struct {
 // TO-DO: Make use_selection support selecting multiple text nodes instead of just one
 // TO-DO(next): Make use_selection support multiline text.
 use_selection :: (using selection_state: *Selection_State, text_node: s64) -> changed: bool {
-    /*
-    The text selection, differently from the input selection:
-    - Does not draw a caret at the cursor;
-    - When there's no selection already defined, there's no way to manipulate it with the keyboard;
-    - It doesn't have a way to schedule scrolling to the cursor.
-
-    Handling ctrl+a seems to be a more complex design problem than I thought. On the brwoser, ctrl+a
-    selects all of the content on the entire page, which I don't find very useful at all. THe problem,
-    is that there's basically no other behavior it can have, if the user is not the one to define it.
-    With the input, we know it can be "focused" which means we can simply select only the text inside
-    it, with standard text selection there's no such thing as focus, there's only the fact that there
-    might be some selection active, in which case ctrl+a can expand it to the fullest extent possible.
-
-    I only ever find ctrl+a useful, when selecting all the text inside an editable element, or selecting
-    the full extent of an article. So, our Selection should apply itself in the given text node, but,
-    ideally, it should also let the user overwrite what certain commands should do. I am unsure, how
-    this overwriting should be done, though.
-    */
     changed := false;
 
     previous_text_node := get_previous_node(text_node);
