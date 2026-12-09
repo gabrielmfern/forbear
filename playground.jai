@@ -75,21 +75,21 @@ render :: (data: *void) {
         scope(#code {
             sam_quote_selection_state := state(Selection_State);
             text_node := text(Style.{ z_index = 1 }, SAM_QUOTE);
-            // TO-DO: How can we reduce the amount of code required to add selection like this?
-            // Perhaps a utility component wrapping text that makes it selectable?
+            // TO-DO: Deduce the amount of code required to add selection like this? Perhaps a
+            // utility component wrapping text that makes it selectable?
             scope(use_selection(sam_quote_selection_state, text_node));
             scope(Selection(Style.{}, sam_quote_selection_state, text_node));
         });
 
-        scope(#code {
-            input := state([..]u8);
-            input_state := use_input_state(
-                initial_value = SAM_QUOTE,
-                initial_cursor = SAM_QUOTE.count,
-                initial_selection_anchor = 0
-            );
-            scope(Input(Style.{ width = fixed(500) }, input_state));
-        });
+        // scope(#code {
+        //     input := state([..]u8);
+        //     input_state := use_input_state(
+        //         initial_value = SAM_QUOTE,
+        //         initial_cursor = SAM_QUOTE.count,
+        //         initial_selection_anchor = 0
+        //     );
+        //     scope(Input(Style.{ width = fixed(500) }, input_state));
+        // });
     });
 
     layout();
