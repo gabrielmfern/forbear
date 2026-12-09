@@ -369,12 +369,13 @@ main :: () {
         });
     });
 
+    press :: (key: Key) {
+        using window.keyboard_state;
+        events.count += 1;
+        events[events.count - 1] = .{ kind = .PRESSED, key = key };
+    }
+
     describe("Input undo and redo", #code {
-        press :: (key: Key) {
-            using window.keyboard_state;
-            events.count += 1;
-            events[events.count - 1] = .{ kind = .PRESSED, key = key };
-        }
         frame :: (event: Code) -> string #expand {
             prepare_for_next_frame();
             window.keyboard_state.held[0] = xx 0;
@@ -438,33 +439,75 @@ main :: () {
         });
     });
 
-    test("Shift+Up and Shift+Down move the cursor to the neighboring line, to the glyph closest to its column", #code {
-        TEXT :: "hello\nworld";
-        Case :: struct { key: Key; cursor: s64; selection_anchor: s64; lowest: s64; highest: s64; }
-        cases :: Case.[
-            .{.ARROW_UP,   TEXT.count, 0, 0, 5},
-            .{.ARROW_DOWN, TEXT.count, 0, 6, TEXT.count},
-            .{.ARROW_UP,   6,          9, 0, 0},
-            .{.ARROW_DOWN, 0,          3, 6, 6},
-        ];
-        window.mouse_state = .{};
-        for cases {
-            selection := Selection_State.{ cursor = it.cursor, selection_anchor = it.selection_anchor, align_with = -1 };
+    describe("use_selection", #code {
+        test("Shift+Up and Shift+Down move the cursor to the neighboring line, to the glyph closest to its column", #code {
+            TEXT :: "hello\nworld";
+            Case :: struct { key: Key; cursor: s64; selection_anchor: s64; lowest: s64; highest: s64; }
+            cases :: Case.[
+                .{.ARROW_UP,   TEXT.count, 0,  0, 5},
+                .{.ARROW_DOWN, TEXT.count, 0,  6, TEXT.count},
+                .{.ARROW_UP,   6,          9,  0, 0},
+                .{.ARROW_DOWN, 0,          3,  6, 6},
+                .{.ARROW_UP,   8,          10, 1, 5},
+            ];
+            window.mouse_state = .{};
+            for cases {
+                selection := Selection_State.{ cursor = it.cursor, selection_anchor = it.selection_anchor };
+                for frame: 1..2 {
+                    prepare_for_next_frame();
+                    window.keyboard_state.held[0] = .SHIFT_LEFT;
+                    if frame == 2  press(it.key);
+                    scope(use_selection(*selection, text(TEXT)));
+                    layout();
+                }
+                assert(selection.cursor >= it.lowest && selection.cursor <= it.highest,
+                       "% from %: expected the cursor from % to %, got %", it.key, it.cursor, it.lowest, it.highest, selection.cursor);
+            }
+            window.keyboard_state.held[0] = xx 0;
+        });
+        test("a click resets the column that Shift+Up and Shift+Down keep", #code {
+            TEXT :: "hello\nworld";
+            selection := Selection_State.{ cursor = 0, selection_anchor = 3 };
+            text_node: s64;
+            last_glyph: Vector2;
+            window.mouse_state = .{ inside = true };
+            for step: 1..5 {
+                prepare_for_next_frame();
+                window.keyboard_state.held[0] = .SHIFT_LEFT;
+                if step == {
+                    case 2; press(.ARROW_DOWN);
+                    case 3; mouse_press(*window.mouse_state, .LEFT, last_glyph);
+                    case 4; mouse_release(*window.mouse_state, .LEFT);
+                    case 5; press(.ARROW_UP);
+                }
+                element(Style.{}, #code {
+                    text_node = text(TEXT);
+                    scope(use_selection(*selection, text_node));
+                });
+                layout();
+                node := *context.forbear.node_trees[context.forbear.frame % 2][text_node];
+                last_glyph = node.position
+                           + (peek(node.glyph_positions) + Vector2.{0, node.shaping_run.line_height / 2})
+                           * get_font_units_to_pixel(node.style.font, node.style.font_size);
+                if step == 4  assert(selection.cursor == 10, "expected the click to put the cursor at 10, got %", selection.cursor);
+            }
+            assert(selection.cursor >= 1 && selection.cursor <= 5, "expected the cursor above the clicked \"d\", from 1 to 5, got %", selection.cursor);
+            window.mouse_state = .{};
+            window.keyboard_state.held[0] = xx 0;
+        });
+        test("Shift+Home at the end of text that ends with a line break stays on the empty last line", #code {
+            TEXT :: "ab\n";
+            selection := Selection_State.{ cursor = TEXT.count, selection_anchor = 0 };
             for frame: 1..2 {
                 prepare_for_next_frame();
                 window.keyboard_state.held[0] = .SHIFT_LEFT;
-                if frame == 2 {
-                    using window.keyboard_state;
-                    events.count += 1;
-                    events[events.count - 1] = .{ kind = .PRESSED, key = it.key };
-                }
+                if frame == 2  press(.HOME);
                 scope(use_selection(*selection, text(TEXT)));
                 layout();
             }
-            assert(selection.cursor >= it.lowest && selection.cursor <= it.highest,
-                   "% from %: expected the cursor from % to %, got %", it.key, it.cursor, it.lowest, it.highest, selection.cursor);
-        }
-        window.keyboard_state.held[0] = xx 0;
+            assert(selection.cursor == TEXT.count, "expected the cursor to stay at %, got %", TEXT.count, selection.cursor);
+            window.keyboard_state.held[0] = xx 0;
+        });
     });
 
     test("only the last array in a node pool grows in place, and its neighbors survive", #code {

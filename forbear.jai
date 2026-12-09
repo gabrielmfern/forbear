@@ -4990,10 +4990,12 @@ next_grapheme :: (node: *Node, glyph_index: s64) -> s64 {
 }
 current_line_start :: (node: *Node, glyph_index: s64) -> s64 {
     positions := node.glyph_positions;
-    last := min(glyph_index, positions.count - 1);
     previous := glyph_index;
-    while previous > 0 && positions[previous - 1].y == positions[last].y {
-        previous -= 1;
+    if glyph_index < positions.count || !node.shaping_run.ends_with_hard_linebreak {
+        last := min(glyph_index, positions.count - 1);
+        while previous > 0 && positions[previous - 1].y == positions[last].y {
+            previous -= 1;
+        }
     }
     return previous;
 }
@@ -5113,7 +5115,7 @@ Selection_State :: struct {
     selection_anchor: s64 = -1;
     // This is the x index of the glyph that was at the cursor position when the user started moving
     // the selection up or down.
-    align_with: s64;
+    align_with: s64 = -1;
 
     dragging_origin: s64;
     dragging_type: Selection_Dragging_Type;
@@ -5213,6 +5215,7 @@ use_selection :: (using selection_state: *Selection_State, text_node: s64) -> ch
             if command && on_key_down(.A) {
                 selection_anchor = 0;
                 cursor = text.count;
+                align_with = -1;
                 changed = true;
             }
         }
@@ -5234,6 +5237,9 @@ use_selection :: (using selection_state: *Selection_State, text_node: s64) -> ch
         }
         dragging := is_dragging(.LEFT);
         clicked := on_click(movement_threshold = true);
+        if dragging || clicked {
+            align_with = -1;
+        }
         dragging_target := ifx dragging then cursor_closest_to_mouse else dragging_origin;
         if     (dragging || (clicked && dragging_type != .GRAPHEME))
             && dragging_origin != -1
