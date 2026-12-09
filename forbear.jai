@@ -5165,6 +5165,12 @@ use_selection :: (using selection_state: *Selection_State, text_node: s64) -> ch
                     cursor = shaping_run.glyphs[i].text_index;
                     i += step;
                 }
+                if i == 0 && up {
+                    cursor = 0;
+                }
+                if i == shaping_run.glyphs.count - 1 && down {
+                    cursor = text.count;
+                }
                 changed = true;
             }
 
