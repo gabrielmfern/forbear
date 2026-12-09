@@ -9,6 +9,8 @@ window:  Window;
 forbear: Forbear;
 inter := #run create_font(read_entire_file("Inter.ttf"));
 
+test_start_time: float64;
+
 #add_context suite_depth: s64;
 describe :: (name: string, body: Code) #expand {
     for 1..context.suite_depth  print("    ");
@@ -18,7 +20,19 @@ describe :: (name: string, body: Code) #expand {
 
     #insert body;
 }
+print_time :: (seconds: float64) {
+    if seconds >= 1 {
+        print("%s", seconds);
+    } else if seconds * 1000 >= 1 {
+        print("%ms", seconds * 1000);
+    } else if seconds * 1000 * 1000 >= 1 {
+        print("%μs", seconds * 1000 * 1000);
+    } else {
+        print("%ns", seconds * 1000 * 1000 * 1000);
+    }
+}
 test :: (name: string, body: Code) #expand {
+    test_start_time = seconds_since_init();
     for 1..context.suite_depth  print("    ");
     print("% ", name);
     for 1..max(3, 100 - 4 * context.suite_depth - name.count)  print(".");
@@ -29,10 +43,22 @@ test :: (name: string, body: Code) #expand {
     prepare_for_next_frame();
     // If the body of the test ran and got here, it means the asserts succeed.
     // If it had failed, the program would've exited.
-    print(" \e[32mOK\e[0m\n");
+    print(" \e[32mOK\e[0m (");
+    print_time(seconds_since_init() - test_start_time);
+    print(")\n");
+}
+
+#if OS == .WINDOWS {
+    BOOL :: enum s32 { FALSE :: 0; TRUE :: 1; }
+    // kernel32 :: #library,system "kernel32";
+    SetConsoleOutputCP :: (wCodePageID: u32) -> BOOL #foreign kernel32;
 }
 
 main :: () {
+    #if OS == .WINDOWS {
+        SetConsoleOutputCP(65001);
+    }
+
     context.assertion_failed = (loc: Source_Code_Location, message: string) -> bool {
         print(" \e[31mFAILED\e[0m\n");
         for 0..context.suite_depth  print("    ");
