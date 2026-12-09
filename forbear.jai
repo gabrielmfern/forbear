@@ -4973,21 +4973,51 @@ word_surrounding :: (text: string, glyphs: []Glyph, byte_index: s64) -> start: s
     }
     return start, end;
 }
-line_surrounding :: (text: string, glyphs: []Glyph, glyph_positions: []Vector2, byte_index: s64) -> start: s64, end: s64 {
-    start, end: s64;
-    if glyphs.count > 0 {
-        glyph_index := min(find_glyph_index_at_byte(glyphs, byte_index), glyphs.count - 1);
-        y := glyph_positions[glyph_index].y;
-
-        first := glyph_index;
-        while first > 0 && glyph_positions[first - 1].y == y { first -= 1; }
-
-        last := glyph_index + 1;
-        while last < glyphs.count && glyph_positions[last].y == y { last += 1; }
-
-        start = glyphs[first].text_index;
-        end = ifx last < glyphs.count then glyphs[last].text_index else text.count;
+previous_grapheme :: (node: *Node, glyph_index: s64) -> s64 {
+    previous := max(glyph_index - 1, 0);
+    while previous > 0 && !starts_grapheme(node.shaping_run.glyphs[previous]) {
+        previous -= 1;
     }
+    return previous;
+}
+next_grapheme :: (node: *Node, glyph_index: s64) -> s64 {
+    next := min(glyph_index + 1, node.shaping_run.glyphs.count);
+    while  next < node.shaping_run.glyphs.count
+        && !starts_grapheme(node.shaping_run.glyphs[next]) {
+        next += 1;
+    }
+    return next;
+}
+current_line_start :: (node: *Node, glyph_index: s64) -> s64 {
+    y := node.glyph_positions[glyph_index].y;
+    previous := glyph_index;
+    while previous > 0 && node.glyph_positions[previous - 1].y == y {
+        previous -= 1;
+    }
+    return previous;
+}
+current_line_end :: (node: *Node, glyph_index: s64) -> s64 {
+    y := node.glyph_positions[glyph_index].y;
+    next := glyph_index;
+    while next < node.shaping_run.glyphs.count && node.glyph_positions[next].y == y {
+        next += 1;
+    }
+    return next;
+}
+cursor_from :: (node: *Node, index: s64) -> s64 {
+    if index < node.shaping_run.glyphs.count {
+        return node.shaping_run.glyphs[index].text_index;
+    } else {
+        return node.shaping_run.text.count;
+    }
+}
+line_surrounding :: (node: *Node, cursor: s64) -> start: s64, end: s64 {
+    glyph_index := find_glyph_index_at_byte(node.shaping_run.glyphs, cursor);
+    start, end: s64;
+    start = current_line_start(node, glyph_index);
+    end = current_line_end(node, glyph_index);
+    start = cursor_from(node, start);
+    end = cursor_from(node, end);
     return start, end;
 }
 previous_word_boundary :: (text: string, glyphs: []Glyph, cursor: s64) -> s64 {
@@ -5080,6 +5110,9 @@ find_cursor_position :: (node: *Node, cursor: s64) -> Vector2 {
 Selection_State :: struct {
     cursor: s64 = -1;
     selection_anchor: s64 = -1;
+    // This is the x index of the glyph that was at the cursor position when the user started moving
+    // the selection up or down.
+    align_with: s64;
 
     dragging_origin: s64;
     dragging_type: Selection_Dragging_Type;
@@ -5092,6 +5125,7 @@ use_selection :: (using selection_state: *Selection_State, text_node: s64) -> ch
     previous_text_node := get_previous_node(text_node);
     if previous_text_node != null {
         shaping_run := previous_text_node.shaping_run;
+        positions := previous_text_node.glyph_positions;
         text := shaping_run.text;
 
         shift := is_key_held(.SHIFT_LEFT) || is_key_held(.SHIFT_RIGHT);
@@ -5099,58 +5133,74 @@ use_selection :: (using selection_state: *Selection_State, text_node: s64) -> ch
         alt := is_key_held(.ALT_LEFT) || is_key_held(.ALT_RIGHT);
         super := is_key_held(.SUPER_LEFT) || is_key_held(.SUPER_RIGHT);
         command := #ifx OS == .MACOS then super else ctrl;
-        by_word := #ifx OS == .MACOS then alt else ctrl;
-        // TO-DO(multiline): Once these go by the current line, we also need a way to go to the start
-        // and end of the whole text: Ctrl+Home and Ctrl+End, or Cmd+Up and Cmd+Down on macOS. Page
-        // Up and Page Down are missing as well.
-        by_line := (#ifx OS == .MACOS then super else false) || on_key_down(.HOME) || on_key_down(.END);
 
-        if selection_anchor != -1 {
+        // TO-DO(multiline): Ctrl+Home/Cmd+Up/Ctrl+End/Cmd+Down
+
+        if shift && selection_anchor != -1 {
             //
             // === keyboard movements ===
             //
-            left := on_key_down(.ARROW_LEFT, true) || on_key_down(.HOME);
-            right := on_key_down(.ARROW_RIGHT, true) || on_key_down(.END);
-            // TO-DO(multiline): arrow up and arrow down should navigate lines. They need to
-            // remember the x they started from in the `Selection_State`, so that the caret keeps
-            // its column when it goes through shorter lines.
-
-            if (left || right) && !shift && selection_anchor != -1 {
-                cursor = ifx left then min(cursor, selection_anchor) else max(cursor, selection_anchor);
-            }
-
             glyph_index := find_glyph_index_at_byte(shaping_run.glyphs, cursor);
 
-            previous, next: s64;
-            if shaping_run.glyphs.count > 0 {
-                previous = max(glyph_index - 1, 0);
-                while  previous > 0
-                    && !starts_grapheme(shaping_run.glyphs[previous]) { previous -= 1; }
-                previous = shaping_run.glyphs[previous].text_index;
+            up := on_key_down(.ARROW_UP, true);
+            down := on_key_down(.ARROW_DOWN, true);
+            if up || down {
+                if align_with == -1 {
+                    align_with = glyph_index;
+                }
+                align_with_x := positions[align_with].x;
 
-                next = min(glyph_index + 1, shaping_run.glyphs.count);
-                while  next < shaping_run.glyphs.count
-                    && !starts_grapheme(shaping_run.glyphs[next]) { next += 1; }
-                next = ifx next < shaping_run.glyphs.count then
-                    shaping_run.glyphs[next].text_index
+                step := ifx up then -1 else 1;
+                i := ifx up then
+                    max(current_line_start(previous_text_node, glyph_index) - 1, 0)
                 else
-                    text.count;
-            }
-            if by_word {
-                previous = previous_word_boundary(text, shaping_run.glyphs, cursor);
-                next = next_word_boundary(text, shaping_run.glyphs, cursor);
-            }
-            if by_line {
-                previous, next = line_surrounding(
-                    text,
-                    shaping_run.glyphs,
-                    previous_text_node.glyph_positions,
-                    cursor
-                );
+                    min(current_line_end(previous_text_node, glyph_index) + 1, shaping_run.glyphs.count - 1);
+                line_y := positions[i].y;
+                closest_distance := Math.FLOAT32_INFINITY;
+                while i > 0 && i < shaping_run.glyphs.count && positions[i].y == line_y {
+                    distance := abs(positions[i].x - align_with_x);
+                    // Given that the distance is only going to increase, it's clear that we've
+                    // already found the closest glyph to the x.
+                    if distance > closest_distance then break;
+                    closest_distance = distance;
+                    cursor = shaping_run.glyphs[i].text_index;
+                    i += step;
+                }
+                changed = true;
             }
 
-            if left || right {
-                cursor = ifx left then previous else next;
+            left := on_key_down(.ARROW_LEFT, true) || on_key_down(.HOME);
+            right := on_key_down(.ARROW_RIGHT, true) || on_key_down(.END);
+            if (left || right) && align_with != -1 {
+                align_with = -1;
+            }
+            by_word := #ifx OS == .MACOS then alt else ctrl;
+            by_line := (#ifx OS == .MACOS then super else false) || on_key_down(.HOME) || on_key_down(.END);
+            // TO-DO(bug): In theory, these could be called after the cursor has changed above,
+            // which means glyph_index is out of date, which might be a bug.
+            if left {
+                previous: s64;
+                previous = previous_grapheme(previous_text_node, glyph_index);
+                if by_word {
+                    previous = previous_word_boundary(text, shaping_run.glyphs, cursor);
+                }
+                if by_line {
+                    previous = current_line_start(previous_text_node, glyph_index);
+                    previous = cursor_from(previous_text_node, previous);
+                }
+                cursor = previous;
+                changed = true;
+            } else if right {
+                next: s64;
+                next = next_grapheme(previous_text_node, glyph_index);
+                if by_word {
+                    next = next_word_boundary(text, shaping_run.glyphs, cursor);
+                }
+                if by_line {
+                    next = current_line_end(previous_text_node, glyph_index);
+                    next = cursor_from(previous_text_node, next);
+                }
+                cursor = next;
                 changed = true;
             }
 
@@ -5200,15 +5250,11 @@ use_selection :: (using selection_state: *Selection_State, text_node: s64) -> ch
                     );
                 case .LINE;
                     origin_start, origin_end = line_surrounding(
-                        text,
-                        shaping_run.glyphs,
-                        previous_text_node.glyph_positions,
+                        previous_text_node,
                         dragging_origin
                     );
                     start, end = line_surrounding(
-                        text,
-                        shaping_run.glyphs,
-                        previous_text_node.glyph_positions,
+                        previous_text_node,
                         dragging_target
                     );
             }
@@ -5649,12 +5695,7 @@ Input :: (
                 next = next_word_boundary(value_string, shaping_run.glyphs, cursor);
             }
             if by_line {
-                previous, next = line_surrounding(
-                    to_string(value.data, value.count),
-                    shaping_run.glyphs,
-                    glyph_positions,
-                    cursor
-                );
+                previous, next = line_surrounding(previous_text_node, cursor);
             }
 
             if left || right {
@@ -5734,17 +5775,10 @@ Input :: (
                         );
                     case .LINE;
                         origin_start, origin_end = line_surrounding(
-                            value_string,
-                            shaping_run.glyphs,
-                            glyph_positions,
+                            previous_text_node,
                             dragging_origin
                         );
-                        start, end = line_surrounding(
-                            value_string,
-                            shaping_run.glyphs,
-                            glyph_positions,
-                            dragging_target
-                        );
+                        start, end = line_surrounding(previous_text_node, dragging_target);
                 }
                 backward := start < origin_start
                          || (   start == origin_start
