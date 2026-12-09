@@ -429,6 +429,42 @@ main :: () {
                 assert(value == it, "Command+Z %: expected \"%\", got \"%\"", it_index + 1, it, value);
             }
         });
+        test("Home with the caret at the end of the text moves it to the start", #code {
+            TYPED :: "abc";
+            for TYPED  frame(#code { window.text = to_string(TYPED.data + it_index, 1); });
+            frame(#code { press(.HOME); });
+            value := frame(#code { window.text = "x"; });
+            assert(value == "xabc", "expected \"xabc\", got \"%\"", value);
+        });
+    });
+
+    test("Shift+Up and Shift+Down move the cursor to the neighboring line, to the glyph closest to its column", #code {
+        TEXT :: "hello\nworld";
+        Case :: struct { key: Key; cursor: s64; selection_anchor: s64; lowest: s64; highest: s64; }
+        cases :: Case.[
+            .{.ARROW_UP,   TEXT.count, 0, 0, 5},
+            .{.ARROW_DOWN, TEXT.count, 0, 6, TEXT.count},
+            .{.ARROW_UP,   6,          9, 0, 0},
+            .{.ARROW_DOWN, 0,          3, 6, 6},
+        ];
+        window.mouse_state = .{};
+        for cases {
+            selection := Selection_State.{ cursor = it.cursor, selection_anchor = it.selection_anchor, align_with = -1 };
+            for frame: 1..2 {
+                prepare_for_next_frame();
+                window.keyboard_state.held[0] = .SHIFT_LEFT;
+                if frame == 2 {
+                    using window.keyboard_state;
+                    events.count += 1;
+                    events[events.count - 1] = .{ kind = .PRESSED, key = it.key };
+                }
+                scope(use_selection(*selection, text(TEXT)));
+                layout();
+            }
+            assert(selection.cursor >= it.lowest && selection.cursor <= it.highest,
+                   "% from %: expected the cursor from % to %, got %", it.key, it.cursor, it.lowest, it.highest, selection.cursor);
+        }
+        window.keyboard_state.held[0] = xx 0;
     });
 
     test("only the last array in a node pool grows in place, and its neighbors survive", #code {

@@ -4989,17 +4989,18 @@ next_grapheme :: (node: *Node, glyph_index: s64) -> s64 {
     return next;
 }
 current_line_start :: (node: *Node, glyph_index: s64) -> s64 {
-    y := node.glyph_positions[glyph_index].y;
+    positions := node.glyph_positions;
+    last := min(glyph_index, positions.count - 1);
     previous := glyph_index;
-    while previous > 0 && node.glyph_positions[previous - 1].y == y {
+    while previous > 0 && positions[previous - 1].y == positions[last].y {
         previous -= 1;
     }
     return previous;
 }
 current_line_end :: (node: *Node, glyph_index: s64) -> s64 {
-    y := node.glyph_positions[glyph_index].y;
+    positions := node.glyph_positions;
     next := glyph_index;
-    while next < node.shaping_run.glyphs.count && node.glyph_positions[next].y == y {
+    while next < positions.count && positions[next].y == positions[glyph_index].y {
         next += 1;
     }
     return next;
@@ -5134,8 +5135,6 @@ use_selection :: (using selection_state: *Selection_State, text_node: s64) -> ch
         super := is_key_held(.SUPER_LEFT) || is_key_held(.SUPER_RIGHT);
         command := #ifx OS == .MACOS then super else ctrl;
 
-        // TO-DO(multiline): Ctrl+Home/Cmd+Up/Ctrl+End/Cmd+Down
-
         if shift && selection_anchor != -1 {
             //
             // === keyboard movements ===
@@ -5146,7 +5145,7 @@ use_selection :: (using selection_state: *Selection_State, text_node: s64) -> ch
             down := on_key_down(.ARROW_DOWN, true);
             if up || down {
                 if align_with == -1 {
-                    align_with = glyph_index;
+                    align_with = min(glyph_index, positions.count - 1);
                 }
                 align_with_x := positions[align_with].x;
 
@@ -5154,10 +5153,10 @@ use_selection :: (using selection_state: *Selection_State, text_node: s64) -> ch
                 i := ifx up then
                     max(current_line_start(previous_text_node, glyph_index) - 1, 0)
                 else
-                    min(current_line_end(previous_text_node, glyph_index) + 1, shaping_run.glyphs.count - 1);
+                    min(current_line_end(previous_text_node, glyph_index), shaping_run.glyphs.count - 1);
                 line_y := positions[i].y;
                 closest_distance := Math.FLOAT32_INFINITY;
-                while i > 0 && i < shaping_run.glyphs.count && positions[i].y == line_y {
+                while i >= 0 && i < shaping_run.glyphs.count && positions[i].y == line_y {
                     distance := abs(positions[i].x - align_with_x);
                     // Given that the distance is only going to increase, it's clear that we've
                     // already found the closest glyph to the x.
@@ -5169,6 +5168,7 @@ use_selection :: (using selection_state: *Selection_State, text_node: s64) -> ch
                 changed = true;
             }
 
+            // TO-DO: Ctrl+Home/Cmd+Up/Ctrl+End/Cmd+Down
             left := on_key_down(.ARROW_LEFT, true) || on_key_down(.HOME);
             right := on_key_down(.ARROW_RIGHT, true) || on_key_down(.END);
             if (left || right) && align_with != -1 {
@@ -5651,9 +5651,7 @@ Input :: (
         super := is_key_held(.SUPER_LEFT) || is_key_held(.SUPER_RIGHT);
         command := #ifx OS == .MACOS then super else ctrl;
         by_word := #ifx OS == .MACOS then alt else ctrl;
-        // TO-DO(multiline): Once these go by the current line, we also need a way to go to the start
-        // and end of the whole text: Ctrl+Home and Ctrl+End, or Cmd+Up and Cmd+Down on macOS. Page
-        // Up and Page Down are missing as well.
+        // TO-DO: Ctrl+Home/Cmd+Up/Ctrl+End/Cmd+Down
         by_line := (#ifx OS == .MACOS then super else false) || on_key_down(.HOME) || on_key_down(.END);
 
         {
