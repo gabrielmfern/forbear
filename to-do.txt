@@ -33,8 +33,6 @@ TO-DOs:
     - Support for writing tools:
         - NSWritingToolsCoordinator;
 - Support right to left text and interleaving right to left with left to right text;
-- Built-in component to define a window menu in immediate mode for all operating systems:
-    - This would use the operating system API to define the menu bar, not render one of its own;
 - Support for rendering more than one window at runtime, and having one node tree render to them
   all:
     - We're going to need an API for multiple windows instead of just one. Perhaps some sort of
@@ -44,11 +42,13 @@ TO-DOs:
         - This was one of the original requirements I had in mind when I thought of forbear, but I'm
           not questioning if this is truly so worth it. Does it really make such a difference as I
           thought it would?
+- Async code primitives:
+    - Map these to adapters;
 - Program that intakes a website with an article, removes all fluff and makes all readable in a
   consistent way, and then adds in ways for you to add notes, highlight, and add summaries while you
   read;
-- Async code primitives:
-    - Map these to adapters;
+- Built-in component to define a window menu in immediate mode for all operating systems:
+    - This would use the operating system API to define the menu bar, not render one of its own;
 - Explore a Rust adapter;
 - Support for overflow: .WRAP;
 - Multiple text runs per text node:
