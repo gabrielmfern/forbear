@@ -722,7 +722,7 @@ utf16_to_code_point :: (units: []u16, count: s32) -> u32 {
 
         class: WNDCLASSEXW;
         class.cbSize = size_of(WNDCLASSEXW);
-        class.style = CS_OWNDC;
+        class.style = CS_HREDRAW|CS_VREDRAW;
         class.lpfnWndProc = wndproc;
         class.hInstance = GetModuleHandleW(null);
         class.hIcon = LoadIconW(class.hInstance, cast(*u16) 2);
