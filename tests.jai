@@ -338,130 +338,162 @@ main :: () {
         }
     });
 
-    describe("Input mouse selection", #code {
-        TEXT :: "hello world foo";
-        double_press :: (press_byte: s64, drag_bytes: ..s64) -> selected: string, cursor: s64 {
-            frame :: (event: Code) -> *Input_State #expand {
-                prepare_for_next_frame();
-                #insert event;
-                input_state := scope(use_input_state(initial_value = TEXT));
-                scope(Input(Style.{ width = fixed(500) }, input_state));
-                layout();
-                return input_state;
-            }
-
-            window.mouse_state = .{ inside = true };
-            input := frame(#code {});
-            input.selection = .{};
-
-            positions: [TEXT.count]Vector2;
-            for node: context.forbear.node_trees[context.forbear.frame % 2] {
-                if node.shaping_run.text != TEXT  continue;
-                scale := get_font_units_to_pixel(node.style.font, node.style.font_size);
-                for node.shaping_run.glyphs {
-                    positions[it.text_index] = node.position
-                                             + node.glyph_positions[it_index] * scale
-                                             + Vector2.{0, node.size.y / 2};
-                }
-            }
-
-            frame(#code { mouse_press(*window.mouse_state, .LEFT, positions[press_byte]); });
-            frame(#code { mouse_release(*window.mouse_state, .LEFT); });
-            frame(#code { mouse_press(*window.mouse_state, .LEFT, positions[press_byte]); });
-            for drag_bytes  frame(#code { window.mouse_state.position = positions[it]; });
-            input = frame(#code { mouse_release(*window.mouse_state, .LEFT); });
-
-            selected := "";
-            if input.selection_anchor != -1 {
-                low := min(input.selection_anchor, input.cursor);
-                selected = to_string(TEXT.data + low, max(input.selection_anchor, input.cursor) - low);
-            }
-            return selected, input.cursor;
-        }
-
-        test("a double click selects the word under the pointer, with the cursor on the end closest to it", #code {
-            selected, cursor := double_press(7);
-            assert(selected == "world" && cursor == 6, "expected \"world\" with the cursor at 6, got \"%\" at %", selected, cursor);
-            selected, cursor = double_press(10);
-            assert(selected == "world" && cursor == 11, "expected \"world\" with the cursor at 11, got \"%\" at %", selected, cursor);
-        });
-        test("a word drag keeps the pressed word selected, on whichever half it was pressed", #code {
-            for press: s64.[7, 10] {
-                selected := double_press(press, 2);
-                assert(selected == "hello world", "pressed at %: expected \"hello world\", got \"%\"", press, selected);
-                selected = double_press(press, 13);
-                assert(selected == "world foo", "pressed at %: expected \"world foo\", got \"%\"", press, selected);
-            }
-        });
-    });
-
     press :: (key: Key) {
         using window.keyboard_state;
         events.count += 1;
         events[events.count - 1] = .{ kind = .PRESSED, key = key };
     }
+    describe("Input", #code {
+        describe("mouse selection", #code {
+            TEXT :: "hello world foo";
+            double_press :: (press_byte: s64, drag_bytes: ..s64) -> selected: string, cursor: s64 {
+                frame :: (event: Code) -> *Input_State #expand {
+                    prepare_for_next_frame();
+                    #insert event;
+                    input_state := scope(use_input_state(initial_value = TEXT));
+                    scope(Input(Style.{ width = fixed(500) }, input_state));
+                    layout();
+                    return input_state;
+                }
 
-    describe("Input undo and redo", #code {
-        frame :: (event: Code) -> string #expand {
-            prepare_for_next_frame();
-            window.keyboard_state.held[0] = xx 0;
-            window.keyboard_state.held[1] = xx 0;
-            #insert event;
-            input_state := scope(use_input_state());
-            scope(Input(Style.{ width = fixed(500) }, input_state));
-            layout();
-            return to_string(input_state.value.data, input_state.value.count);
-        }
+                window.mouse_state = .{ inside = true };
+                input := frame(#code {});
+                input.selection = .{};
 
-        COMMAND :: #ifx OS == .MACOS then Key.SUPER_LEFT else Key.CONTROL_LEFT;
+                positions: [TEXT.count]Vector2;
+                for node: context.forbear.node_trees[context.forbear.frame % 2] {
+                    if node.shaping_run.text != TEXT continue;
+                    scale := get_font_units_to_pixel(node.style.font, node.style.font_size);
+                    for node.shaping_run.glyphs {
+                        positions[it.text_index] = node.position
+                                                 + node.glyph_positions[it_index] * scale
+                                                 + Vector2.{0, node.size.y / 2};
+                    }
+                }
 
-        test("typing, Backspace and typing again undo and redo as three steps", #code {
-            FIRST  :: "helo";
-            SECOND :: "lo world";
-            value: string;
-            for FIRST  frame(#code { window.text = to_string(FIRST.data + it_index, 1); });
-            frame(#code { press(.BACKSPACE); });
-            frame(#code { press(.BACKSPACE); });
-            for SECOND  value = frame(#code { window.text = to_string(SECOND.data + it_index, 1); });
-            assert(value == "helo world", "expected \"helo world\" before undoing, got \"%\"", value);
+                frame(#code { mouse_press(*window.mouse_state, .LEFT, positions[press_byte]); });
+                frame(#code { mouse_release(*window.mouse_state, .LEFT); });
+                frame(#code { mouse_press(*window.mouse_state, .LEFT, positions[press_byte]); });
+                for drag_bytes frame(#code { window.mouse_state.position = positions[it]; });
+                input = frame(#code { mouse_release(*window.mouse_state, .LEFT); });
 
-            for string.["he", "helo", ""] {
-                value = frame(#code { window.keyboard_state.held[0] = COMMAND; press(.Z); });
-                assert(value == it, "Command+Z %: expected \"%\", got \"%\"", it_index + 1, it, value);
+                selected := "";
+                if input.selection_anchor != -1 {
+                    low := min(input.selection_anchor, input.cursor);
+                    selected = to_string(  TEXT.data
+                                         + low, max(input.selection_anchor, input.cursor) - low);
+                }
+                return selected, input.cursor;
             }
-            for string.["helo", "he", "helo world"] {
-                value = frame(#code {
-                    window.keyboard_state.held[0] = COMMAND;
-                    window.keyboard_state.held[1] = .SHIFT_LEFT;
-                    press(.Z);
-                });
-                assert(value == it, "Command+Shift+Z %: expected \"%\", got \"%\"", it_index + 1, it, value);
-            }
 
-            frame(#code { window.text = "!"; });
-            value = frame(#code { window.keyboard_state.held[0] = COMMAND; press(.Z); });
-            assert(value == "helo world", "typing after a redo should be its own step, but Command+Z gave \"%\"", value);
+            test(
+                "a double click selects the word under the pointer, with the cursor on the end closest to it",
+                #code {
+                    selected, cursor := double_press(7);
+                    assert(   selected == "world"
+                           && cursor == 6, "expected \"world\" with the cursor at 6, got \"%\" at %", selected, cursor);
+                    selected, cursor = double_press(10);
+                    assert(   selected == "world"
+                           && cursor == 11, "expected \"world\" with the cursor at 11, got \"%\" at %", selected, cursor);
+                }
+            );
+            test(
+                "a word drag keeps the pressed word selected, on whichever half it was pressed",
+                #code {
+                    for press: s64.[7, 10] {
+                        selected := double_press(press, 2);
+                        assert(
+                            selected == "hello world",
+                            "pressed at %: expected \"hello world\", got \"%\"",
+                            press,
+                            selected
+                        );
+                        selected = double_press(press, 13);
+                        assert(
+                            selected == "world foo",
+                            "pressed at %: expected \"world foo\", got \"%\"",
+                            press,
+                            selected
+                        );
+                    }
+                }
+            );
         });
-        test("Backspace after moving the caret is its own step", #code {
-            TYPED :: "abcd";
-            value: string;
-            for TYPED  frame(#code { window.text = to_string(TYPED.data + it_index, 1); });
-            frame(#code { press(.BACKSPACE); });
-            frame(#code { press(.ARROW_LEFT); });
-            value = frame(#code { press(.BACKSPACE); });
-            assert(value == "ac", "expected \"ac\" before undoing, got \"%\"", value);
 
-            for string.["abc", "abcd"] {
-                value = frame(#code { window.keyboard_state.held[0] = COMMAND; press(.Z); });
-                assert(value == it, "Command+Z %: expected \"%\", got \"%\"", it_index + 1, it, value);
+        describe("undo and redo", #code {
+            frame :: (event: Code) -> string #expand {
+                prepare_for_next_frame();
+                window.keyboard_state.held[0] = xx 0;
+                window.keyboard_state.held[1] = xx 0;
+                #insert event;
+                input_state := scope(use_input_state());
+                scope(Input(Style.{ width = fixed(500) }, input_state));
+                layout();
+                return to_string(input_state.value.data, input_state.value.count);
             }
-        });
-        test("Home with the caret at the end of the text moves it to the start", #code {
-            TYPED :: "abc";
-            for TYPED  frame(#code { window.text = to_string(TYPED.data + it_index, 1); });
-            frame(#code { press(.HOME); });
-            value := frame(#code { window.text = "x"; });
-            assert(value == "xabc", "expected \"xabc\", got \"%\"", value);
+
+            COMMAND :: #ifx OS == .MACOS then Key.SUPER_LEFT else Key.CONTROL_LEFT;
+
+            test("typing, Backspace and typing again undo and redo as three steps", #code {
+                FIRST :: "helo";
+                SECOND :: "lo world";
+                value: string;
+                for FIRST frame(#code { window.text = to_string(FIRST.data + it_index, 1); });
+                frame(#code { press(.BACKSPACE); });
+                frame(#code { press(.BACKSPACE); });
+                for SECOND value = frame(#code { window.text = to_string(  SECOND.data
+                                                                         + it_index, 1); });
+                assert(
+                    value == "helo world",
+                    "expected \"helo world\" before undoing, got \"%\"",
+                    value
+                );
+
+                for string.["he", "helo", ""] {
+                    value = frame(#code { window.keyboard_state.held[0] = COMMAND; press(.Z); });
+                    assert(value == it, "Command+Z %: expected \"%\", got \"%\"",  it_index
+                                                                                 + 1, it, value);
+                }
+                for string.["helo", "he", "helo world"] {
+                    value = frame(#code {
+                        window.keyboard_state.held[0] = COMMAND;
+                        window.keyboard_state.held[1] = .SHIFT_LEFT;
+                        press(.Z);
+                    });
+                    assert(value == it, "Command+Shift+Z %: expected \"%\", got \"%\"",  it_index
+                                                                                       + 1, it, value);
+                }
+
+                frame(#code { window.text = "!"; });
+                value = frame(#code { window.keyboard_state.held[0] = COMMAND; press(.Z); });
+                assert(
+                    value == "helo world",
+                    "typing after a redo should be its own step, but Command+Z gave \"%\"",
+                    value
+                );
+            });
+            test("Backspace after moving the caret is its own step", #code {
+                TYPED :: "abcd";
+                value: string;
+                for TYPED frame(#code { window.text = to_string(TYPED.data + it_index, 1); });
+                frame(#code { press(.BACKSPACE); });
+                frame(#code { press(.ARROW_LEFT); });
+                value = frame(#code { press(.BACKSPACE); });
+                assert(value == "ac", "expected \"ac\" before undoing, got \"%\"", value);
+
+                for string.["abc", "abcd"] {
+                    value = frame(#code { window.keyboard_state.held[0] = COMMAND; press(.Z); });
+                    assert(value == it, "Command+Z %: expected \"%\", got \"%\"",  it_index
+                                                                                 + 1, it, value);
+                }
+            });
+            test("Home with the caret at the end of the text moves it to the start", #code {
+                TYPED :: "abc";
+                for TYPED frame(#code { window.text = to_string(TYPED.data + it_index, 1); });
+                frame(#code { press(.HOME); });
+                value := frame(#code { window.text = "x"; });
+                assert(value == "xabc", "expected \"xabc\", got \"%\"", value);
+            });
         });
     });
 
@@ -532,6 +564,30 @@ main :: () {
                 layout();
             }
             assert(selection.cursor == TEXT.count, "expected the cursor to stay at %, got %", TEXT.count, selection.cursor);
+            window.keyboard_state.held[0] = xx 0;
+        });
+        test("Shift+Left and Shift+Right move the cursor by one grapheme in text with multi-byte characters", #code {
+            TEXT :: "héllo";
+            Case :: struct { key: Key; cursor: s64; expected: s64; }
+            cases :: Case.[
+                .{.ARROW_LEFT,  TEXT.count, 5},
+                .{.ARROW_LEFT,  3,          1},
+                .{.ARROW_RIGHT, 1,          3},
+                .{.ARROW_RIGHT, 5,          TEXT.count},
+            ];
+            window.mouse_state = .{};
+            for cases {
+                selection := Selection_State.{ cursor = it.cursor, selection_anchor = 0 };
+                for frame: 1..2 {
+                    prepare_for_next_frame();
+                    window.keyboard_state.held[0] = .SHIFT_LEFT;
+                    if frame == 2  press(it.key);
+                    scope(use_selection(*selection, text(TEXT)));
+                    layout();
+                }
+                assert(selection.cursor == it.expected,
+                       "% from %: expected the cursor at %, got %", it.key, it.cursor, it.expected, selection.cursor);
+            }
             window.keyboard_state.held[0] = xx 0;
         });
     });

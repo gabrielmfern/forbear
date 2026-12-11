@@ -4708,7 +4708,7 @@ get_node :: () -> *Node {
         return null;
     }
 }
-node_pool_allocator_proc :: (
+more_efficient_pool_allocator_proc :: (
     mode: Allocator_Mode,
     requested_size: s64,
     old_size: s64,
@@ -4745,7 +4745,7 @@ node_pool :: () -> Allocator {
                 pool_slot = it_index;
                 if slot.pool.memory_base == null {
                     init(*slot.pool, 64 * 1024 * 1024);
-                    slot.allocator.proc = node_pool_allocator_proc;
+                    slot.allocator.proc = more_efficient_pool_allocator_proc;
                     slot.allocator.data = *slot.pool;
                 }
                 slot.used = true;
@@ -5121,7 +5121,6 @@ Selection_State :: struct {
     dragging_type: Selection_Dragging_Type;
 };
 // TO-DO: Make use_selection support selecting multiple text nodes instead of just one
-// TO-DO(next): Make use_selection support multiline text.
 use_selection :: (using selection_state: *Selection_State, text_node: s64) -> changed: bool {
     changed := false;
 
@@ -5179,36 +5178,30 @@ use_selection :: (using selection_state: *Selection_State, text_node: s64) -> ch
             // TO-DO: Ctrl+Home/Cmd+Up/Ctrl+End/Cmd+Down
             left := on_key_down(.ARROW_LEFT, true) || on_key_down(.HOME);
             right := on_key_down(.ARROW_RIGHT, true) || on_key_down(.END);
-            if (left || right) && align_with != -1 {
-                align_with = -1;
-            }
             by_word := #ifx OS == .MACOS then alt else ctrl;
             by_line := (#ifx OS == .MACOS then super else false) || on_key_down(.HOME) || on_key_down(.END);
             // TO-DO(bug): In theory, these could be called after the cursor has changed above,
             // which means glyph_index is out of date, which might be a bug.
-            if left {
-                previous: s64;
-                previous = previous_grapheme(previous_text_node, glyph_index);
-                if by_word {
-                    previous = previous_word_boundary(text, shaping_run.glyphs, cursor);
-                }
+            if left || right {
                 if by_line {
-                    previous = current_line_start(previous_text_node, glyph_index);
-                    previous = cursor_from(previous_text_node, previous);
+                    edge := ifx left then
+                        current_line_start(previous_text_node, glyph_index)
+                    else
+                        current_line_end(previous_text_node, glyph_index);
+                    cursor = cursor_from(previous_text_node, edge);
+                } else if by_word {
+                    cursor = ifx left then
+                        previous_word_boundary(text, shaping_run.glyphs, cursor)
+                    else
+                        next_word_boundary(text, shaping_run.glyphs, cursor);
+                } else {
+                    grapheme := ifx left then
+                        previous_grapheme(previous_text_node, glyph_index)
+                    else
+                        next_grapheme(previous_text_node, glyph_index);
+                    cursor = cursor_from(previous_text_node, grapheme);
                 }
-                cursor = previous;
-                changed = true;
-            } else if right {
-                next: s64;
-                next = next_grapheme(previous_text_node, glyph_index);
-                if by_word {
-                    next = next_word_boundary(text, shaping_run.glyphs, cursor);
-                }
-                if by_line {
-                    next = current_line_end(previous_text_node, glyph_index);
-                    next = cursor_from(previous_text_node, next);
-                }
-                cursor = next;
+                align_with = -1;
                 changed = true;
             }
 
@@ -7420,7 +7413,7 @@ frame_arena_allocator_proc :: (
     allocator_data: *void
 ) -> *void {
     frame_arena := cast(*Frame_Arena) allocator_data;
-    return flat_pool_allocator_proc(
+    return more_efficient_pool_allocator_proc(
         mode,
         requested_size,
         old_size,
