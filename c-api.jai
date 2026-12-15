@@ -49,6 +49,7 @@ Math :: #import "Math";
                 options.output_path            = tprint("%.build/", #filepath);
                 // TO-DO: also build a static library
                 options.output_type = .DYNAMIC_LIBRARY;
+                set_optimization(*options, .VERY_OPTIMIZED);
             } else {
                 options.output_type = .NO_OUTPUT;
             }
