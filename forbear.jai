@@ -5148,16 +5148,18 @@ use_selection :: (using selection_state: *Selection_State, text_node: s64) -> ch
         text := shaping_run.text;
 
         shift := is_key_held(.SHIFT_LEFT) || is_key_held(.SHIFT_RIGHT);
-        // TO-DO: we should be using the modifiers parameter for on_key_down so that this is more
+        // TO-DO: We should be using the modifiers parameter for on_key_down so that this is more
         // robust.
         ctrl := is_key_held(.CONTROL_LEFT) || is_key_held(.CONTROL_RIGHT);
         alt := is_key_held(.ALT_LEFT) || is_key_held(.ALT_RIGHT);
         super := is_key_held(.SUPER_LEFT) || is_key_held(.SUPER_RIGHT);
         command := #ifx OS == .MACOS then super else ctrl;
 
+        // TO-DO: We should share this code with the Input component so that it also supports
+        // multiline text.
         if shift && selection_anchor != -1 {
             //
-            // === keyboard movements ===
+            // === keyboard handling ===
             //
             glyph_index := find_glyph_index_at_byte(shaping_run.glyphs, cursor);
 
@@ -5165,8 +5167,9 @@ use_selection :: (using selection_state: *Selection_State, text_node: s64) -> ch
             down := on_key_down(.ARROW_DOWN, true);
             if up || down {
                 if command && OS == .MACOS {
-                    // Command+Up/Command+Down
+                    // Command + Up/Command + Down
                     cursor = ifx up then 0 else text.count;
+                    align_with = -1;
                 } else {
                     if align_with == -1 {
                         align_with = min(glyph_index, positions.count - 1);
@@ -5196,8 +5199,8 @@ use_selection :: (using selection_state: *Selection_State, text_node: s64) -> ch
                     if i == shaping_run.glyphs.count - 1 && down {
                         cursor = text.count;
                     }
-                    changed = true;
                 }
+                changed = true;
             }
 
             if changed {
@@ -5208,22 +5211,27 @@ use_selection :: (using selection_state: *Selection_State, text_node: s64) -> ch
 
             home := on_key_down(.HOME);
             end := on_key_down(.END);
-            left := on_key_down(.ARROW_LEFT, true);
-            right := on_key_down(.ARROW_RIGHT, true);
+            left := on_key_down(.ARROW_LEFT, true) || home;
+            right := on_key_down(.ARROW_RIGHT, true) || end;
             by_word := #ifx OS == .MACOS then alt else ctrl;
             by_line := (#ifx OS == .MACOS then super else false) || home || end;
-            if left || right || home || end {
-                if (OS == .WINDOWS || OS == .LINUX) && (home || end) {
-                    if command {
-                        // ctrl+home/ctrl+end
-                        cursor = ifx home then 0 else text.count;
-                    }
+            if left || right && !command {
+                if (OS == .WINDOWS || OS == .LINUX) && (home || end) && command {
+                    // Control + Home/Control + End
+                    cursor = ifx home then 0 else text.count;
+                    cursor_affinity_upstream = false;
                 } else {
                     if by_line {
+                        // TO-DO: On macOS, shift+command+left then shift+command+right should move
+                        // the selection anchor too. We should confirm if this is also the case on
+                        // Windows/Linux with Home and End.
                         edge := ifx left then
                             current_line_start(previous_text_node, glyph_index, cursor_affinity_upstream)
                         else
                             current_line_end(previous_text_node, glyph_index, cursor_affinity_upstream);
+                        if right {
+                            cursor_affinity_upstream = true;
+                        }
                         cursor = cursor_from(previous_text_node, edge);
                     } else if by_word {
                         cursor = ifx left then
@@ -5231,15 +5239,18 @@ use_selection :: (using selection_state: *Selection_State, text_node: s64) -> ch
                         else
                             next_word_boundary(text, shaping_run.glyphs, cursor);
                     } else {
-                        grapheme := ifx left then
+                        grapheme_index := ifx left then
                             previous_grapheme(previous_text_node, glyph_index)
                         else
                             next_grapheme(previous_text_node, glyph_index);
-                        cursor = cursor_from(previous_text_node, grapheme);
+                        // if right && is_line_last_glyph(previous_text_node, grapheme_index) {
+                        //     cursor_affinity_upstream ==
+                        // }
+                        cursor = cursor_from(previous_text_node, grapheme_index);
                     }
-                    align_with = -1;
-                    changed = true;
                 }
+                align_with = -1;
+                changed = true;
             }
 
             if command && on_key_down(.A) {
@@ -5250,78 +5261,83 @@ use_selection :: (using selection_state: *Selection_State, text_node: s64) -> ch
             }
         }
 
-        cursor_closest_to_mouse := find_grapheme_closest_to(
-            previous_text_node,
-            get_mouse_position()
-        );
-        if on_mouse_down() {
-            dragging_origin = find_grapheme_closest_to(
-                previous_text_node,
-                get_press_position()
-            );
-            if get_press_count() == {
-                case 3; dragging_type = .LINE;
-                case 2; dragging_type = .WORD;
-                case; dragging_type = .GRAPHEME;
-            }
-        }
         dragging := is_dragging(.LEFT);
-        clicked := on_click(movement_threshold = true);
-        if dragging || clicked {
-            align_with = -1;
-        }
-        dragging_target := ifx dragging then cursor_closest_to_mouse else dragging_origin;
-        if     (dragging || (clicked && dragging_type != .GRAPHEME))
-            && dragging_origin != -1
-            && dragging_target != -1 {
-            origin_start := dragging_origin;
-            origin_end := dragging_origin;
-            start := dragging_target;
-            end := dragging_target;
-            if dragging_type == {
-                case .WORD;
-                    origin_start, origin_end = word_surrounding(
-                        text,
-                        shaping_run.glyphs,
-                        dragging_origin
-                    );
-                    start, end = word_surrounding(
-                        text,
-                        shaping_run.glyphs,
-                        dragging_target
-                    );
-                case .LINE;
-                    origin_start, origin_end = line_surrounding(
-                        previous_text_node,
-                        dragging_origin,
-                        cursor_affinity_upstream
-                    );
-                    start, end = line_surrounding(
-                        previous_text_node,
-                        dragging_target,
-                        cursor_affinity_upstream
-                    );
+        {
+            //
+            // === mouse handling ===
+            //
+            cursor_closest_to_mouse := find_grapheme_closest_to(
+                previous_text_node,
+                get_mouse_position()
+            );
+            if on_mouse_down() {
+                dragging_origin = find_grapheme_closest_to(
+                    previous_text_node,
+                    get_press_position()
+                );
+                if get_press_count() == {
+                    case 3; dragging_type = .LINE;
+                    case 2; dragging_type = .WORD;
+                    case; dragging_type = .GRAPHEME;
+                }
             }
-            backward := start < origin_start
-                     || (   start == origin_start
-                         && dragging_origin - origin_start <= origin_end - dragging_origin);
-            if backward {
-                selection_anchor = origin_end;
-                cursor = start;
-            } else {
-                selection_anchor = origin_start;
-                cursor = end;
+            clicked := on_click(movement_threshold = true);
+            if dragging || clicked {
+                align_with = -1;
             }
-            changed = true;
-        } else if clicked && dragging_type == .GRAPHEME {
-            if !shift {
-                selection_anchor = -1;
-            } else if selection_anchor == -1 {
-                selection_anchor = cursor;
-            }
-            if cursor_closest_to_mouse != -1 {
-                cursor = cursor_closest_to_mouse;
+            dragging_target := ifx dragging then cursor_closest_to_mouse else dragging_origin;
+            if     (dragging || (clicked && dragging_type != .GRAPHEME))
+                && dragging_origin != -1
+                && dragging_target != -1 {
+                origin_start := dragging_origin;
+                origin_end := dragging_origin;
+                start := dragging_target;
+                end := dragging_target;
+                if dragging_type == {
+                    case .WORD;
+                        origin_start, origin_end = word_surrounding(
+                            text,
+                            shaping_run.glyphs,
+                            dragging_origin
+                        );
+                        start, end = word_surrounding(
+                            text,
+                            shaping_run.glyphs,
+                            dragging_target
+                        );
+                    case .LINE;
+                        origin_start, origin_end = line_surrounding(
+                            previous_text_node,
+                            dragging_origin,
+                            cursor_affinity_upstream
+                        );
+                        start, end = line_surrounding(
+                            previous_text_node,
+                            dragging_target,
+                            cursor_affinity_upstream
+                        );
+                }
+                backward := start < origin_start
+                         || (   start == origin_start
+                             && dragging_origin - origin_start <= origin_end - dragging_origin);
+                if backward {
+                    selection_anchor = origin_end;
+                    cursor = start;
+                } else {
+                    selection_anchor = origin_start;
+                    cursor = end;
+                }
                 changed = true;
+            } else if clicked && dragging_type == .GRAPHEME {
+                if !shift {
+                    selection_anchor = -1;
+                } else if selection_anchor == -1 {
+                    selection_anchor = cursor;
+                }
+                if cursor_closest_to_mouse != -1 {
+                    cursor = cursor_closest_to_mouse;
+                    changed = true;
+                }
             }
         }
         if cursor < 0 || cursor > text.count {
