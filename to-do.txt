@@ -7,14 +7,14 @@ TO-DOs:
 - Colorful fonts rendering;
 - Subpixel text rendering;
 - Support mixing nodes and text in shaping(or wrapping?) runs;
-- Create Twitch/YouTube chat viewer using the JavaScript adapter and C in the backend;
-- Primitives that allow handling focus;
-- Handle nested scrolling containers;
 - JavaScript adapter completion:
     - Support state;
     - Support fonts;
     - Add missing utilities; and
     - Add it to the quickstart, and code samples;
+- Create Twitch/YouTube chat viewer using the JavaScript adapter and C in the backend;
+- Primitives that allow handling focus;
+- Handle nested scrolling containers;
 - Windowing completion:
     - Handle the menu bar protocol in Wayland, and render the Gnome menu bar; and
     - API to set the window to full screen and not; and
@@ -83,10 +83,10 @@ Big problems that I don't have an answer to:
     - Easily virtualize text that all fit in the same wrapping run.
 
 Possible programs I can make with forbear next:
-- Merged Twitch and YouTube chat viewer;
 - Program that intakes a website with an article, removes all fluff and makes all readable in a
   consistent way, and then adds in ways for you to add notes, highlight, and add summaries while you
   read;
+- Merged Twitch and YouTube chat viewer;
 - A simple plotting program like Desmos;
 - Daily to-do list program based on // TO-DO: comments and to-do files;
 - Program to create slides, or library based on forbear to do so where you define the slides through
