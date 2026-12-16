@@ -4981,9 +4981,12 @@ previous_grapheme :: (node: *Node, glyph_index: s64) -> s64 {
     return previous;
 }
 next_grapheme :: (node: *Node, glyph_index: s64) -> s64 {
-    next := min(glyph_index + 1, node.shaping_run.glyphs.count);
-    while  next < node.shaping_run.glyphs.count
-        && !starts_grapheme(node.shaping_run.glyphs[next]) {
+    glyphs := node.shaping_run.glyphs;
+    next := min(glyph_index + 1, glyphs.count);
+    while  next < glyphs.count
+        && (   !starts_grapheme(glyphs[next])
+            // It can happen that glyphs get clustered to the same text index position during shaping.
+            || glyphs[next].text_index == glyphs[glyph_index].text_index) {
         next += 1;
     }
     return next;
