@@ -5061,7 +5061,7 @@ next_word_boundary :: (text: string, glyphs: []Glyph, cursor: s64) -> s64 {
     if glyph_index < glyphs.count {
         return glyphs[glyph_index].text_index;
     } else if glyph_index > 0 {
-        return peek(glyphs).text_index + peek(glyphs).byte_count;
+        return text.count;
     } else {
         return 0;
     }
@@ -5094,7 +5094,7 @@ find_grapheme_closest_to :: (node: *Node, position: Vector2) -> s64 {
                     x_distance = Math.abs(right_edge - position.x);
                     if x_distance < closest_distance {
                         closest_distance = x_distance;
-                        cursor = glyph.text_index + glyph.byte_count;
+                        cursor = node.shaping_run.text.count;
                     }
                 }
             }
@@ -7241,7 +7241,6 @@ Glyph :: struct {
     index: s32;
     text_index: s32;
     break_flags: Break_Flags;
-    byte_count: s32;
 
     // All of these are in points units, that means they do not account for the font size, but they
     // do account for the font weight.
@@ -7425,7 +7424,6 @@ shape_text :: (style: Complete_Style, text: string) -> Shaping_Run {
             glyph.advance = advance;
             glyph.offset = offset;
             glyph.text_index = xx shape_codepoint.UserId;
-            glyph.byte_count = kbts_EncodeUtf8(shape_codepoint.Codepoint).EncodedLength;
             glyph.break_flags = xx shape_codepoint.BreakFlags;
             array_add(*shaping_run.glyphs, glyph);
 
