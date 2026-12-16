@@ -8869,5 +8869,11 @@ prepare_for_next_frame :: () {
         table_ensure_space(*shaping_tables[1 - frame % 2], shaping_tables[frame % 2].count);
     }
 
+    assert(
+        parent_index == -1,
+        "frame % ended with parent_index %, something was left open",
+        frame,
+        parent_index
+    );
     frame += 1;
 }
