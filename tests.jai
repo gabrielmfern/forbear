@@ -528,11 +528,11 @@ main :: () {
         Selectable_Text :: (selection: *Selection_State, content: string) -> bool {
             return scope("Seletable_Text_Testing", use_selection(selection, text(content)));
         }
-        // TO-DO: Test each operating system's bindings without having to run these in the other
-        // operating systems.
         test("command + a", #code {
             selection := Selection_State.{ cursor = 4, selection_anchor = -1 };
             text := "hello\nworld";
+            // TO-DO: Test each operating system's bindings without having to run these in the other
+            // operating systems.
             #if OS == .MACOS {
                 hold(Key.SHIFT_LEFT, Key.COMMAND_LEFT);
             } else if OS == .WINDOWS || OS == .LINUX {
@@ -556,7 +556,7 @@ main :: () {
             });
         });
         describe("keyboard navigation by grapehemes", #code {
-            grapheme_arrows_case :: (description: string, text: string, grapheme_indices: []s64) {
+            grapheme_navigation_case :: (description: string, text: string, grapheme_indices: []s64) {
                 test(description, #code {
                     selection := Selection_State.{ cursor = text.count, selection_anchor = text.count };
                     hold(Key.SHIFT_LEFT);
@@ -611,21 +611,21 @@ main :: () {
                 });
             }
 
-            grapheme_arrows_case("Latin, precomposed é", "héllo", s64.[0, 1, 3, 4, 5, 6]);
-            grapheme_arrows_case("Latin, e + combining acute", "he\u0301llo", s64.[0, 1, 4, 5, 6, 7]);
-            grapheme_arrows_case("Latin, stacked combining marks", "ạ́b", s64.[0, 5, 6]);
-            grapheme_arrows_case("CRLF is one grapheme", "a\r\nb", s64.[0, 1, 3, 4]);
+            grapheme_navigation_case("Latin, precomposed é", "héllo", s64.[0, 1, 3, 4, 5, 6]);
+            grapheme_navigation_case("Latin, e + combining acute", "he\u0301llo", s64.[0, 1, 4, 5, 6, 7]);
+            grapheme_navigation_case("Latin, stacked combining marks", "ạ́b", s64.[0, 5, 6]);
+            grapheme_navigation_case("CRLF is one grapheme", "a\r\nb", s64.[0, 1, 3, 4]);
             context.forbear.base_style.font = *noto_sans_jp;
             context.forbear.base_style.language = .CHINESE_SIMPLIFIED;
             context.forbear.base_style.text_direction = .LEFT_TO_RIGHT;
-            grapheme_arrows_case("Chinese", "你好世界", s64.[0, 3, 6, 9, 12]);
+            grapheme_navigation_case("Chinese", "你好世界", s64.[0, 3, 6, 9, 12]);
             context.forbear.base_style.language = .JAPANESE;
-            grapheme_arrows_case("Japanese, か + combining dakuten", "\u304B\u3099な", s64.[0, 6, 9]);
+            grapheme_navigation_case("Japanese, か + combining dakuten", "\u304B\u3099な", s64.[0, 6, 9]);
             context.forbear.base_style.font = *noto_sans_kr;
             context.forbear.base_style.language = .KOREAN;
             context.forbear.base_style.text_direction = .LEFT_TO_RIGHT;
-            grapheme_arrows_case("Korean, precomposed", "한국어", s64.[0, 3, 6, 9]);
-            grapheme_arrows_case("Korean, decomposed jamo", "\u1100\u1161\u11A8\u1102\u1161", s64.[0, 9, 15]);
+            grapheme_navigation_case("Korean, precomposed", "한국어", s64.[0, 3, 6, 9]);
+            grapheme_navigation_case("Korean, decomposed jamo", "\u1100\u1161\u11A8\u1102\u1161", s64.[0, 9, 15]);
             // TO-DO: Once we support right to left text properly, we shuold bring these back.
             // context.forbear.base_style.font = *noto_sans_arabic;
             // context.forbear.base_style.language = .ARABIC;
@@ -636,39 +636,128 @@ main :: () {
             // context.forbear.base_style.language = .HEBREW;
             // context.forbear.base_style.text_direction = .RIGHT_TO_LEFT;
             // grapheme_arrows_case("Hebrew with niqqud", "שָׁלוֹם", s64.[0, 6, 8, 12, 14]);
-            // context.forbear.base_style.font = *noto_sans_devanagari;
-            // context.forbear.base_style.language = .HINDI;
+            context.forbear.base_style.font = *noto_sans_devanagari;
+            context.forbear.base_style.language = .HINDI;
             context.forbear.base_style.text_direction = .LEFT_TO_RIGHT;
-            grapheme_arrows_case("Devanagari conjuncts", "नमस्ते", s64.[0, 3, 6, 18]);
+            grapheme_navigation_case("Devanagari conjuncts", "नमस्ते", s64.[0, 3, 6, 18]);
             context.forbear.base_style.font = *noto_sans_thai;
             context.forbear.base_style.language = .THAI;
             context.forbear.base_style.text_direction = .LEFT_TO_RIGHT;
-            grapheme_arrows_case("Thai with stacked marks", "ที่นี่", s64.[0, 9, 18]);
+            grapheme_navigation_case("Thai with stacked marks", "ที่นี่", s64.[0, 9, 18]);
             context.forbear.base_style.font = *noto_emoji;
             context.forbear.base_style.language = .DONT_KNOW;
             context.forbear.base_style.text_direction = .LEFT_TO_RIGHT;
-            grapheme_arrows_case("Emoji, skin tone", "a👍🏽b", s64.[0, 1, 9, 10]);
-            grapheme_arrows_case("Emoji, ZWJ family", "a👨‍👩‍👧b", s64.[0, 1, 19, 20]);
-            grapheme_arrows_case("Emoji, flag", "a🇧🇷b", s64.[0, 1, 9, 10]);
-            grapheme_arrows_case("Emoji, keycap", "a1️⃣b", s64.[0, 1, 8, 9]);
+            grapheme_navigation_case("Emoji, skin tone", "a👍🏽b", s64.[0, 1, 9, 10]);
+            grapheme_navigation_case("Emoji, ZWJ family", "a👨‍👩‍👧b", s64.[0, 1, 19, 20]);
+            grapheme_navigation_case("Emoji, flag", "a🇧🇷b", s64.[0, 1, 9, 10]);
+            grapheme_navigation_case("Emoji, keycap", "a1️⃣b", s64.[0, 1, 8, 9]);
             context.forbear.base_style.font = *inter;
             context.forbear.base_style.language = .DONT_KNOW;
             context.forbear.base_style.text_direction = .DONT_KNOW;
         });
-        // test("option arrow left/right move by words", #code {
-        //     #if OS == .MACOS {
-        //         hold(Key.SHIFT_LEFT, Key.OPTION_LEFT);
-        //     } else if OS == .WINDOWS || OS == .LINUX {
-        //         hold(Key.SHIFT_LEFT, Key.CONTROL_LEFT);
-        //     }
-        // });
+        describe("option arrow left/right move by words", #code {
+            word_navigation_case :: (description: string, text: string, word_starts: []s64, word_ends: []s64) {
+                test(description, #code {
+                    selection := Selection_State.{ cursor = text.count, selection_anchor = text.count };
+                    // TO-DO: Test each operating system's bindings without having to run these in
+                    // the other operating systems.
+                    #if OS == .MACOS {
+                        hold(Key.SHIFT_LEFT, Key.OPTION_LEFT);
+                    } else if OS == .WINDOWS || OS == .LINUX {
+                        hold(Key.SHIFT_LEFT, Key.CONTROL_LEFT);
+                    }
+                    frame(#code {
+                        Selectable_Text(*selection, text);
+                    });
+                    i := word_starts.count - 1;
+                    while selection.cursor > 0 && i >= 0 {
+                        frame(#code {
+                            assert(
+                                selection.cursor == word_starts[i],
+                                "wrongly moved to % whereas we expected %",
+                                selection.cursor,
+                                word_starts[i]
+                            );
+
+                            press(Key.ARROW_LEFT);
+                            Selectable_Text(*selection, text);
+                            assert(
+                                selection.cursor == word_starts[i - 1],
+                                "wrongly moved to % whereas we expected %",
+                                selection.cursor,
+                                word_starts[i - 1]
+                            );
+                        });
+                        i -= 1;
+                    }
+                    assert(i == 0);
+
+                    i = 0;
+                    while selection.cursor < text.count && i < word_ends.count {
+                        frame(#code {
+                            assert(
+                                selection.cursor == word_ends[i],
+                                "wrongly moved to % whereas we expected %",
+                                selection.cursor,
+                                word_ends[i]
+                            );
+
+                            press(Key.ARROW_RIGHT);
+                            Selectable_Text(*selection, text);
+                            assert(
+                                selection.cursor == word_ends[i + 1],
+                                "wrongly moved to % whereas we expected %",
+                                selection.cursor,
+                                word_ends[i + 1]
+                            );
+                        });
+                        i += 1;
+                    }
+                    assert(i == word_ends.count - 1);
+                });
+            }
+
+            word_navigation_case("Latin", "hello world", s64.[0, 6, 11], s64.[0, 5, 11]);
+            word_navigation_case("Latin, precomposed accents", "café crème", s64.[0, 6, 12], s64.[0, 5, 12]);
+            word_navigation_case("Latin, combining accents", "cafe\u0301 cre\u0300me", s64.[0, 7, 14], s64.[0, 6, 14]);
+            word_navigation_case("Latin, several spaces", "hello   world", s64.[0, 8, 13], s64.[0, 5, 13]);
+            word_navigation_case("Latin, apostrophe inside a word", "don't stop", s64.[0, 6, 10], s64.[0, 5, 10]);
+            context.forbear.base_style.font = *noto_sans_jp;
+            context.forbear.base_style.language = .CHINESE_SIMPLIFIED;
+            context.forbear.base_style.text_direction = .LEFT_TO_RIGHT;
+            word_navigation_case("Chinese, every ideograph is a word", "你好世界", s64.[0, 3, 6, 9, 12], s64.[0, 3, 6, 9, 12]);
+            context.forbear.base_style.language = .JAPANESE;
+            word_navigation_case("Japanese, katakana run is one word", "東京タワー", s64.[0, 3, 6, 15], s64.[0, 3, 6, 15]);
+            context.forbear.base_style.font = *noto_sans_kr;
+            context.forbear.base_style.language = .KOREAN;
+            context.forbear.base_style.text_direction = .LEFT_TO_RIGHT;
+            word_navigation_case("Korean, precomposed", "안녕 세계", s64.[0, 7, 13], s64.[0, 6, 13]);
+            word_navigation_case("Korean, decomposed jamo", "\u1100\u1161\u11A8 \u1102\u1161", s64.[0, 10, 16], s64.[0, 9, 16]);
+            // TO-DO: Once we support right to left text properly, we shuold bring these back.
+            // context.forbear.base_style.font = *noto_sans_arabic;
+            // context.forbear.base_style.language = .ARABIC;
+            // context.forbear.base_style.text_direction = .RIGHT_TO_LEFT;
+            // word_navigation_case("Arabic", "مرحبا بالعالم", s64.[0, 11, 25], s64.[0, 10, 25]);
+            // context.forbear.base_style.font = *noto_sans_hebrew;
+            // context.forbear.base_style.language = .HEBREW;
+            // context.forbear.base_style.text_direction = .RIGHT_TO_LEFT;
+            // word_navigation_case("Hebrew with niqqud", "שָׁלוֹם עוֹלָם", s64.[0, 15, 27], s64.[0, 14, 27]);
+            context.forbear.base_style.font = *noto_sans_devanagari;
+            context.forbear.base_style.language = .HINDI;
+            context.forbear.base_style.text_direction = .LEFT_TO_RIGHT;
+            word_navigation_case("Devanagari", "नमस्ते दुनिया", s64.[0, 19, 37], s64.[0, 18, 37]);
+            context.forbear.base_style.font = *noto_emoji;
+            context.forbear.base_style.language = .DONT_KNOW;
+            context.forbear.base_style.text_direction = .LEFT_TO_RIGHT;
+            word_navigation_case("Emoji between words", "hi 👋 there", s64.[0, 3, 8, 13], s64.[0, 2, 7, 13]);
+            word_navigation_case("Emoji, ZWJ family between words", "hi 👨‍👩‍👧 there", s64.[0, 3, 22, 27], s64.[0, 2, 21, 27]);
+            context.forbear.base_style.font = *inter;
+            context.forbear.base_style.language = .DONT_KNOW;
+            context.forbear.base_style.text_direction = .DONT_KNOW;
+
+        });
         /*
         cases that we need to test:
-        - command+a/control+a should select all text;
-        - arrow left, arrow right should move by graphemes and handles accents/arabic/chinese
-          properly;
-        - option arrow left, option arrow right should navigate by words on macOS;
-        - control arrow left, control arrow right should navigate by words on Windows/Linux;
         - command arrow up, command arrow down ensuring it goes to the start and end of the text;
         - ctrl home, ctrl end doing the same as the above in Windows and Linux;
         - command arrow left, command arrow right ensuring it doesn't leave the line;
