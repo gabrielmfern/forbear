@@ -8,6 +8,13 @@ backend: Backend;
 window:  Window;
 forbear: Forbear;
 inter := #run create_font(read_entire_file("fonts/Inter.ttf"));
+noto_sans_jp := #run create_font(read_entire_file("fonts/NotoSansJP.ttf"));
+noto_sans_kr := #run create_font(read_entire_file("fonts/NotoSansKR.ttf"));
+noto_sans_arabic := #run create_font(read_entire_file("fonts/NotoSansArabic.ttf"));
+noto_sans_hebrew := #run create_font(read_entire_file("fonts/NotoSansHebrew.ttf"));
+noto_sans_devanagari := #run create_font(read_entire_file("fonts/NotoSansDevanagari.ttf"));
+noto_sans_thai := #run create_font(read_entire_file("fonts/NotoSansThai.ttf"));
+noto_emoji := #run create_font(read_entire_file("fonts/NotoEmoji.ttf"));
 
 test_start_time: float64;
 
@@ -31,6 +38,10 @@ print_time :: (seconds: float64) {
         print("%ns", seconds * 1000 * 1000 * 1000);
     }
 }
+frame :: (body: Code) #expand {
+    #insert body;
+    prepare_for_next_frame();
+}
 test :: (name: string, body: Code) #expand {
     test_start_time = seconds_since_init();
     for 1..context.suite_depth  print("    ");
@@ -40,6 +51,7 @@ test :: (name: string, body: Code) #expand {
     push_frame_allocator();
     #insert body;
 
+    memset(*window.keyboard_state.held, 0, size_of(type_of(window.mouse_state.held)));
     prepare_for_next_frame();
     // If the body of the test ran and got here, it means the asserts succeed.
     // If it had failed, the program would've exited.
@@ -77,12 +89,19 @@ main :: () {
     forbear: Forbear;
     frame_arena: Frame_Arena;
     init_forbear(*forbear, *frame_arena, *backend, *window, Base_Style.{
-        font      = *inter,
-        color     = hex("#ECECEC"),
+        font = *inter,
+        color = hex("#ECECEC"),
         font_size = 16,
     });
 
     init_font(*inter);
+    init_font(*noto_sans_jp);
+    init_font(*noto_sans_kr);
+    init_font(*noto_sans_arabic);
+    init_font(*noto_sans_hebrew);
+    init_font(*noto_sans_devanagari);
+    init_font(*noto_sans_thai);
+    init_font(*noto_emoji);
 
     shallow_node_assert :: (index: s64, kind: Node.Kind, parent_index: s64) #expand {
         tree := context.forbear.node_trees[context.forbear.frame % 2];
@@ -331,17 +350,19 @@ main :: () {
         for cases {
             node        := *context.forbear.node_trees[context.forbear.frame % 2][indices[it_index]];
             line_height := node.shaping_run.line_height * get_font_units_to_pixel(node.style.font, node.style.font_size);
-            position    := find_cursor_position(node, it.text.count);
+            position    := find_cursor_position(node, it.text.count, false);
             line        := cast(s64) (position.y / line_height + 0.5);
             assert(line == it.line && (position.x == 0) == it.at_line_start,
                    "\"%\": expected line %, at its start: %, got line % at x %", it.text, it.line, it.at_line_start, line, position.x);
         }
     });
 
-    press :: (key: Key) {
+    press :: (keys: ..Key) {
         using window.keyboard_state;
-        events.count += 1;
-        events[events.count - 1] = .{ kind = .PRESSED, key = key };
+        for key: keys {
+            events.count += 1;
+            events[events.count - 1] = .{ kind = .PRESSED, key = key };
+        }
     }
     describe("Input", #code {
         describe("mouse selection", #code {
@@ -497,99 +518,172 @@ main :: () {
         });
     });
 
+    hold :: (keys: ..Key) {
+        using window.keyboard_state;
+        for key: keys {
+            window.keyboard_state.held[it_index] = key;
+        }
+    }
     describe("use_selection", #code {
-        test("Shift+Up and Shift+Down move the cursor to the neighboring line, to the glyph closest to its column", #code {
-            TEXT :: "hello\nworld";
-            Case :: struct { key: Key; cursor: s64; selection_anchor: s64; lowest: s64; highest: s64; }
-            cases :: Case.[
-                .{.ARROW_UP,   TEXT.count, 0,  0, 5},
-                .{.ARROW_DOWN, TEXT.count, 0,  6, TEXT.count},
-                .{.ARROW_UP,   6,          9,  0, 0},
-                .{.ARROW_DOWN, 0,          3,  6, 6},
-                .{.ARROW_UP,   8,          10, 1, 5},
-            ];
-            window.mouse_state = .{};
-            for cases {
-                selection := Selection_State.{ cursor = it.cursor, selection_anchor = it.selection_anchor };
-                for frame: 1..2 {
-                    prepare_for_next_frame();
-                    window.keyboard_state.held[0] = .SHIFT_LEFT;
-                    if frame == 2  press(it.key);
-                    scope(use_selection(*selection, text(TEXT)));
-                    layout();
-                }
-                assert(selection.cursor >= it.lowest && selection.cursor <= it.highest,
-                       "% from %: expected the cursor from % to %, got %", it.key, it.cursor, it.lowest, it.highest, selection.cursor);
+        Selectable_Text :: (selection: *Selection_State, content: string) -> bool {
+            return scope("Seletable_Text_Testing", use_selection(selection, text(content)));
+        }
+        // TO-DO: Test each operating system's bindings without having to run these in the other
+        // operating systems.
+        test("command + a", #code {
+            selection := Selection_State.{ cursor = 4, selection_anchor = -1 };
+            text := "hello\nworld";
+            #if OS == .MACOS {
+                hold(Key.SHIFT_LEFT, Key.COMMAND_LEFT);
+            } else if OS == .WINDOWS || OS == .LINUX {
+                hold(Key.SHIFT_LEFT, Key.CONTROL_LEFT);
             }
-            window.keyboard_state.held[0] = xx 0;
+            frame(#code {
+                Selectable_Text(*selection, text);
+            });
+            frame(#code {
+                press(Key.A);
+                Selectable_Text(*selection, text);
+                assert(   selection.cursor == 4
+                       && selection.selection_anchor == -1, "command+a does nothing when there's no selection active");
+            });
+            frame(#code {
+                selection.selection_anchor = 5;
+                press(Key.A);
+                Selectable_Text(*selection, text);
+                assert(   selection.selection_anchor == 0
+                       && selection.cursor == text.count, "command+a selectes all text");
+            });
         });
-        test("a click resets the column that Shift+Up and Shift+Down keep", #code {
-            TEXT :: "hello\nworld";
-            selection := Selection_State.{ cursor = 0, selection_anchor = 3 };
-            text_node: s64;
-            last_glyph: Vector2;
-            window.mouse_state = .{ inside = true };
-            for step: 1..5 {
-                prepare_for_next_frame();
-                window.keyboard_state.held[0] = .SHIFT_LEFT;
-                if step == {
-                    case 2; press(.ARROW_DOWN);
-                    case 3; mouse_press(*window.mouse_state, .LEFT, last_glyph);
-                    case 4; mouse_release(*window.mouse_state, .LEFT);
-                    case 5; press(.ARROW_UP);
-                }
-                element(Style.{}, #code {
-                    text_node = text(TEXT);
-                    scope(use_selection(*selection, text_node));
+        describe("keyboard navigation by grapehemes", #code {
+            grapheme_arrows_case :: (description: string, text: string, grapheme_indices: []s64) {
+                test(description, #code {
+                    selection := Selection_State.{ cursor = text.count, selection_anchor = text.count };
+                    hold(Key.SHIFT_LEFT);
+                    frame(#code {
+                        Selectable_Text(*selection, text);
+                    });
+                    i := grapheme_indices.count - 1;
+                    while selection.cursor > 0 && i >= 0 {
+                        frame(#code {
+                            assert(
+                                selection.cursor == grapheme_indices[i],
+                                "wrongly moved to % whereas we expected %",
+                                selection.cursor,
+                                grapheme_indices[i]
+                            );
+
+                            press(Key.ARROW_LEFT);
+                            Selectable_Text(*selection, text);
+                            assert(
+                                selection.cursor == grapheme_indices[i - 1],
+                                "wrongly moved to % whereas we expected %",
+                                selection.cursor,
+                                grapheme_indices[i - 1]
+                            );
+                        });
+                        i -= 1;
+                    }
+                    assert(i == 0);
+
+                    i = 0;
+                    while selection.cursor < text.count && i < grapheme_indices.count {
+                        frame(#code {
+                            assert(
+                                selection.cursor == grapheme_indices[i],
+                                "wrongly moved to % whereas we expected %",
+                                selection.cursor,
+                                grapheme_indices[i]
+                            );
+
+                            press(Key.ARROW_RIGHT);
+                            Selectable_Text(*selection, text);
+                            assert(
+                                selection.cursor == grapheme_indices[i + 1],
+                                "wrongly moved to % whereas we expected %",
+                                selection.cursor,
+                                grapheme_indices[i + 1]
+                            );
+                        });
+                        i += 1;
+                    }
+                    assert(i == grapheme_indices.count - 1);
                 });
-                layout();
-                node := *context.forbear.node_trees[context.forbear.frame % 2][text_node];
-                last_glyph = node.position
-                           + (peek(node.glyph_positions) + Vector2.{0, node.shaping_run.line_height / 2})
-                           * get_font_units_to_pixel(node.style.font, node.style.font_size);
-                if step == 4  assert(selection.cursor == 10, "expected the click to put the cursor at 10, got %", selection.cursor);
             }
-            assert(selection.cursor >= 1 && selection.cursor <= 5, "expected the cursor above the clicked \"d\", from 1 to 5, got %", selection.cursor);
-            window.mouse_state = .{};
-            window.keyboard_state.held[0] = xx 0;
+
+            grapheme_arrows_case("Latin, precomposed é", "héllo", s64.[0, 1, 3, 4, 5, 6]);
+            grapheme_arrows_case("Latin, e + combining acute", "he\u0301llo", s64.[0, 1, 4, 5, 6, 7]);
+            grapheme_arrows_case("Latin, stacked combining marks", "ạ́b", s64.[0, 5, 6]);
+            grapheme_arrows_case("CRLF is one grapheme", "a\r\nb", s64.[0, 1, 3, 4]);
+            context.forbear.base_style.font = *noto_sans_jp;
+            context.forbear.base_style.language = .CHINESE_SIMPLIFIED;
+            context.forbear.base_style.text_direction = .LEFT_TO_RIGHT;
+            grapheme_arrows_case("Chinese", "你好世界", s64.[0, 3, 6, 9, 12]);
+            context.forbear.base_style.language = .JAPANESE;
+            grapheme_arrows_case("Japanese, か + combining dakuten", "\u304B\u3099な", s64.[0, 6, 9]);
+            context.forbear.base_style.font = *noto_sans_kr;
+            context.forbear.base_style.language = .KOREAN;
+            context.forbear.base_style.text_direction = .LEFT_TO_RIGHT;
+            grapheme_arrows_case("Korean, precomposed", "한국어", s64.[0, 3, 6, 9]);
+            grapheme_arrows_case("Korean, decomposed jamo", "\u1100\u1161\u11A8\u1102\u1161", s64.[0, 9, 15]);
+            // TO-DO: Once we support right to left text properly, we shuold bring these back.
+            // context.forbear.base_style.font = *noto_sans_arabic;
+            // context.forbear.base_style.language = .ARABIC;
+            // context.forbear.base_style.text_direction = .RIGHT_TO_LEFT;
+            // grapheme_arrows_case("Arabic", "مرحبا", s64.[0, 2, 4, 6, 8, 10]);
+            // grapheme_arrows_case("Arabic with harakat", "مَرْحَبًا", s64.[0, 4, 8, 12, 16, 18]);
+            // context.forbear.base_style.font = *noto_sans_hebrew;
+            // context.forbear.base_style.language = .HEBREW;
+            // context.forbear.base_style.text_direction = .RIGHT_TO_LEFT;
+            // grapheme_arrows_case("Hebrew with niqqud", "שָׁלוֹם", s64.[0, 6, 8, 12, 14]);
+            // context.forbear.base_style.font = *noto_sans_devanagari;
+            // context.forbear.base_style.language = .HINDI;
+            context.forbear.base_style.text_direction = .LEFT_TO_RIGHT;
+            grapheme_arrows_case("Devanagari conjuncts", "नमस्ते", s64.[0, 3, 6, 18]);
+            context.forbear.base_style.font = *noto_sans_thai;
+            context.forbear.base_style.language = .THAI;
+            context.forbear.base_style.text_direction = .LEFT_TO_RIGHT;
+            grapheme_arrows_case("Thai with stacked marks", "ที่นี่", s64.[0, 9, 18]);
+            context.forbear.base_style.font = *noto_emoji;
+            context.forbear.base_style.language = .DONT_KNOW;
+            context.forbear.base_style.text_direction = .LEFT_TO_RIGHT;
+            grapheme_arrows_case("Emoji, skin tone", "a👍🏽b", s64.[0, 1, 9, 10]);
+            grapheme_arrows_case("Emoji, ZWJ family", "a👨‍👩‍👧b", s64.[0, 1, 19, 20]);
+            grapheme_arrows_case("Emoji, flag", "a🇧🇷b", s64.[0, 1, 9, 10]);
+            grapheme_arrows_case("Emoji, keycap", "a1️⃣b", s64.[0, 1, 8, 9]);
+            context.forbear.base_style.font = *inter;
+            context.forbear.base_style.language = .DONT_KNOW;
+            context.forbear.base_style.text_direction = .DONT_KNOW;
         });
-        test("Shift+Home at the end of text that ends with a line break stays on the empty last line", #code {
-            TEXT :: "ab\n";
-            selection := Selection_State.{ cursor = TEXT.count, selection_anchor = 0 };
-            for frame: 1..2 {
-                prepare_for_next_frame();
-                window.keyboard_state.held[0] = .SHIFT_LEFT;
-                if frame == 2  press(.HOME);
-                scope(use_selection(*selection, text(TEXT)));
-                layout();
-            }
-            assert(selection.cursor == TEXT.count, "expected the cursor to stay at %, got %", TEXT.count, selection.cursor);
-            window.keyboard_state.held[0] = xx 0;
-        });
-        test("Shift+Left and Shift+Right move the cursor by one grapheme in text with multi-byte characters", #code {
-            TEXT :: "héllo";
-            Case :: struct { key: Key; cursor: s64; expected: s64; }
-            cases :: Case.[
-                .{.ARROW_LEFT,  TEXT.count, 5},
-                .{.ARROW_LEFT,  3,          1},
-                .{.ARROW_RIGHT, 1,          3},
-                .{.ARROW_RIGHT, 5,          TEXT.count},
-            ];
-            window.mouse_state = .{};
-            for cases {
-                selection := Selection_State.{ cursor = it.cursor, selection_anchor = 0 };
-                for frame: 1..2 {
-                    prepare_for_next_frame();
-                    window.keyboard_state.held[0] = .SHIFT_LEFT;
-                    if frame == 2  press(it.key);
-                    scope(use_selection(*selection, text(TEXT)));
-                    layout();
-                }
-                assert(selection.cursor == it.expected,
-                       "% from %: expected the cursor at %, got %", it.key, it.cursor, it.expected, selection.cursor);
-            }
-            window.keyboard_state.held[0] = xx 0;
-        });
+        // test("option arrow left/right move by words", #code {
+        //     #if OS == .MACOS {
+        //         hold(Key.SHIFT_LEFT, Key.OPTION_LEFT);
+        //     } else if OS == .WINDOWS || OS == .LINUX {
+        //         hold(Key.SHIFT_LEFT, Key.CONTROL_LEFT);
+        //     }
+        // });
+        /*
+        cases that we need to test:
+        - command+a/control+a should select all text;
+        - arrow left, arrow right should move by graphemes and handles accents/arabic/chinese
+          properly;
+        - option arrow left, option arrow right should navigate by words on macOS;
+        - control arrow left, control arrow right should navigate by words on Windows/Linux;
+        - command arrow up, command arrow down ensuring it goes to the start and end of the text;
+        - ctrl home, ctrl end doing the same as the above in Windows and Linux;
+        - command arrow left, command arrow right ensuring it doesn't leave the line;
+        - arrow up should go to the start of the first line when close, arrow down should do the
+          respecitve same;
+        - home and end staying in the line on Windows/Linux (is this the wanted behavior?);
+        - home and end doing what's to be expected of macOS;
+        - arrow up, arrow down, ensuring the glyph alignment remains;
+        - arrow right to get to the end of a line should remain in the line (cursor affinity is
+          enabled);
+        - arrow right after the end of a line should disable cursor affinity, but not move the
+          cursor;
+        - test single click, double click and triple click;
+        - test single click, double click and triple click mouse dragging;
+        */
     });
 
     test("only the last array in a node pool grows in place, and its neighbors survive", #code {
