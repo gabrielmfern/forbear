@@ -6248,6 +6248,10 @@ Key :: enum u32 {
     VOLUME_UP; VOLUME_DOWN; VOLUME_MUTE;
     CONTEXT_MENU;
     HELP;
+    OPTION_LEFT :: ALT_LEFT;
+    OPTION_RIGHT :: ALT_RIGHT;
+    COMMAND_LEFT :: SUPER_LEFT;
+    COMMAND_RIGHT :: SUPER_RIGHT;
 }
 MOUSE_BUTTON_COUNT :: #run enum_highest_value(Mouse_Button) + 1;
 Mouse_Button :: enum {
