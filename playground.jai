@@ -109,7 +109,7 @@ main :: () {
     }
     init_window(*backend, *window, 800, 600, "playground");
 
-    inter := #run create_font(read_entire_file(tprint("%Inter.ttf", #filepath)));
+    inter := #run create_font(read_entire_file(tprint("%fonts/Inter.ttf", #filepath)));
 
     forbear: Forbear;
     frame_arena: Frame_Arena;

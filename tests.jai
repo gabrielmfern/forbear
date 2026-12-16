@@ -7,7 +7,7 @@ BUILD_FLAGS :: "-output_path .build";
 backend: Backend;
 window:  Window;
 forbear: Forbear;
-inter := #run create_font(read_entire_file("Inter.ttf"));
+inter := #run create_font(read_entire_file("fonts/Inter.ttf"));
 
 test_start_time: float64;
 
