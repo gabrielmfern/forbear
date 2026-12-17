@@ -534,35 +534,82 @@ main :: () {
             $bindings_os: Operating_System_Tag
         ) -> bool {
             return scope(
-                "Seletable_Text_Testing",
+                "Selectable_Text_Testing",
                 use_selection(selection, text(content), bindings_os)
             );
         }
+        set_script :: (font: *Font, language: Language) {
+            base_style := *context.forbear.base_style;
+            base_style.font = font;
+            base_style.language = language;
+            base_style.text_direction = .LEFT_TO_RIGHT;
+        }
+        navigation_case :: (
+            description: string,
+            text: string,
+            left_stops: []s64,
+            right_stops: []s64,
+            modifiers: []Key,
+            $bindings_os: Operating_System_Tag
+        ) {
+            test(description, #code {
+                selection := Selection_State.{ cursor = text.count, selection_anchor = text.count };
+                hold(..modifiers);
+                frame(#code {
+                    Selectable_Text(*selection, text, bindings_os);
+                });
+                for < 0..left_stops.count - 2 {
+                    frame(#code {
+                        press(.ARROW_LEFT);
+                        Selectable_Text(*selection, text, bindings_os);
+                        assert(
+                            selection.cursor == left_stops[it],
+                            "arrow left moved to % whereas we expected %",
+                            selection.cursor,
+                            left_stops[it]
+                        );
+                    });
+                }
+                for 1..right_stops.count - 1 {
+                    frame(#code {
+                        press(.ARROW_RIGHT);
+                        Selectable_Text(*selection, text, bindings_os);
+                        assert(
+                            selection.cursor == right_stops[it],
+                            "arrow right moved to % whereas we expected %",
+                            selection.cursor,
+                            right_stops[it]
+                        );
+                    });
+                }
+            });
+        }
         describe("command + a / control + a", #code {
             run :: ($bindings_os: Operating_System_Tag) {
-                test(#run tprint("%", bindings_os), #code {
+                test(tprint("%", bindings_os), #code {
+                    COMMAND :: #ifx bindings_os == .MACOS then Key.COMMAND_LEFT else Key.CONTROL_LEFT;
                     selection := Selection_State.{ cursor = 4, selection_anchor = -1 };
                     text := "hello\nworld";
-                    #if bindings_os == .MACOS {
-                        hold(Key.SHIFT_LEFT, Key.COMMAND_LEFT);
-                    } else {
-                        hold(Key.SHIFT_LEFT, Key.CONTROL_LEFT);
-                    }
+                    hold(.SHIFT_LEFT, COMMAND);
                     frame(#code {
                         Selectable_Text(*selection, text, bindings_os);
                     });
                     frame(#code {
-                        press(Key.A);
+                        press(.A);
                         Selectable_Text(*selection, text, bindings_os);
-                        assert(   selection.cursor == 4
-                               && selection.selection_anchor == -1, "command+a does nothing when there's no selection active");
+                        assert(
+                            selection.cursor == 4 && selection.selection_anchor == -1,
+                            "command+a does nothing when there's no selection active"
+                        );
                     });
                     frame(#code {
                         selection.selection_anchor = 5;
-                        press(Key.A);
+                        press(.A);
                         Selectable_Text(*selection, text, bindings_os);
-                        assert(   selection.selection_anchor == 0
-                               && selection.cursor == text.count, "command+a selectes all text");
+                        assert(
+                            selection.selection_anchor == 0 && selection.cursor == text.count,
+                            "command+a selects all text"
+                        );
                     });
                 });
             }
@@ -571,64 +618,9 @@ main :: () {
             run(.MACOS);
             run(.LINUX);
         });
-        describe("keyboard navigation by grapehemes", #code {
-            grapheme_navigation_case :: (
-                description: string,
-                text: string,
-                grapheme_indices: []s64,
-            ) {
-                test(description, #code {
-                    selection := Selection_State.{ cursor = text.count, selection_anchor = text.count };
-                    hold(Key.SHIFT_LEFT);
-                    frame(#code {
-                        Selectable_Text(*selection, text, OS);
-                    });
-                    i := grapheme_indices.count - 1;
-                    while selection.cursor > 0 && i >= 0 {
-                        frame(#code {
-                            assert(
-                                selection.cursor == grapheme_indices[i],
-                                "wrongly moved to % whereas we expected %",
-                                selection.cursor,
-                                grapheme_indices[i]
-                            );
-
-                            press(Key.ARROW_LEFT);
-                            Selectable_Text(*selection, text, OS);
-                            assert(
-                                selection.cursor == grapheme_indices[i - 1],
-                                "wrongly moved to % whereas we expected %",
-                                selection.cursor,
-                                grapheme_indices[i - 1]
-                            );
-                        });
-                        i -= 1;
-                    }
-                    assert(i == 0);
-
-                    i = 0;
-                    while selection.cursor < text.count && i < grapheme_indices.count {
-                        frame(#code {
-                            assert(
-                                selection.cursor == grapheme_indices[i],
-                                "wrongly moved to % whereas we expected %",
-                                selection.cursor,
-                                grapheme_indices[i]
-                            );
-
-                            press(Key.ARROW_RIGHT);
-                            Selectable_Text(*selection, text, OS);
-                            assert(
-                                selection.cursor == grapheme_indices[i + 1],
-                                "wrongly moved to % whereas we expected %",
-                                selection.cursor,
-                                grapheme_indices[i + 1]
-                            );
-                        });
-                        i += 1;
-                    }
-                    assert(i == grapheme_indices.count - 1);
-                });
+        describe("keyboard navigation by graphemes", #code {
+            grapheme_navigation_case :: (description: string, text: string, stops: []s64) {
+                navigation_case(description, text, stops, stops, Key.[.SHIFT_LEFT], OS);
             }
 
             grapheme_navigation_case("Latin, precomposed é", "héllo", s64.[0, 1, 3, 4, 5, 6]);
@@ -639,115 +631,60 @@ main :: () {
             );
             grapheme_navigation_case("Latin, stacked combining marks", "ạ́b", s64.[0, 5, 6]);
             grapheme_navigation_case("CRLF is one grapheme", "a\r\nb", s64.[0, 1, 3, 4]);
-            context.forbear.base_style.font = *noto_sans_jp;
-            context.forbear.base_style.language = .CHINESE_SIMPLIFIED;
-            context.forbear.base_style.text_direction = .LEFT_TO_RIGHT;
+            set_script(*noto_sans_jp, .CHINESE_SIMPLIFIED);
             grapheme_navigation_case("Chinese", "你好世界", s64.[0, 3, 6, 9, 12]);
-            context.forbear.base_style.language = .JAPANESE;
+            set_script(*noto_sans_jp, .JAPANESE);
             grapheme_navigation_case(
                 "Japanese, か + combining dakuten",
                 "\u304B\u3099な",
                 s64.[0, 6, 9],
             );
-            context.forbear.base_style.font = *noto_sans_kr;
-            context.forbear.base_style.language = .KOREAN;
-            context.forbear.base_style.text_direction = .LEFT_TO_RIGHT;
+            set_script(*noto_sans_kr, .KOREAN);
             grapheme_navigation_case("Korean, precomposed", "한국어", s64.[0, 3, 6, 9]);
             grapheme_navigation_case(
                 "Korean, decomposed jamo",
                 "\u1100\u1161\u11A8\u1102\u1161",
                 s64.[0, 9, 15],
             );
-            // TO-DO: Once we support right to left text properly, we shuold bring these back.
+            // TO-DO: Once we support right to left text properly, we should bring these back.
             // context.forbear.base_style.font = *noto_sans_arabic;
             // context.forbear.base_style.language = .ARABIC;
             // context.forbear.base_style.text_direction = .RIGHT_TO_LEFT;
-            // grapheme_arrows_case("Arabic", "مرحبا", s64.[0, 2, 4, 6, 8, 10]);
-            // grapheme_arrows_case("Arabic with harakat", "مَرْحَبًا", s64.[0, 4, 8, 12, 16, 18]);
+            // grapheme_navigation_case("Arabic", "مرحبا", s64.[0, 2, 4, 6, 8, 10]);
+            // grapheme_navigation_case("Arabic with harakat", "مَرْحَبًا", s64.[0, 4, 8, 12, 16, 18]);
             // context.forbear.base_style.font = *noto_sans_hebrew;
             // context.forbear.base_style.language = .HEBREW;
             // context.forbear.base_style.text_direction = .RIGHT_TO_LEFT;
-            // grapheme_arrows_case("Hebrew with niqqud", "שָׁלוֹם", s64.[0, 6, 8, 12, 14]);
-            context.forbear.base_style.font = *noto_sans_devanagari;
-            context.forbear.base_style.language = .HINDI;
-            context.forbear.base_style.text_direction = .LEFT_TO_RIGHT;
+            // grapheme_navigation_case("Hebrew with niqqud", "שָׁלוֹם", s64.[0, 6, 8, 12, 14]);
+            set_script(*noto_sans_devanagari, .HINDI);
             grapheme_navigation_case("Devanagari conjuncts", "नमस्ते", s64.[0, 3, 6, 18]);
-            context.forbear.base_style.font = *noto_sans_thai;
-            context.forbear.base_style.language = .THAI;
-            context.forbear.base_style.text_direction = .LEFT_TO_RIGHT;
+            set_script(*noto_sans_thai, .THAI);
             grapheme_navigation_case("Thai with stacked marks", "ที่นี่", s64.[0, 9, 18]);
-            context.forbear.base_style.font = *noto_emoji;
-            context.forbear.base_style.language = .DONT_KNOW;
-            context.forbear.base_style.text_direction = .LEFT_TO_RIGHT;
+            set_script(*noto_emoji, .DONT_KNOW);
             grapheme_navigation_case("Emoji, skin tone", "a👍🏽b", s64.[0, 1, 9, 10]);
             grapheme_navigation_case("Emoji, ZWJ family", "a👨‍👩‍👧b", s64.[0, 1, 19, 20]);
             grapheme_navigation_case("Emoji, flag", "a🇧🇷b", s64.[0, 1, 9, 10]);
             grapheme_navigation_case("Emoji, keycap", "a1️⃣b", s64.[0, 1, 8, 9]);
 
-            context.forbear.base_style.font = *inter;
-            context.forbear.base_style.language = .ENGLISH;
-            context.forbear.base_style.text_direction = .LEFT_TO_RIGHT;
+            set_script(*inter, .ENGLISH);
         });
         describe("option/control arrow left/right move by words", #code {
-            word_navigation_case :: (description: string, text: string, word_starts: []s64, word_ends: []s64, $bindings_os: Operating_System_Tag) {
-                test(description, #code {
-                    selection := Selection_State.{ cursor = text.count, selection_anchor = text.count };
-                    // TO-DO: Test each operating system's bindings without having to run these in
-                    // the other operating systems.
-                    #if bindings_os == .MACOS {
-                        hold(Key.SHIFT_LEFT, Key.OPTION_LEFT);
-                    } else {
-                        hold(Key.SHIFT_LEFT, Key.CONTROL_LEFT);
-                    }
-                    frame(#code {
-                        Selectable_Text(*selection, text, bindings_os);
-                    });
-                    i := word_starts.count - 1;
-                    while selection.cursor > 0 && i >= 0 {
-                        frame(#code {
-                            assert(
-                                selection.cursor == word_starts[i],
-                                "wrongly moved to % whereas we expected %",
-                                selection.cursor,
-                                word_starts[i]
-                            );
-
-                            press(Key.ARROW_LEFT);
-                            Selectable_Text(*selection, text, bindings_os);
-                            assert(
-                                selection.cursor == word_starts[i - 1],
-                                "wrongly moved to % whereas we expected %",
-                                selection.cursor,
-                                word_starts[i - 1]
-                            );
-                        });
-                        i -= 1;
-                    }
-                    assert(i == 0);
-
-                    i = 0;
-                    while selection.cursor < text.count && i < word_ends.count {
-                        frame(#code {
-                            assert(
-                                selection.cursor == word_ends[i],
-                                "wrongly moved to % whereas we expected %",
-                                selection.cursor,
-                                word_ends[i]
-                            );
-
-                            press(Key.ARROW_RIGHT);
-                            Selectable_Text(*selection, text, bindings_os);
-                            assert(
-                                selection.cursor == word_ends[i + 1],
-                                "wrongly moved to % whereas we expected %",
-                                selection.cursor,
-                                word_ends[i + 1]
-                            );
-                        });
-                        i += 1;
-                    }
-                    assert(i == word_ends.count - 1);
-                });
+            word_navigation_case :: (
+                description: string,
+                text: string,
+                word_starts: []s64,
+                word_ends: []s64,
+                $bindings_os: Operating_System_Tag
+            ) {
+                BY_WORD :: #ifx bindings_os == .MACOS then Key.OPTION_LEFT else Key.CONTROL_LEFT;
+                navigation_case(
+                    description,
+                    text,
+                    word_starts,
+                    word_ends,
+                    Key.[.SHIFT_LEFT, BY_WORD],
+                    bindings_os
+                );
             }
             run :: ($bindings_os: Operating_System_Tag) {
                 describe(tprint("%", bindings_os), #code {
@@ -786,9 +723,7 @@ main :: () {
                         s64.[0, 5, 10],
                         bindings_os,
                     );
-                    context.forbear.base_style.font = *noto_sans_jp;
-                    context.forbear.base_style.language = .CHINESE_SIMPLIFIED;
-                    context.forbear.base_style.text_direction = .LEFT_TO_RIGHT;
+                    set_script(*noto_sans_jp, .CHINESE_SIMPLIFIED);
                     word_navigation_case(
                         "Chinese, every ideograph is a word",
                         "你好世界",
@@ -796,7 +731,7 @@ main :: () {
                         s64.[0, 3, 6, 9, 12],
                         bindings_os,
                     );
-                    context.forbear.base_style.language = .JAPANESE;
+                    set_script(*noto_sans_jp, .JAPANESE);
                     word_navigation_case(
                         "Japanese, katakana run is one word",
                         "東京タワー",
@@ -804,9 +739,7 @@ main :: () {
                         s64.[0, 3, 6, 15],
                         bindings_os,
                     );
-                    context.forbear.base_style.font = *noto_sans_kr;
-                    context.forbear.base_style.language = .KOREAN;
-                    context.forbear.base_style.text_direction = .LEFT_TO_RIGHT;
+                    set_script(*noto_sans_kr, .KOREAN);
                     word_navigation_case(
                         "Korean, precomposed",
                         "안녕 세계",
@@ -821,7 +754,7 @@ main :: () {
                         s64.[0, 9, 16],
                         bindings_os,
                     );
-                    // TO-DO: Once we support right to left text properly, we shuold bring these back.
+                    // TO-DO: Once we support right to left text properly, we should bring these back.
                     // context.forbear.base_style.font = *noto_sans_arabic;
                     // context.forbear.base_style.language = .ARABIC;
                     // context.forbear.base_style.text_direction = .RIGHT_TO_LEFT;
@@ -830,9 +763,7 @@ main :: () {
                     // context.forbear.base_style.language = .HEBREW;
                     // context.forbear.base_style.text_direction = .RIGHT_TO_LEFT;
                     // word_navigation_case("Hebrew with niqqud", "שָׁלוֹם עוֹלָם", s64.[0, 15, 27], s64.[0, 14, 27], bindings_os);
-                    context.forbear.base_style.font = *noto_sans_devanagari;
-                    context.forbear.base_style.language = .HINDI;
-                    context.forbear.base_style.text_direction = .LEFT_TO_RIGHT;
+                    set_script(*noto_sans_devanagari, .HINDI);
                     word_navigation_case(
                         "Devanagari",
                         "नमस्ते दुनिया",
@@ -840,9 +771,7 @@ main :: () {
                         s64.[0, 18, 37],
                         bindings_os,
                     );
-                    context.forbear.base_style.font = *noto_emoji;
-                    context.forbear.base_style.language = .DONT_KNOW;
-                    context.forbear.base_style.text_direction = .LEFT_TO_RIGHT;
+                    set_script(*noto_emoji, .DONT_KNOW);
                     word_navigation_case(
                         "Emoji between words",
                         "hi 👋 there",
@@ -858,9 +787,7 @@ main :: () {
                         bindings_os,
                     );
 
-                    context.forbear.base_style.font = *inter;
-                    context.forbear.base_style.language = .ENGLISH;
-                    context.forbear.base_style.text_direction = .LEFT_TO_RIGHT;
+                    set_script(*inter, .ENGLISH);
                 });
             }
 
@@ -874,7 +801,7 @@ main :: () {
         - ctrl home, ctrl end doing the same as the above in Windows and Linux;
         - command arrow left, command arrow right ensuring it doesn't leave the line;
         - arrow up should go to the start of the first line when close, arrow down should do the
-          respecitve same;
+          respective same;
         - home and end staying in the line on Windows/Linux (is this the wanted behavior?);
         - home and end doing what's to be expected of macOS;
         - arrow up, arrow down, ensuring the glyph alignment remains;
