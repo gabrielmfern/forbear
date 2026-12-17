@@ -5150,77 +5150,116 @@ Selection_State :: struct {
 // References:
 // - https://support.apple.com/en-us/102650
 // - https://support.microsoft.com/en-us/accessibility/windows/keyboard-shortcuts-in-windows
-Keyboard_Navigation_Cues :: enum_flags {
+Text_Navigation_Cues :: enum_flags {
     NOTHING :: 0;
 
-    // Arrow Left
     CARET_LEFT_BY_GRAPHEME :: 1;
-    // Arrow Right
     CARET_RIGHT_BY_GRAPHEME;
-    // Arrow Up
     CARET_UP_LINE;
-    // Arrow Down
     CARET_DOWN_LINE;
 
-    // Option+Arrow Up
-    // Control+Arrow Up
     CARET_UP_PARAGRAPH;
-    // Option+Arrow Down
-    // Control+Arrow Down
     CARET_DOWN_PARAGRAPH;
 
-    // macOS: Option+Page Up, Shift+Page Up
-    // Windows/Linux: Page Up
     CARET_UP_PAGE;
-    // macOS: Option+Page Down, Shift+Page Down
-    // Windows/Linux: Page Down
     CARET_DOWN_PAGE;
 
-    // Option+Arrow Left
-    // Control+Arrow Left
     CARET_LEFT_BY_WORD;
-    // Option+Arrow Right
-    // Control+Arrow Right
     CARET_RIGHT_BY_WORD;
 
-    // Command+Arrow Left
-    // Windows/Linux: Home
     CARET_START_OF_LINE;
-    // Command+Arrow Right
-    // Windows/Linux: End
     CARET_END_OF_LINE;
 
-    // Command+Arrow Up
-    // Control+Home
     CARET_START_OF_DOCUMENT;
-    // Command+Arrow Down
-    // Control+End
     CARET_END_OF_DOCUMENT;
 
-    // Command+A
-    // Control+A
     SELECT_ALL;
 
     // === These are exclusive to macOS ===
-    // Shift+Command+Arrow Up
-    // Shift+Home
     EXTEND_SELECTION_TO_START_OF_DOCUMENT;
-    // Shift+Command+Arrow Down
-    // Shift+End
     EXTEND_SELECTION_TO_END_OF_DOCUMENT;
-    // Shift+Command+Arrow Left
     EXTEND_SELECTION_TO_START_OF_LINE;
-    // Shift+Command+Arrow Right
     EXTEND_SELECTION_TO_END_OF_LINE;
-
-    // On macOS, Home, End, Page Up and Page Down alone only scroll, they don't move the caret.
 };
-use_keyboard_navigation_cues :: (
+text_navigation_cues :: (
     // This is here so that we can test the other operating systems bindings without having to run
     // the tests on them.
     $bindings_os := OS
-) -> Keyboard_Navigation_Cues {
-    navigation_cues: Keyboard_Navigation_Cues;
+) -> Text_Navigation_Cues {
+    navigation_cues: Text_Navigation_Cues;
+
+    for event: context.forbear.window.keyboard_state.events {
+        if event.kind == .RELEASED  continue;
+        pressed := event.kind == .PRESSED;
+
+        shift := (event.modifiers & (.SHIFT_LEFT | .SHIFT_RIGHT)) != 0;
+        ctrl := (event.modifiers & (.CONTROL_LEFT | .CONTROL_RIGHT)) != 0;
+        alt := (event.modifiers & (.ALT_LEFT | .ALT_RIGHT)) != 0;
+        super := (event.modifiers & (.SUPER_LEFT | .SUPER_RIGHT)) != 0;
+
+        up := event.key == .ARROW_UP;
+        down := event.key == .ARROW_DOWN;
+        left := event.key == .ARROW_LEFT;
+        right := event.key == .ARROW_RIGHT;
+        home := pressed && event.key == .HOME;
+        end := pressed && event.key == .END;
+        page_up := event.key == .PAGE_UP;
+        page_down := event.key == .PAGE_DOWN;
+        a := pressed && event.key == .A;
+
+        #if bindings_os == .MACOS {
+            if left  && !super && !alt  navigation_cues |= .CARET_LEFT_BY_GRAPHEME;
+            if right && !super && !alt  navigation_cues |= .CARET_RIGHT_BY_GRAPHEME;
+            if up    && !super && !alt  navigation_cues |= .CARET_UP_LINE;
+            if down  && !super && !alt  navigation_cues |= .CARET_DOWN_LINE;
+
+            if up   && !super && alt  navigation_cues |= .CARET_UP_PARAGRAPH;
+            if down && !super && alt  navigation_cues |= .CARET_DOWN_PARAGRAPH;
+
+            // On macOS, Home, End, Page Up and Page Down alone only scroll, they don't move the
+            // caret.
+            if page_up   && (alt || shift)  navigation_cues |= .CARET_UP_PAGE;
+            if page_down && (alt || shift)  navigation_cues |= .CARET_DOWN_PAGE;
+
+            if left  && !super && alt  navigation_cues |= .CARET_LEFT_BY_WORD;
+            if right && !super && alt  navigation_cues |= .CARET_RIGHT_BY_WORD;
+
+            if left  && super && !shift  navigation_cues |= .CARET_START_OF_LINE;
+            if right && super && !shift  navigation_cues |= .CARET_END_OF_LINE;
+
+            if up   && super && !shift  navigation_cues |= .CARET_START_OF_DOCUMENT;
+            if down && super && !shift  navigation_cues |= .CARET_END_OF_DOCUMENT;
+
+            if super && a  navigation_cues |= .SELECT_ALL;
+
+            if shift && ((super && up) || home)   navigation_cues |= .EXTEND_SELECTION_TO_START_OF_DOCUMENT;
+            if shift && ((super && down) || end)  navigation_cues |= .EXTEND_SELECTION_TO_END_OF_DOCUMENT;
+            if shift && super && left   navigation_cues |= .EXTEND_SELECTION_TO_START_OF_LINE;
+            if shift && super && right  navigation_cues |= .EXTEND_SELECTION_TO_END_OF_LINE;
+        } else {
+            if left  && !ctrl  navigation_cues |= .CARET_LEFT_BY_GRAPHEME;
+            if right && !ctrl  navigation_cues |= .CARET_RIGHT_BY_GRAPHEME;
+            if up    && !ctrl  navigation_cues |= .CARET_UP_LINE;
+            if down  && !ctrl  navigation_cues |= .CARET_DOWN_LINE;
+
+            if up   && ctrl  navigation_cues |= .CARET_UP_PARAGRAPH;
+            if down && ctrl  navigation_cues |= .CARET_DOWN_PARAGRAPH;
+
+            if page_up    navigation_cues |= .CARET_UP_PAGE;
+            if page_down  navigation_cues |= .CARET_DOWN_PAGE;
+
+            if left  && ctrl  navigation_cues |= .CARET_LEFT_BY_WORD;
+            if right && ctrl  navigation_cues |= .CARET_RIGHT_BY_WORD;
+
+            if home && !ctrl  navigation_cues |= .CARET_START_OF_LINE;
+            if end  && !ctrl  navigation_cues |= .CARET_END_OF_LINE;
+
+            if home && ctrl  navigation_cues |= .CARET_START_OF_DOCUMENT;
+            if end  && ctrl  navigation_cues |= .CARET_END_OF_DOCUMENT;
+
+            if ctrl && a  navigation_cues |= .SELECT_ALL;
+        }
+    }
 
     return navigation_cues;
 }
