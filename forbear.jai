@@ -5224,7 +5224,7 @@ use_selection :: (
             right := on_key_down(.ARROW_RIGHT, true) || end;
             by_word := #ifx bindings_os == .MACOS then alt else ctrl;
             by_line := (#ifx bindings_os == .MACOS then super else false) || home || end;
-            if left || right && !command {
+            if left || right {
                 if (bindings_os == .WINDOWS || bindings_os == .LINUX) && (home || end) && command {
                     // Control + Home/Control + End
                     cursor = ifx home then 0 else text.count;
