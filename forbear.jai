@@ -5140,6 +5140,90 @@ Selection_State :: struct {
     dragging_origin: s64;
     dragging_type: Selection_Dragging_Type;
 };
+// All of the `CARET_*` flags here can be used with or without a selection. The caller may decide
+// whether they want to keep or not a selection given the cues here. The only cues that are
+// dependent on a selection are SELECT_ALL, EXTEND_SELECTION_TO_START_OF_DOCUMENT,
+// EXTEND_SELECTION_TO_END_OF_DOCUMENT, EXTEND_SELECTION_TO_START_OF_LINE,
+// EXTEND_SELECTION_TO_END_OF_LINE which can also just be ignored given a circumstance where a
+// selection is unwanted.
+//
+// References:
+// - https://support.apple.com/en-us/102650
+// - https://support.microsoft.com/en-us/accessibility/windows/keyboard-shortcuts-in-windows
+Keyboard_Navigation_Cues :: enum_flags {
+    NOTHING :: 0;
+
+    // Arrow Left
+    CARET_LEFT_BY_GRAPHEME :: 1;
+    // Arrow Right
+    CARET_RIGHT_BY_GRAPHEME;
+    // Arrow Up
+    CARET_UP_LINE;
+    // Arrow Down
+    CARET_DOWN_LINE;
+
+    // Option+Arrow Up
+    // Control+Arrow Up
+    CARET_UP_PARAGRAPH;
+    // Option+Arrow Down
+    // Control+Arrow Down
+    CARET_DOWN_PARAGRAPH;
+
+    // macOS: Option+Page Up, Shift+Page Up
+    // Windows/Linux: Page Up
+    CARET_UP_PAGE;
+    // macOS: Option+Page Down, Shift+Page Down
+    // Windows/Linux: Page Down
+    CARET_DOWN_PAGE;
+
+    // Option+Arrow Left
+    // Control+Arrow Left
+    CARET_LEFT_BY_WORD;
+    // Option+Arrow Right
+    // Control+Arrow Right
+    CARET_RIGHT_BY_WORD;
+
+    // Command+Arrow Left
+    // Windows/Linux: Home
+    CARET_START_OF_LINE;
+    // Command+Arrow Right
+    // Windows/Linux: End
+    CARET_END_OF_LINE;
+
+    // Command+Arrow Up
+    // Control+Home
+    CARET_START_OF_DOCUMENT;
+    // Command+Arrow Down
+    // Control+End
+    CARET_END_OF_DOCUMENT;
+
+    // Command+A
+    // Control+A
+    SELECT_ALL;
+
+    // === These are exclusive to macOS ===
+    // Shift+Command+Arrow Up
+    // Shift+Home
+    EXTEND_SELECTION_TO_START_OF_DOCUMENT;
+    // Shift+Command+Arrow Down
+    // Shift+End
+    EXTEND_SELECTION_TO_END_OF_DOCUMENT;
+    // Shift+Command+Arrow Left
+    EXTEND_SELECTION_TO_START_OF_LINE;
+    // Shift+Command+Arrow Right
+    EXTEND_SELECTION_TO_END_OF_LINE;
+
+    // On macOS, Home, End, Page Up and Page Down alone only scroll, they don't move the caret.
+};
+use_keyboard_navigation_cues :: (
+    // This is here so that we can test the other operating systems bindings without having to run
+    // the tests on them.
+    $bindings_os := OS
+) -> Keyboard_Navigation_Cues {
+    navigation_cues: Keyboard_Navigation_Cues;
+
+    return navigation_cues;
+}
 // TO-DO: Make use_selection support selecting multiple text nodes instead of just one
 use_selection :: (
     using selection_state: *Selection_State,
