@@ -5280,12 +5280,6 @@ use_selection :: (
         text := shaping_run.text;
 
         shift := is_key_held(.SHIFT_LEFT) || is_key_held(.SHIFT_RIGHT);
-        // TO-DO: We should be using the modifiers parameter for on_key_down so that this is more
-        // robust.
-        ctrl := is_key_held(.CONTROL_LEFT) || is_key_held(.CONTROL_RIGHT);
-        alt := is_key_held(.ALT_LEFT) || is_key_held(.ALT_RIGHT);
-        super := is_key_held(.SUPER_LEFT) || is_key_held(.SUPER_RIGHT);
-        command := #ifx bindings_os == .MACOS then super else ctrl;
 
         // TO-DO: We should share this code with the Input component so that it also supports
         // multiline text.
@@ -5293,34 +5287,30 @@ use_selection :: (
             //
             // === keyboard handling ===
             //
-            up := on_key_down(.ARROW_UP, true);
-            down := on_key_down(.ARROW_DOWN, true);
-            left := on_key_down(.ARROW_LEFT, true);
-            right := on_key_down(.ARROW_RIGHT, true);
-            home := on_key_down(.HOME);
-            end := on_key_down(.END);
-            #if bindings_os == .MACOS {
-                document_start := super && up;
-                document_end := super && down;
-                line_start := (super && left) || home;
-                line_end := (super && right) || end;
-                by_word := alt;
-            } else {
-                document_start := ctrl && home;
-                document_end := ctrl && end;
-                line_start := !ctrl && home;
-                line_end := !ctrl && end;
-                by_word := ctrl;
-            }
-            // TO-DO: On macOS, the document and line motions should only ever grow the selection:
-            // Windows keeps the anchor in place, like we're already doing.
+            cues := text_navigation_cues(bindings_os);
+            // TO-DO(next): Complete the cursor affinity logic.
 
-            if document_start || document_end {
-                cursor = ifx document_start then 0 else text.count;
-                cursor_affinity_upstream = false;
+            if cues & .CARET_LEFT_BY_GRAPHEME {
+                glyph_index := find_glyph_index_at_byte(shaping_run.glyphs, cursor);
+                grapheme_index := previous_grapheme(previous_text_node, glyph_index);
+                cursor = cursor_from(previous_text_node, grapheme_index);
                 align_with = -1;
                 changed = true;
-            } else if up || down {
+            }
+            if cues & .CARET_RIGHT_BY_GRAPHEME {
+                glyph_index := find_glyph_index_at_byte(shaping_run.glyphs, cursor);
+                grapheme_index := next_grapheme(previous_text_node, glyph_index);
+                // if is_line_last_glyph(previous_text_node, grapheme_index) {
+                //     cursor_affinity_upstream ==
+                // }
+                cursor = cursor_from(previous_text_node, grapheme_index);
+                align_with = -1;
+                changed = true;
+            }
+
+            if cues & (.CARET_UP_LINE | .CARET_DOWN_LINE) {
+                up := (cues & .CARET_UP_LINE) != 0;
+                down := (cues & .CARET_DOWN_LINE) != 0;
                 glyph_index := find_glyph_index_at_byte(shaping_run.glyphs, cursor);
                 if align_with == -1 {
                     align_with = min(glyph_index, positions.count - 1);
@@ -5355,40 +5345,63 @@ use_selection :: (
                 changed = true;
             }
 
-            if line_start || line_end {
-                glyph_index := find_glyph_index_at_byte(shaping_run.glyphs, cursor);
-                edge := ifx line_start then
-                    current_line_start(previous_text_node, glyph_index, cursor_affinity_upstream)
-                else
-                    current_line_end(previous_text_node, glyph_index, cursor_affinity_upstream);
-                if line_end {
-                    cursor_affinity_upstream = true;
-                }
-                cursor = cursor_from(previous_text_node, edge);
+            if cues & .CARET_UP_PARAGRAPH {
+                // TO-DO
+            }
+            if cues & .CARET_DOWN_PARAGRAPH {
+                // TO-DO
+            }
+
+            if cues & .CARET_UP_PAGE {
+                // TO-DO
+            }
+            if cues & .CARET_DOWN_PAGE {
+                // TO-DO
+            }
+
+            if cues & .CARET_LEFT_BY_WORD {
+                cursor = previous_word_boundary(text, shaping_run.glyphs, cursor);
                 align_with = -1;
                 changed = true;
-            } else if left || right {
-                if by_word {
-                    cursor = ifx left then
-                        previous_word_boundary(text, shaping_run.glyphs, cursor)
-                    else
-                        next_word_boundary(text, shaping_run.glyphs, cursor);
-                } else {
-                    glyph_index := find_glyph_index_at_byte(shaping_run.glyphs, cursor);
-                    grapheme_index := ifx left then
-                        previous_grapheme(previous_text_node, glyph_index)
-                    else
-                        next_grapheme(previous_text_node, glyph_index);
-                    // if right && is_line_last_glyph(previous_text_node, grapheme_index) {
-                    //     cursor_affinity_upstream ==
-                    // }
-                    cursor = cursor_from(previous_text_node, grapheme_index);
-                }
+            }
+            if cues & .CARET_RIGHT_BY_WORD {
+                cursor = next_word_boundary(text, shaping_run.glyphs, cursor);
                 align_with = -1;
                 changed = true;
             }
 
-            if command && on_key_down(.A) {
+            // TO-DO: On macOS, the EXTEND_SELECTION_* cues should only ever grow the selection.
+            // Windows keeps the anchor in place, like we're already doing.
+            if cues & (.CARET_START_OF_LINE | .EXTEND_SELECTION_TO_START_OF_LINE) {
+                glyph_index := find_glyph_index_at_byte(shaping_run.glyphs, cursor);
+                edge := current_line_start(previous_text_node, glyph_index, cursor_affinity_upstream);
+                cursor = cursor_from(previous_text_node, edge);
+                align_with = -1;
+                changed = true;
+            }
+            if cues & (.CARET_END_OF_LINE | .EXTEND_SELECTION_TO_END_OF_LINE) {
+                glyph_index := find_glyph_index_at_byte(shaping_run.glyphs, cursor);
+                edge := current_line_end(previous_text_node, glyph_index, cursor_affinity_upstream);
+                cursor = cursor_from(previous_text_node, edge);
+                cursor_affinity_upstream = true;
+                align_with = -1;
+                changed = true;
+            }
+
+            if cues & (.CARET_START_OF_DOCUMENT | .EXTEND_SELECTION_TO_START_OF_DOCUMENT) {
+                cursor = 0;
+                cursor_affinity_upstream = false;
+                align_with = -1;
+                changed = true;
+            }
+            if cues & (.CARET_END_OF_DOCUMENT | .EXTEND_SELECTION_TO_END_OF_DOCUMENT) {
+                cursor = text.count;
+                cursor_affinity_upstream = false;
+                align_with = -1;
+                changed = true;
+            }
+
+            if cues & .SELECT_ALL {
                 selection_anchor = 0;
                 cursor = text.count;
                 align_with = -1;

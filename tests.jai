@@ -359,9 +359,20 @@ main :: () {
 
     press :: (keys: ..Key) {
         using window.keyboard_state;
+        modifiers: Modifiers;
+        for held if it == {
+            case .SHIFT_LEFT;    modifiers |= .SHIFT_LEFT;
+            case .SHIFT_RIGHT;   modifiers |= .SHIFT_RIGHT;
+            case .CONTROL_LEFT;  modifiers |= .CONTROL_LEFT;
+            case .CONTROL_RIGHT; modifiers |= .CONTROL_RIGHT;
+            case .ALT_LEFT;      modifiers |= .ALT_LEFT;
+            case .ALT_RIGHT;     modifiers |= .ALT_RIGHT;
+            case .SUPER_LEFT;    modifiers |= .SUPER_LEFT;
+            case .SUPER_RIGHT;   modifiers |= .SUPER_RIGHT;
+        }
         for key: keys {
             events.count += 1;
-            events[events.count - 1] = .{ kind = .PRESSED, key = key };
+            events[events.count - 1] = .{ kind = .PRESSED, key = key, modifiers = modifiers };
         }
     }
     describe("Input", #code {
