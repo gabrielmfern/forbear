@@ -5170,93 +5170,96 @@ use_selection :: (
             //
             // === keyboard handling ===
             //
-            glyph_index := find_glyph_index_at_byte(shaping_run.glyphs, cursor);
-
             up := on_key_down(.ARROW_UP, true);
             down := on_key_down(.ARROW_DOWN, true);
-            if up || down {
-                if command && bindings_os == .MACOS {
-                    // Command + Up/Command + Down
-                    cursor = ifx up then 0 else text.count;
-                    align_with = -1;
-                } else {
-                    if align_with == -1 {
-                        align_with = min(glyph_index, positions.count - 1);
-                    }
-                    align_with_x := positions[align_with].x;
+            left := on_key_down(.ARROW_LEFT, true);
+            right := on_key_down(.ARROW_RIGHT, true);
+            home := on_key_down(.HOME);
+            end := on_key_down(.END);
+            #if bindings_os == .MACOS {
+                document_start := super && up;
+                document_end := super && down;
+                line_start := (super && left) || home;
+                line_end := (super && right) || end;
+                by_word := alt;
+            } else {
+                document_start := ctrl && home;
+                document_end := ctrl && end;
+                line_start := !ctrl && home;
+                line_end := !ctrl && end;
+                by_word := ctrl;
+            }
+            // TO-DO: On macOS, the document and line motions should only ever grow the selection:
+            // Windows keeps the anchor in place, like we're already doing.
 
-                    step := ifx up then -1 else 1;
-                    i := ifx up then
-                        max(current_line_start(previous_text_node, glyph_index, cursor_affinity_upstream) - 1, 0)
-                    else
-                        min(current_line_end(previous_text_node, glyph_index, cursor_affinity_upstream),  shaping_run.glyphs.count
-                                                                              - 1);
-                    line_y := positions[i].y;
-                    closest_distance := Math.FLOAT32_INFINITY;
-                    while i >= 0 && i < shaping_run.glyphs.count && positions[i].y == line_y {
-                        distance := abs(positions[i].x - align_with_x);
-                        // Given that the distance is only going to increase, it's clear that we've
-                        // already found the closest glyph to the x.
-                        if distance > closest_distance then break;
-                        closest_distance = distance;
-                        cursor = shaping_run.glyphs[i].text_index;
-                        i += step;
-                    }
-                    if i == 0 && up {
-                        cursor = 0;
-                    }
-                    if i == shaping_run.glyphs.count - 1 && down {
-                        cursor = text.count;
-                    }
+            if document_start || document_end {
+                cursor = ifx document_start then 0 else text.count;
+                cursor_affinity_upstream = false;
+                align_with = -1;
+                changed = true;
+            } else if up || down {
+                glyph_index := find_glyph_index_at_byte(shaping_run.glyphs, cursor);
+                if align_with == -1 {
+                    align_with = min(glyph_index, positions.count - 1);
+                }
+                align_with_x := positions[align_with].x;
+
+                step := ifx up then -1 else 1;
+                i := ifx up then
+                    max(current_line_start(previous_text_node, glyph_index, cursor_affinity_upstream) - 1, 0)
+                else
+                    min(
+                        current_line_end(previous_text_node, glyph_index, cursor_affinity_upstream),
+                        shaping_run.glyphs.count - 1
+                    );
+                line_y := positions[i].y;
+                closest_distance := Math.FLOAT32_INFINITY;
+                while i >= 0 && i < shaping_run.glyphs.count && positions[i].y == line_y {
+                    distance := abs(positions[i].x - align_with_x);
+                    // Given that the distance is only going to increase, it's clear that we've
+                    // already found the closest glyph to the x.
+                    if distance > closest_distance then break;
+                    closest_distance = distance;
+                    cursor = shaping_run.glyphs[i].text_index;
+                    i += step;
+                }
+                if i == 0 && up {
+                    cursor = 0;
+                }
+                if i == shaping_run.glyphs.count - 1 && down {
+                    cursor = text.count;
                 }
                 changed = true;
             }
 
-            if changed {
-                // In theory, the code above could have run, so this is a safety net to avoid the
-                // code below from breaking.
-                glyph_index = find_glyph_index_at_byte(shaping_run.glyphs, cursor);
-            }
-
-            home := on_key_down(.HOME);
-            end := on_key_down(.END);
-            left := on_key_down(.ARROW_LEFT, true) || home;
-            right := on_key_down(.ARROW_RIGHT, true) || end;
-            by_word := #ifx bindings_os == .MACOS then alt else ctrl;
-            by_line := (#ifx bindings_os == .MACOS then super else false) || home || end;
-            if left || right {
-                if (bindings_os == .WINDOWS || bindings_os == .LINUX) && (home || end) && command {
-                    // Control + Home/Control + End
-                    cursor = ifx home then 0 else text.count;
-                    cursor_affinity_upstream = false;
+            if line_start || line_end {
+                glyph_index := find_glyph_index_at_byte(shaping_run.glyphs, cursor);
+                edge := ifx line_start then
+                    current_line_start(previous_text_node, glyph_index, cursor_affinity_upstream)
+                else
+                    current_line_end(previous_text_node, glyph_index, cursor_affinity_upstream);
+                if line_end {
+                    cursor_affinity_upstream = true;
+                }
+                cursor = cursor_from(previous_text_node, edge);
+                align_with = -1;
+                changed = true;
+            } else if left || right {
+                if by_word {
+                    cursor = ifx left then
+                        previous_word_boundary(text, shaping_run.glyphs, cursor)
+                    else
+                        next_word_boundary(text, shaping_run.glyphs, cursor);
                 } else {
-                    if by_line {
-                        // TO-DO: On macOS, shift+command+left then shift+command+right should move
-                        // the selection anchor too. We should confirm if this is also the case on
-                        // Windows/Linux with Home and End.
-                        edge := ifx left then
-                            current_line_start(previous_text_node, glyph_index, cursor_affinity_upstream)
-                        else
-                            current_line_end(previous_text_node, glyph_index, cursor_affinity_upstream);
-                        if right {
-                            cursor_affinity_upstream = true;
-                        }
-                        cursor = cursor_from(previous_text_node, edge);
-                    } else if by_word {
-                        cursor = ifx left then
-                            previous_word_boundary(text, shaping_run.glyphs, cursor)
-                        else
-                            next_word_boundary(text, shaping_run.glyphs, cursor);
-                    } else {
-                        grapheme_index := ifx left then
-                            previous_grapheme(previous_text_node, glyph_index)
-                        else
-                            next_grapheme(previous_text_node, glyph_index);
-                        // if right && is_line_last_glyph(previous_text_node, grapheme_index) {
-                        //     cursor_affinity_upstream ==
-                        // }
-                        cursor = cursor_from(previous_text_node, grapheme_index);
-                    }
+                    glyph_index := find_glyph_index_at_byte(shaping_run.glyphs, cursor);
+                    grapheme_index := ifx left then
+                        previous_grapheme(previous_text_node, glyph_index)
+                    else
+                        next_grapheme(previous_text_node, glyph_index);
+                    // if right && is_line_last_glyph(previous_text_node, grapheme_index) {
+                    //     cursor_affinity_upstream ==
+                    // }
+                    cursor = cursor_from(previous_text_node, grapheme_index);
                 }
                 align_with = -1;
                 changed = true;
