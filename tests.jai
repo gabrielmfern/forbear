@@ -797,21 +797,22 @@ main :: () {
         });
         /*
         cases that we need to test:
-        - command arrow up, command arrow down ensuring it goes to the start and end of the text;
-        - ctrl home, ctrl end doing the same as the above in Windows and Linux;
+        - Shift+Command+Arrow Up, Shift+Command+Arrow Down ensuring it goes to the start and end of
+          the text;
+        - Shift+Control+Home, Shift+Control+End doing the same as the above in Windows and Linux;
         - Shift+Command+Arrow Left, Shift+Command+Arrow Right only ever increases the selection;
-        - Shift+Home, Shift+End should move only the cursor to start and end of the line;
-        - arrow up should go to the start of the first line when close, arrow down should do the
-          respective same;
-        - home and end staying in the line on Windows/Linux (is this the wanted behavior?);
-        - home and end doing what's to be expected of macOS;
-        - arrow up, arrow down, ensuring the glyph alignment remains;
-        - arrow right to get to the end of a line should remain in the line (cursor affinity is
-          enabled);
-        - arrow right after the end of a line should disable cursor affinity, but not move the
+        - Shift+Home and Shift+End staying in the line on Windows/Linux;
+        - Shift+Home and Shift+End doing what's to be expected of macOS;
+        - Shift+Arrow Up should go to the start of the first line when close, Shift+Arrow Down
+          should do the respective same;
+        - Shift+Arrow Up, Shift+Arrow down should move up or down ensuring the glyph alignment
+          remains;
+        - Shift+Arrow Right to get to the end of a line should remain in the line (cursor affinity
+          is enabled);
+        - Shift+Arrow Right after the end of a line should disable cursor affinity, but not move the
           cursor;
-        - test single click, double click and triple click;
-        - test single click, double click and triple click mouse dragging;
+        - Single click, double click and triple click; and
+        - Single click, double click and triple click mouse dragging.
         */
     });
 
