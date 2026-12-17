@@ -799,7 +799,8 @@ main :: () {
         cases that we need to test:
         - command arrow up, command arrow down ensuring it goes to the start and end of the text;
         - ctrl home, ctrl end doing the same as the above in Windows and Linux;
-        - command arrow left, command arrow right ensuring it doesn't leave the line;
+        - Shift+Command+Arrow Left, Shift+Command+Arrow Right only ever increases the selection;
+        - Shift+Home, Shift+End should move only the cursor to start and end of the line;
         - arrow up should go to the start of the first line when close, arrow down should do the
           respective same;
         - home and end staying in the line on Windows/Linux (is this the wanted behavior?);
