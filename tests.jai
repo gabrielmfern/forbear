@@ -521,39 +521,54 @@ main :: () {
     hold :: (keys: ..Key) {
         using window.keyboard_state;
         for key: keys {
+            // TO-DO: given we're going to change how is_key_held checks for held keys to look for
+            // the code instead of looping through all held keys, we'll need to update this
+            // accordingly.
             window.keyboard_state.held[it_index] = key;
         }
     }
     describe("use_selection", #code {
-        Selectable_Text :: (selection: *Selection_State, content: string) -> bool {
-            return scope("Seletable_Text_Testing", use_selection(selection, text(content)));
+        Selectable_Text :: (
+            selection: *Selection_State,
+            content: string,
+            $bindings_os: Operating_System_Tag = OS
+        ) -> bool {
+            return scope(
+                "Seletable_Text_Testing",
+                use_selection(selection, text(content), bindings_os)
+            );
         }
-        test("command + a", #code {
-            selection := Selection_State.{ cursor = 4, selection_anchor = -1 };
-            text := "hello\nworld";
-            // TO-DO: Test each operating system's bindings without having to run these in the other
-            // operating systems.
-            #if OS == .MACOS {
-                hold(Key.SHIFT_LEFT, Key.COMMAND_LEFT);
-            } else if OS == .WINDOWS || OS == .LINUX {
-                hold(Key.SHIFT_LEFT, Key.CONTROL_LEFT);
+        describe("command + a / control + a", #code {
+            run :: ($bindings_os: Operating_System_Tag) {
+                test(#run tprint("%", bindings_os), #code {
+                    selection := Selection_State.{ cursor = 4, selection_anchor = -1 };
+                    text := "hello\nworld";
+                    #if bindings_os == .MACOS {
+                        hold(Key.SHIFT_LEFT, Key.COMMAND_LEFT);
+                    } else {
+                        hold(Key.SHIFT_LEFT, Key.CONTROL_LEFT);
+                    }
+                    frame(#code {
+                        Selectable_Text(*selection, text, bindings_os);
+                    });
+                    frame(#code {
+                        press(Key.A);
+                        Selectable_Text(*selection, text, bindings_os);
+                        assert(   selection.cursor == 4
+                               && selection.selection_anchor == -1, "command+a does nothing when there's no selection active");
+                    });
+                    frame(#code {
+                        selection.selection_anchor = 5;
+                        press(Key.A);
+                        Selectable_Text(*selection, text, bindings_os);
+                        assert(   selection.selection_anchor == 0
+                               && selection.cursor == text.count, "command+a selectes all text");
+                    });
+                });
             }
-            frame(#code {
-                Selectable_Text(*selection, text);
-            });
-            frame(#code {
-                press(Key.A);
-                Selectable_Text(*selection, text);
-                assert(   selection.cursor == 4
-                       && selection.selection_anchor == -1, "command+a does nothing when there's no selection active");
-            });
-            frame(#code {
-                selection.selection_anchor = 5;
-                press(Key.A);
-                Selectable_Text(*selection, text);
-                assert(   selection.selection_anchor == 0
-                       && selection.cursor == text.count, "command+a selectes all text");
-            });
+            run(.MACOS);
+            run(.WINDOWS);
+            run(.LINUX);
         });
         describe("keyboard navigation by grapehemes", #code {
             grapheme_navigation_case :: (description: string, text: string, grapheme_indices: []s64) {
@@ -754,7 +769,6 @@ main :: () {
             context.forbear.base_style.font = *inter;
             context.forbear.base_style.language = .DONT_KNOW;
             context.forbear.base_style.text_direction = .DONT_KNOW;
-
         });
         /*
         cases that we need to test:

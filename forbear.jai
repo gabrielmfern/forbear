@@ -5141,7 +5141,13 @@ Selection_State :: struct {
     dragging_type: Selection_Dragging_Type;
 };
 // TO-DO: Make use_selection support selecting multiple text nodes instead of just one
-use_selection :: (using selection_state: *Selection_State, text_node: s64) -> changed: bool {
+use_selection :: (
+    using selection_state: *Selection_State,
+    text_node: s64,
+    // This is here so that we can test the other operating systems bindings without having to run
+    // the tests on them.
+    $bindings_os := OS
+) -> changed: bool {
     changed := false;
 
     previous_text_node := get_previous_node(text_node);
@@ -5156,7 +5162,7 @@ use_selection :: (using selection_state: *Selection_State, text_node: s64) -> ch
         ctrl := is_key_held(.CONTROL_LEFT) || is_key_held(.CONTROL_RIGHT);
         alt := is_key_held(.ALT_LEFT) || is_key_held(.ALT_RIGHT);
         super := is_key_held(.SUPER_LEFT) || is_key_held(.SUPER_RIGHT);
-        command := #ifx OS == .MACOS then super else ctrl;
+        command := #ifx bindings_os == .MACOS then super else ctrl;
 
         // TO-DO: We should share this code with the Input component so that it also supports
         // multiline text.
@@ -5169,7 +5175,7 @@ use_selection :: (using selection_state: *Selection_State, text_node: s64) -> ch
             up := on_key_down(.ARROW_UP, true);
             down := on_key_down(.ARROW_DOWN, true);
             if up || down {
-                if command && OS == .MACOS {
+                if command && bindings_os == .MACOS {
                     // Command + Up/Command + Down
                     cursor = ifx up then 0 else text.count;
                     align_with = -1;
@@ -5216,10 +5222,10 @@ use_selection :: (using selection_state: *Selection_State, text_node: s64) -> ch
             end := on_key_down(.END);
             left := on_key_down(.ARROW_LEFT, true) || home;
             right := on_key_down(.ARROW_RIGHT, true) || end;
-            by_word := #ifx OS == .MACOS then alt else ctrl;
-            by_line := (#ifx OS == .MACOS then super else false) || home || end;
+            by_word := #ifx bindings_os == .MACOS then alt else ctrl;
+            by_line := (#ifx bindings_os == .MACOS then super else false) || home || end;
             if left || right && !command {
-                if (OS == .WINDOWS || OS == .LINUX) && (home || end) && command {
+                if (bindings_os == .WINDOWS || bindings_os == .LINUX) && (home || end) && command {
                     // Control + Home/Control + End
                     cursor = ifx home then 0 else text.count;
                     cursor_affinity_upstream = false;
